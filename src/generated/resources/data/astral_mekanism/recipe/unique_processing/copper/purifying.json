@@ -1,0 +1,24 @@
+{
+  "type": "mekanism:purifying",
+  "chemical_input": {
+    "amount": 1,
+    "chemical": "mekanismelements:nitric_acid"
+  },
+  "item_input": {
+    "type": "neoforge:compound",
+    "children": [
+      {
+        "tag": "astral_mekanism:feedstocks/copper"
+      },
+      {
+        "tag": "astral_mekanism:shining_shards/copper"
+      }
+    ],
+    "count": 1
+  },
+  "output": {
+    "count": 1,
+    "id": "astral_mekanism:shining_copper_clump"
+  },
+  "per_tick_usage": true
+}

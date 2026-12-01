@@ -1,16 +1,17 @@
 package astral_mekanism.block.blockentity.normalmachine;
 
 import java.util.List;
+import astral_mekanism.util.AMESideConfig;
 import mekanism.api.IContentsListener;
 import mekanism.api.RelativeSide;
 import mekanism.api.Upgrade;
-import mekanism.api.chemical.ChemicalTankBuilder;
-import mekanism.api.chemical.infuse.IInfusionTank;
-import mekanism.api.chemical.infuse.InfuseType;
-import mekanism.api.chemical.infuse.InfusionStack;
-import mekanism.api.math.FloatingLong;
-import mekanism.api.providers.IBlockProvider;
-import mekanism.api.recipes.MetallurgicInfuserRecipe;
+import mekanism.api.chemical.BasicChemicalTank;
+import mekanism.api.chemical.IChemicalTank;
+import mekanism.api.functions.ConstantPredicates;
+import mekanism.api.chemical.ChemicalStack;
+import net.minecraft.core.Holder;
+import net.minecraft.core.HolderLookup;
+import mekanism.api.recipes.ItemStackChemicalToItemStackRecipe;
 import mekanism.api.recipes.cache.CachedRecipe;
 import mekanism.api.recipes.cache.CachedRecipe.OperationTracker.RecipeError;
 import mekanism.api.recipes.cache.TwoInputCachedRecipe;
@@ -36,30 +37,30 @@ import mekanism.common.inventory.container.sync.SyncableInt;
 import mekanism.common.inventory.slot.EnergyInventorySlot;
 import mekanism.common.inventory.slot.InputInventorySlot;
 import mekanism.common.inventory.slot.OutputInventorySlot;
-import mekanism.common.inventory.slot.chemical.InfusionInventorySlot;
+import mekanism.common.inventory.slot.chemical.ChemicalInventorySlot;
 import mekanism.common.inventory.warning.WarningTracker.WarningType;
 import mekanism.common.lib.transmitter.TransmissionType;
 import mekanism.common.recipe.IMekanismRecipeTypeProvider;
 import mekanism.common.recipe.MekanismRecipeType;
 import mekanism.common.recipe.lookup.IDoubleRecipeLookupHandler.ItemChemicalRecipeLookupHandler;
 import mekanism.common.recipe.lookup.cache.InputRecipeCache.ItemChemical;
-import mekanism.common.tile.component.TileComponentConfig;
 import mekanism.common.tile.component.TileComponentEjector;
 import mekanism.common.tile.interfaces.IHasDumpButton;
 import mekanism.common.tile.prefab.TileEntityProgressMachine;
-import mekanism.common.upgrade.MetallurgicInfuserUpgradeData;
-import mekanism.common.util.MekanismUtils;
+import mekanism.common.upgrade.AdvancedMachineUpgradeData;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import com.jerry.mekanism_extras.api.ExtraUpgrade;
+import com.jerry.mekextras.api.ExtraUpgrade;
+import mekanism.api.recipes.vanilla_input.SingleItemChemicalRecipeInput;
 
-public class BEEssentialMetallurgicInfuser extends TileEntityProgressMachine<MetallurgicInfuserRecipe>
+public class BEEssentialMetallurgicInfuser extends TileEntityProgressMachine<ItemStackChemicalToItemStackRecipe>
         implements IHasDumpButton,
-        ItemChemicalRecipeLookupHandler<InfuseType, InfusionStack, MetallurgicInfuserRecipe> {
+        ItemChemicalRecipeLookupHandler<ItemStackChemicalToItemStackRecipe> {
 
     private static final List<RecipeError> TRACKED_ERROR_TYPES = List.of(
             RecipeError.NOT_ENOUGH_ENERGY,
@@ -72,15 +73,15 @@ public class BEEssentialMetallurgicInfuser extends TileEntityProgressMachine<Met
     @WrappingComputerMethod(wrapper = ComputerChemicalTankWrapper.class, methodNames = { "getInfuseType",
             "getInfuseTypeCapacity", "getInfuseTypeNeeded",
             "getInfuseTypeFilledPercentage" }, docPlaceholder = "infusion buffer")
-    public IInfusionTank infusionTank;
+    public IChemicalTank infusionTank;
 
     private final IOutputHandler<@NotNull ItemStack> outputHandler;
-    private final IInputHandler<@NotNull InfusionStack> infusionInputHandler;
+    private final IInputHandler<@NotNull ChemicalStack> infusionInputHandler;
     private final IInputHandler<@NotNull ItemStack> itemInputHandler;
 
     private MachineEnergyContainer<BEEssentialMetallurgicInfuser> energyContainer;
     @WrappingComputerMethod(wrapper = ComputerIInventorySlotWrapper.class, methodNames = "getInfuseTypeItem", docPlaceholder = "infusion (extra) input slot")
-    InfusionInventorySlot infusionSlot;
+    ChemicalInventorySlot infusionSlot;
     @WrappingComputerMethod(wrapper = ComputerIInventorySlotWrapper.class, methodNames = "getInput", docPlaceholder = "input slot")
     InputInventorySlot inputSlot;
     @WrappingComputerMethod(wrapper = ComputerIInventorySlotWrapper.class, methodNames = "getOutput", docPlaceholder = "output slot")
@@ -90,13 +91,13 @@ public class BEEssentialMetallurgicInfuser extends TileEntityProgressMachine<Met
 
     protected int baselineMaxOperations = 1;
 
-    public BEEssentialMetallurgicInfuser(IBlockProvider blockProvider, BlockPos pos, BlockState state) {
+    public BEEssentialMetallurgicInfuser(Holder<Block> blockProvider, BlockPos pos, BlockState state) {
         super(blockProvider, pos, state, TRACKED_ERROR_TYPES, 200);
-        configComponent = new TileComponentConfig(this, TransmissionType.ITEM, TransmissionType.ENERGY,
-                TransmissionType.INFUSION);
-        configComponent.setupItemIOExtraConfig(inputSlot, outputSlot, infusionSlot, energySlot);
-        configComponent.setupInputConfig(TransmissionType.ENERGY, energyContainer);
-        configComponent.setupIOConfig(TransmissionType.INFUSION, infusionTank, RelativeSide.RIGHT).setCanEject(false);
+
+        AMESideConfig.setupItemIOExtraConfig(configComponent, inputSlot, outputSlot, infusionSlot, energySlot);
+        AMESideConfig.setupInputConfig(configComponent, TransmissionType.ENERGY, energyContainer);
+        AMESideConfig.setupIOConfig(configComponent, TransmissionType.CHEMICAL, infusionTank, RelativeSide.RIGHT)
+                .setCanEject(false);
 
         ejectorComponent = new TileComponentEjector(this);
         ejectorComponent.setOutputData(configComponent, TransmissionType.ITEM);
@@ -109,12 +110,12 @@ public class BEEssentialMetallurgicInfuser extends TileEntityProgressMachine<Met
 
     @NotNull
     @Override
-    public IChemicalTankHolder<InfuseType, InfusionStack, IInfusionTank> getInitialInfusionTanks(
-            IContentsListener listener, IContentsListener recipeCacheListener) {
-        ChemicalTankHelper<InfuseType, InfusionStack, IInfusionTank> builder = ChemicalTankHelper
-                .forSideInfusionWithConfig(this::getDirection, this::getConfig);
-        builder.addTank(infusionTank = ChemicalTankBuilder.INFUSION.create(MAX_INFUSE,
-                ChemicalTankBuilder.INFUSION.alwaysTrueBi,
+    public IChemicalTankHolder getInitialChemicalTanks(
+            IContentsListener listener, IContentsListener recipeCacheListener, IContentsListener recipeCacheUnpauseListener) {
+        ChemicalTankHelper builder = ChemicalTankHelper
+                .forSideWithConfig(this);
+        builder.addTank(infusionTank = BasicChemicalTank.createModern(MAX_INFUSE,
+                ConstantPredicates.alwaysTrueBi(),
                 (infuseType, automationType) -> containsRecipeBA(inputSlot.getStack(), infuseType),
                 this::containsRecipeB, recipeCacheListener));
         return builder.build();
@@ -123,24 +124,24 @@ public class BEEssentialMetallurgicInfuser extends TileEntityProgressMachine<Met
     @NotNull
     @Override
     protected IEnergyContainerHolder getInitialEnergyContainers(IContentsListener listener,
-            IContentsListener recipeCacheListener) {
-        EnergyContainerHelper builder = EnergyContainerHelper.forSideWithConfig(this::getDirection, this::getConfig);
-        builder.addContainer(energyContainer = MachineEnergyContainer.input(this, listener));
+            IContentsListener recipeCacheListener, IContentsListener recipeCacheUnpauseListener) {
+        EnergyContainerHelper builder = EnergyContainerHelper.forSideWithConfig(this);
+        builder.addContainer(energyContainer = MachineEnergyContainer.input(this, recipeCacheUnpauseListener));
         return builder.build();
     }
 
     @NotNull
     @Override
     protected IInventorySlotHolder getInitialInventory(IContentsListener listener,
-            IContentsListener recipeCacheListener) {
-        InventorySlotHelper builder = InventorySlotHelper.forSideWithConfig(this::getDirection, this::getConfig);
+            IContentsListener recipeCacheListener, IContentsListener recipeCacheUnpauseListener) {
+        InventorySlotHelper builder = InventorySlotHelper.forSideWithConfig(this);
         builder.addSlot(
-                infusionSlot = InfusionInventorySlot.fillOrConvert(infusionTank, this::getLevel, listener, 17, 35));
+                infusionSlot = ChemicalInventorySlot.fillOrConvert(infusionTank, this::getLevel, listener, 17, 35));
         builder.addSlot(inputSlot = InputInventorySlot.at(item -> containsRecipeAB(item, infusionTank.getStack()),
                 this::containsRecipeA, recipeCacheListener, 51, 43))
                 .tracksWarnings(slot -> slot.warning(WarningType.NO_MATCHING_RECIPE,
                         getWarningCheck(RecipeError.NOT_ENOUGH_INPUT)));
-        builder.addSlot(outputSlot = OutputInventorySlot.at(listener, 109, 43))
+        builder.addSlot(outputSlot = OutputInventorySlot.at(recipeCacheUnpauseListener, 109, 43))
                 .tracksWarnings(slot -> slot.warning(WarningType.NO_SPACE_IN_OUTPUT,
                         getWarningCheck(RecipeError.NOT_ENOUGH_OUTPUT_SPACE)));
         builder.addSlot(
@@ -149,34 +150,35 @@ public class BEEssentialMetallurgicInfuser extends TileEntityProgressMachine<Met
     }
 
     @Override
-    protected void onUpdateServer() {
-        super.onUpdateServer();
+    protected boolean onUpdateServer() {
+        boolean sendUpdate = super.onUpdateServer();
         energySlot.fillContainerOrConvert();
         infusionSlot.fillTankOrConvert();
         recipeCacheLookupMonitor.updateAndProcess();
+        return sendUpdate;
     }
 
     @NotNull
     @Override
-    public IMekanismRecipeTypeProvider<MetallurgicInfuserRecipe, ItemChemical<InfuseType, InfusionStack, MetallurgicInfuserRecipe>> getRecipeType() {
+    public IMekanismRecipeTypeProvider<SingleItemChemicalRecipeInput, ItemStackChemicalToItemStackRecipe, ItemChemical<ItemStackChemicalToItemStackRecipe>> getRecipeType() {
         return MekanismRecipeType.METALLURGIC_INFUSING;
     }
 
     @Nullable
     @Override
-    public MetallurgicInfuserRecipe getRecipe(int cacheIndex) {
+    public ItemStackChemicalToItemStackRecipe getRecipe(int cacheIndex) {
         return findFirstRecipe(itemInputHandler, infusionInputHandler);
     }
 
     @NotNull
     @Override
-    public CachedRecipe<MetallurgicInfuserRecipe> createNewCachedRecipe(@NotNull MetallurgicInfuserRecipe recipe,
+    public CachedRecipe<ItemStackChemicalToItemStackRecipe> createNewCachedRecipe(@NotNull ItemStackChemicalToItemStackRecipe recipe,
             int cacheIndex) {
         return TwoInputCachedRecipe
                 .itemChemicalToItem(recipe, recheckAllRecipeErrors, itemInputHandler, infusionInputHandler,
                         outputHandler)
                 .setErrorsChanged(this::onErrorsChanged)
-                .setCanHolderFunction(() -> MekanismUtils.canFunction(this))
+                .setCanHolderFunction(this::canFunction)
                 .setActive(this::setActive)
                 .setEnergyRequirements(energyContainer::getEnergyPerTick, energyContainer)
                 .setRequiredTicks(this::getTicksRequired)
@@ -205,9 +207,9 @@ public class BEEssentialMetallurgicInfuser extends TileEntityProgressMachine<Met
 
     @NotNull
     @Override
-    public MetallurgicInfuserUpgradeData getUpgradeData() {
-        return new MetallurgicInfuserUpgradeData(redstone, getControlType(), getEnergyContainer(), getOperatingTicks(),
-                infusionTank, infusionSlot, energySlot,
+    public AdvancedMachineUpgradeData getUpgradeData(HolderLookup.Provider registries) {
+        return new AdvancedMachineUpgradeData(registries, redstone, getControlType(), getEnergyContainer(), getOperatingTicks(),
+                0L, infusionTank, infusionSlot, energySlot,
                 inputSlot, outputSlot, getComponents());
     }
 
@@ -222,8 +224,8 @@ public class BEEssentialMetallurgicInfuser extends TileEntityProgressMachine<Met
 
     // Methods relating to IComputerTile
     @ComputerMethod(methodDescription = ComputerConstants.DESCRIPTION_GET_ENERGY_USAGE)
-    FloatingLong getEnergyUsage() {
-        return getActive() ? energyContainer.getEnergyPerTick() : FloatingLong.ZERO;
+    long getEnergyUsage() {
+        return getActive() ? energyContainer.getEnergyPerTick() : 0L;
     }
 
     @ComputerMethod(requiresPublicSecurity = true)

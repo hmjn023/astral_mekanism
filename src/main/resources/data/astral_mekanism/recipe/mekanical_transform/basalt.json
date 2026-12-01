@@ -1,0 +1,29 @@
+{
+    "type": "astral_mekanism:mekanical_transform",
+    "itemInputA": {
+        "item": "minecraft:diamond_pickaxe"
+    },
+    "itemInputB": {
+        "item": "minecraft:soul_soil"
+    },
+    "itemInputC": {
+        "item": "minecraft:blue_ice"
+    },
+    "fluidInputA": {
+        "fluid": "minecraft:lava",
+        "amount": 1000
+    },
+    "fluidInputB": {
+        "fluid": "minecraft:lava",
+        "amount": 1000
+    },
+    "outputItem": {
+        "id": "minecraft:basalt",
+        "count": 1
+    },
+    "itemAIsCatalyst": true,
+    "itemBIsCatalyst": true,
+    "itemCIsCatalyst": true,
+    "fluidAIsCatalyst": true,
+    "fluidBIsCatalyst": true
+}

@@ -5,7 +5,7 @@ import java.util.Collections;
 import org.jetbrains.annotations.NotNull;
 
 import astral_mekanism.block.blockentity.basemachine.BEAMEMelter;
-import fr.iglee42.evolvedmekanism.jei.EMJEI;
+import fr.iglee42.evolvedmekanism.jei.JEIRecipeTypes;
 import fr.iglee42.evolvedmekanism.tiles.machine.TileEntityMelter;
 import mekanism.api.recipes.cache.CachedRecipe.OperationTracker.RecipeError;
 import mekanism.client.gui.GuiConfigurableTile;
@@ -57,7 +57,7 @@ public class GuiAMEMelter<BE extends BEAMEMelter> extends GuiConfigurableTile<BE
                 this, 131, 13))
                 .warning(WarningType.NO_SPACE_IN_OUTPUT, tile.getWarningCheck(RecipeError.NOT_ENOUGH_OUTPUT_SPACE));
         addRenderableWidget(new GuiProgress(tile::getActive, ProgressType.LARGE_RIGHT, this, 64, 40))
-                .jeiCategories(EMJEI.MELTING)
+                .recipeViewerCategories(JEIRecipeTypes.MELTING)
                 .warning(WarningType.INPUT_DOESNT_PRODUCE_OUTPUT,
                         tile.getWarningCheck(RecipeError.INPUT_DOESNT_PRODUCE_OUTPUT));
         addRenderableWidget(new GuiDownArrow(this, 159, 44));
@@ -66,7 +66,7 @@ public class GuiAMEMelter<BE extends BEAMEMelter> extends GuiConfigurableTile<BE
     @Override
     protected void drawForegroundText(@NotNull GuiGraphics guiGraphics, int mouseX, int mouseY) {
         renderTitleText(guiGraphics);
-        drawString(guiGraphics, playerInventoryTitle, inventoryLabelX, inventoryLabelY, titleTextColor());
+        renderInventoryText(guiGraphics);
         super.drawForegroundText(guiGraphics, mouseX, mouseY);
     }
 

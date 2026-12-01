@@ -1,6 +1,7 @@
 package astral_mekanism.block.blockentity.elements;
 
 import mekanism.api.heat.IHeatCapacitor;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 
 public class MekanicalMagmaBlockHeatCapacitor implements IHeatCapacitor {
@@ -16,7 +17,7 @@ public class MekanicalMagmaBlockHeatCapacitor implements IHeatCapacitor {
     }
 
     @Override
-    public void deserializeNBT(CompoundTag nbt) {
+    public void deserializeNBT(HolderLookup.Provider registries, CompoundTag nbt) {
     }
 
     @Override

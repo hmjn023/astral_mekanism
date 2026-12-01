@@ -9,6 +9,7 @@ import org.jetbrains.annotations.Nullable;
 import astral_mekanism.block.blockentity.elements.energyContainer.EnergyRequiredRecipeMachineEnergyContainer;
 import astral_mekanism.block.blockentity.interf.IEnergyRequiredRecipeMachine;
 import astral_mekanism.recipes.output.IncomparableItemOutputHandler;
+import astral_mekanism.util.AMESideConfig;
 import fr.iglee42.evolvedmekanism.interfaces.EMInputRecipeCache;
 import fr.iglee42.evolvedmekanism.interfaces.SolidificationCachedRecipe;
 import fr.iglee42.evolvedmekanism.recipes.SolidificationRecipe;
@@ -17,8 +18,7 @@ import mekanism.api.IContentsListener;
 import mekanism.api.RelativeSide;
 import mekanism.api.fluid.IExtendedFluidTank;
 import mekanism.api.inventory.IInventorySlot;
-import mekanism.api.math.FloatingLong;
-import mekanism.api.providers.IBlockProvider;
+import net.minecraft.core.Holder;
 import mekanism.api.recipes.cache.CachedRecipe;
 import mekanism.api.recipes.cache.CachedRecipe.OperationTracker;
 import mekanism.api.recipes.cache.CachedRecipe.OperationTracker.RecipeError;
@@ -34,24 +34,24 @@ import mekanism.common.capabilities.holder.fluid.IFluidTankHolder;
 import mekanism.common.capabilities.holder.slot.IInventorySlotHolder;
 import mekanism.common.capabilities.holder.slot.InventorySlotHelper;
 import mekanism.common.inventory.container.MekanismContainer;
-import mekanism.common.inventory.container.sync.SyncableFloatingLong;
+import mekanism.common.inventory.container.sync.SyncableLong;
 import mekanism.common.inventory.slot.EnergyInventorySlot;
 import mekanism.common.inventory.slot.InputInventorySlot;
 import mekanism.common.inventory.slot.OutputInventorySlot;
 import mekanism.common.inventory.warning.WarningTracker.WarningType;
 import mekanism.common.lib.transmitter.TransmissionType;
 import mekanism.common.recipe.IMekanismRecipeTypeProvider;
-import mekanism.common.tile.component.TileComponentConfig;
 import mekanism.common.tile.component.TileComponentEjector;
 import mekanism.common.tile.component.config.ConfigInfo;
 import mekanism.common.tile.component.config.DataType;
 import mekanism.common.tile.component.config.slot.FluidSlotInfo;
 import mekanism.common.tile.prefab.TileEntityRecipeMachine;
-import mekanism.common.util.MekanismUtils;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraftforge.fluids.FluidStack;
+import net.neoforged.neoforge.fluids.FluidStack;
+import fr.iglee42.evolvedmekanism.recipes.vanilla_input.SingleItemBiFluidRecipeInput;
 
 public abstract class BEAMESolidifier extends TileEntityRecipeMachine<SolidificationRecipe> implements
         EMInputRecipeCache.ItemFluidFluidRecipeLookupHandler<SolidificationRecipe>, IEnergyRequiredRecipeMachine {
@@ -71,7 +71,7 @@ public abstract class BEAMESolidifier extends TileEntityRecipeMachine<Solidifica
             RecipeError.INPUT_DOESNT_PRODUCE_OUTPUT);
     private BasicFluidTank inputFluidTank;
     private BasicFluidTank inputFluidExtraTank;
-    private FloatingLong recipeEnergyRequired = FloatingLong.ZERO;
+    private long recipeEnergyRequired = 0L;
     private final IOutputHandler<@NotNull ItemStack> outputHandler;
     private final IInputHandler<@NotNull ItemStack> itemInputHandler;
     private final IInputHandler<@NotNull FluidStack> fluidInputHandler;
@@ -80,13 +80,12 @@ public abstract class BEAMESolidifier extends TileEntityRecipeMachine<Solidifica
     private InputInventorySlot inputSlot;
     private OutputInventorySlot outputSlot;
     private EnergyInventorySlot energySlot;
-    private FloatingLong lastEnergyUsage = FloatingLong.ZERO;
+    private long lastEnergyUsage = 0L;
 
-    public BEAMESolidifier(IBlockProvider blockProvider, BlockPos pos, BlockState state) {
+    public BEAMESolidifier(Holder<Block> blockProvider, BlockPos pos, BlockState state) {
         super(blockProvider, pos, state, TRACKED_ERROR_TYPES);
-        configComponent = new TileComponentConfig(this, TransmissionType.ITEM, TransmissionType.ENERGY,
-                TransmissionType.FLUID);
-        configComponent.setupItemIOConfig(inputSlot, outputSlot, energySlot);
+
+        AMESideConfig.setupItemIOConfig(configComponent, inputSlot, outputSlot, energySlot);
         ConfigInfo fluidConfig = configComponent.getConfig(TransmissionType.FLUID);
         if (fluidConfig != null) {
             fluidConfig.addSlotInfo(DataType.INPUT_1, new FluidSlotInfo(true, false, inputFluidExtraTank));
@@ -95,7 +94,7 @@ public abstract class BEAMESolidifier extends TileEntityRecipeMachine<Solidifica
             fluidConfig.setDataType(DataType.INPUT_2, RelativeSide.RIGHT);
             fluidConfig.setCanEject(false);
         }
-        configComponent.setupInputConfig(TransmissionType.ENERGY, energyContainer);
+        AMESideConfig.setupInputConfig(configComponent, TransmissionType.ENERGY, energyContainer);
 
         ejectorComponent = new TileComponentEjector(this);
         ejectorComponent.setOutputData(configComponent, TransmissionType.ITEM);
@@ -108,8 +107,8 @@ public abstract class BEAMESolidifier extends TileEntityRecipeMachine<Solidifica
 
     @NotNull
     @Override
-    protected IFluidTankHolder getInitialFluidTanks(IContentsListener listener, IContentsListener recipeCacheListener) {
-        FluidTankHelper builder = FluidTankHelper.forSideWithConfig(this::getDirection, this::getConfig);
+    protected IFluidTankHolder getInitialFluidTanks(IContentsListener listener, IContentsListener recipeCacheListener, IContentsListener recipeCacheUnpauseListener) {
+        FluidTankHelper builder = FluidTankHelper.forSideWithConfig(this);
         builder.addTank(inputFluidTank = createFluidTank(
                 fluid -> containsRecipeBAC(inputSlot.getStack(), fluid, inputFluidExtraTank.getFluid()),
                 this::containsRecipeB, recipeCacheListener));
@@ -125,24 +124,24 @@ public abstract class BEAMESolidifier extends TileEntityRecipeMachine<Solidifica
     @NotNull
     @Override
     protected IEnergyContainerHolder getInitialEnergyContainers(IContentsListener listener,
-            IContentsListener recipeCacheListener) {
-        EnergyContainerHelper builder = EnergyContainerHelper.forSideWithConfig(this::getDirection, this::getConfig);
-        builder.addContainer(energyContainer = EnergyRequiredRecipeMachineEnergyContainer.createInput(this, listener));
+            IContentsListener recipeCacheListener, IContentsListener recipeCacheUnpauseListener) {
+        EnergyContainerHelper builder = EnergyContainerHelper.forSideWithConfig(this);
+        builder.addContainer(energyContainer = EnergyRequiredRecipeMachineEnergyContainer.createInput(this, recipeCacheUnpauseListener));
         return builder.build();
     }
 
     @NotNull
     @Override
     protected IInventorySlotHolder getInitialInventory(IContentsListener listener,
-            IContentsListener recipeCacheListener) {
-        InventorySlotHelper builder = InventorySlotHelper.forSideWithConfig(this::getDirection, this::getConfig);
+            IContentsListener recipeCacheListener, IContentsListener recipeCacheUnpauseListener) {
+        InventorySlotHelper builder = InventorySlotHelper.forSideWithConfig(this);
         builder.addSlot(inputSlot = InputInventorySlot.at(
                 item -> containsRecipeABC(item, inputFluidTank.getFluid(), inputFluidExtraTank.getFluid()),
                 this::containsRecipeA,
                 recipeCacheListener, 54, 35))
                 .tracksWarnings(slot -> slot.warning(WarningType.NO_MATCHING_RECIPE,
                         getWarningCheck(NOT_ENOUGH_ITEM_INPUT_ERROR)));
-        builder.addSlot(outputSlot = OutputInventorySlot.at(listener, 116, 35))
+        builder.addSlot(outputSlot = OutputInventorySlot.at(recipeCacheUnpauseListener, 116, 35))
                 .tracksWarnings(slot -> slot.warning(WarningType.NO_SPACE_IN_OUTPUT,
                         getWarningCheck(NOT_ENOUGH_SPACE_ITEM_OUTPUT_ERROR)));
         builder.addSlot(
@@ -154,7 +153,7 @@ public abstract class BEAMESolidifier extends TileEntityRecipeMachine<Solidifica
     public void onCachedRecipeChanged(@Nullable CachedRecipe<SolidificationRecipe> cachedRecipe, int cacheIndex) {
         super.onCachedRecipeChanged(cachedRecipe, cacheIndex);
         if (cachedRecipe == null) {
-            recipeEnergyRequired = FloatingLong.ZERO;
+            recipeEnergyRequired = 0L;
         } else {
             SolidificationRecipe recipe = cachedRecipe.getRecipe();
             recipeEnergyRequired = recipe.getEnergyRequired();
@@ -163,19 +162,20 @@ public abstract class BEAMESolidifier extends TileEntityRecipeMachine<Solidifica
     }
 
     @Override
-    protected void onUpdateServer() {
-        super.onUpdateServer();
+    protected boolean onUpdateServer() {
+        boolean sendUpdate = super.onUpdateServer();
         energySlot.fillContainerOrConvert();
         lastEnergyUsage = recipeCacheLookupMonitor.updateAndProcess(energyContainer);
+        return sendUpdate;
     }
 
-    public FloatingLong getRecipeEnergyRequired() {
+    public long getRecipeEnergyRequired() {
         return recipeEnergyRequired;
     }
 
     @NotNull
     @Override
-    public IMekanismRecipeTypeProvider<SolidificationRecipe, EMInputRecipeCache.ItemFluidFluid<SolidificationRecipe>> getRecipeType() {
+    public IMekanismRecipeTypeProvider<SingleItemBiFluidRecipeInput, SolidificationRecipe, EMInputRecipeCache.ItemFluidFluid<SolidificationRecipe>> getRecipeType() {
         return EMRecipeType.SOLIDIFICATION;
     }
 
@@ -192,7 +192,7 @@ public abstract class BEAMESolidifier extends TileEntityRecipeMachine<Solidifica
         return new SolidificationCachedRecipe(recipe, recheckAllRecipeErrors, itemInputHandler, fluidInputHandler,
                 fluidExtraInputHandler, outputHandler)
                 .setErrorsChanged(this::onErrorsChanged)
-                .setCanHolderFunction(() -> MekanismUtils.canFunction(this))
+                .setCanHolderFunction(this::canFunction)
                 .setActive(this::setActive)
                 .setEnergyRequirements(energyContainer::getEnergyPerTick, energyContainer)
                 .setOnFinish(this::markForSave)
@@ -205,8 +205,8 @@ public abstract class BEAMESolidifier extends TileEntityRecipeMachine<Solidifica
         return energyContainer;
     }
 
-    public FloatingLong getEnergyUsage() {
-        return getActive() ? lastEnergyUsage : FloatingLong.ZERO;
+    public long getEnergyUsage() {
+        return getActive() ? lastEnergyUsage : 0L;
     }
 
     public IExtendedFluidTank getInputFluidTank() {
@@ -220,7 +220,7 @@ public abstract class BEAMESolidifier extends TileEntityRecipeMachine<Solidifica
     @Override
     public void addContainerTrackers(MekanismContainer container) {
         super.addContainerTrackers(container);
-        container.track(SyncableFloatingLong.create(this::getEnergyUsage, v -> lastEnergyUsage = v));
+        container.track(SyncableLong.create(this::getEnergyUsage, v -> lastEnergyUsage = v));
     }
 
     private static class SolidiferItemInputHandler implements IInputHandler<ItemStack> {
@@ -255,7 +255,7 @@ public abstract class BEAMESolidifier extends TileEntityRecipeMachine<Solidifica
                 tracker.addError(notEnoughError);
                 return;
             }
-            if (ItemStack.isSameItemSameTags(slot.getStack(), recipeInput)
+            if (ItemStack.isSameItemSameComponents(slot.getStack(), recipeInput)
                     && slot.getCount() >= recipeInput.getCount()) {
                 return;
             }

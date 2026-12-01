@@ -30,7 +30,7 @@ public class MekanicalChargingCachedRecipe extends GeneralCachedRecipe<ChargerRe
         this.outputHandler = outputHandler;
         IItemStackIngredientCreator creator = IngredientCreatorAccess.item();
         this.inputIngredient = creator
-                .createMulti(recipe.getIngredients().stream().map(creator::from).toArray(ItemStackIngredient[]::new));
+                .from(recipe.getIngredient());
     }
 
     @Override

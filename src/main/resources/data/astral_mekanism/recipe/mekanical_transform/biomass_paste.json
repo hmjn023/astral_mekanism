@@ -1,0 +1,34 @@
+{
+    "type": "astral_mekanism:mekanical_transform",
+    "itemInputA": {
+        "item": "mekanism:bio_fuel",
+        "count": 2
+    },
+    "itemInputB": {
+        "item": "mekanism:sawdust"
+    },
+    "itemInputC": {
+        "item": "astral_mekanism:sodium_hydroxide_dust"
+    },
+    "fluidInputA": {
+        "tag": "minecraft:water",
+        "amount": 1000
+    },
+    "fluidInputB": {
+        "fluid": "minecraft:lava",
+        "amount": 1
+    },
+    "outputItem": {
+        "id": "astral_mekanism:biomass_paste",
+        "count": 1
+    },
+    "outputFluid": {
+        "amount": 1000,
+        "id": "astral_mekanism:ammonia_water"
+    },
+    "itemAIsCatalyst": false,
+    "itemBIsCatalyst": false,
+    "itemCIsCatalyst": false,
+    "fluidAIsCatalyst": false,
+    "fluidBIsCatalyst": true
+}

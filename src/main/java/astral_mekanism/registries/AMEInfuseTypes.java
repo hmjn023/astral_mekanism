@@ -1,21 +1,21 @@
 package astral_mekanism.registries;
 
 import astral_mekanism.AMEConstants;
-import astral_mekanism.registration.ExtendedInfuseTypeDeferredRegister;
-import mekanism.api.chemical.infuse.InfuseType;
-import mekanism.common.registration.impl.InfuseTypeRegistryObject;
+import mekanism.api.chemical.Chemical;
+import mekanism.common.registration.impl.ChemicalDeferredRegister;
+import mekanism.common.registration.impl.DeferredChemical;
 
 public class AMEInfuseTypes {
 
-    public static final ExtendedInfuseTypeDeferredRegister INFUSE_TYPES = new ExtendedInfuseTypeDeferredRegister(
+    public static final ChemicalDeferredRegister INFUSE_TYPES = new ChemicalDeferredRegister(
             AMEConstants.MODID);
 
-    public static final InfuseTypeRegistryObject<InfuseType> UTILITY_INFUSE = INFUSE_TYPES
-            .register("utility_infuse", 0xA54080);
-    public static final InfuseTypeRegistryObject<InfuseType> SINGULARITY = INFUSE_TYPES
-            .register("singularity", 0x1800a8);
-    public static final InfuseTypeRegistryObject<InfuseType> NETHER_STAR = INFUSE_TYPES
-            .register("nether_star", 0xeef0e4);
-    public static final InfuseTypeRegistryObject<InfuseType> XP = INFUSE_TYPES
-            .register("xp", 0x53ff00);
+    public static final DeferredChemical<Chemical> UTILITY_INFUSE = INFUSE_TYPES
+            .registerInfuse("utility_infuse", 0xA54080);
+    public static final DeferredChemical<Chemical> SINGULARITY = INFUSE_TYPES
+            .registerInfuse("singularity", 0x1800a8);
+    public static final DeferredChemical<Chemical> NETHER_STAR = INFUSE_TYPES
+            .registerInfuse("nether_star", 0xeef0e4);
+    public static final DeferredChemical<Chemical> XP = INFUSE_TYPES
+            .registerInfuse("xp", 0x53ff00);
 }

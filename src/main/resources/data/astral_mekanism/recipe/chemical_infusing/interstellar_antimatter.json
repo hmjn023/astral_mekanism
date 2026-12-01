@@ -1,0 +1,15 @@
+{
+    "type": "mekanism:chemical_infusing",
+    "left_input": {
+        "amount": 1,
+        "chemical": "mekanism:antimatter"
+    },
+    "output": {
+        "amount": 1,
+        "id": "astral_mekanism:interstellar_antimatter"
+    },
+    "right_input": {
+        "amount": 10,
+        "chemical": "astral_mekanism:astral_ether"
+    }
+}

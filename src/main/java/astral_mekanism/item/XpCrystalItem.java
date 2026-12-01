@@ -7,7 +7,7 @@ import net.minecraft.world.item.ItemStack;
 public class XpCrystalItem extends Item {
 
     public XpCrystalItem(Properties properties) {
-        super(properties.food(new FoodProperties.Builder().nutrition(8).saturationMod(0.9f).alwaysEat().fast().build()));
+        super(properties.food(new FoodProperties.Builder().nutrition(8).saturationModifier(0.9f).alwaysEdible().fast().build()));
     }
 
     @Override

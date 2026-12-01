@@ -1,82 +1,54 @@
 package astral_mekanism.recipes.serializer;
 
-import org.jetbrains.annotations.Nullable;
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.MapCodec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
 
-import com.google.gson.JsonObject;
-
-import astral_mekanism.AstralMekanism;
 import astral_mekanism.recipes.recipe.ItemToItemItemRecipe;
-import mekanism.api.SerializerHelper;
 import mekanism.api.recipes.ingredients.ItemStackIngredient;
 import mekanism.api.recipes.ingredients.creator.IngredientCreatorAccess;
-import net.minecraft.network.FriendlyByteBuf;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.util.GsonHelper;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.RecipeSerializer;
 
 public class ItemToItemItemRecipeSerializer<RECIPE extends ItemToItemItemRecipe> implements RecipeSerializer<RECIPE> {
 
-    private final IFactory<RECIPE> factory;
+    private final MapCodec<RECIPE> codec;
+    private final StreamCodec<RegistryFriendlyByteBuf, RECIPE> streamCodec;
 
     public ItemToItemItemRecipeSerializer(IFactory<RECIPE> factory) {
-        this.factory = factory;
-    }
-
-    private static final String INPUT_KEY = "input";
-    private static final String MAIN_OUTPUT_KEY = "mainOutput";
-    private static final String SECONDARY_OUTPUT_KEY = "secondaryOutput";
-    private static final String SECONDARY_CHANCE_KEY = "secondaryChance";
-
-    @Override
-    public RECIPE fromJson(ResourceLocation id, JsonObject json) {
-        ItemStackIngredient inputIngredient = IngredientCreatorAccess.item()
-                .deserialize(GsonHelper.isArrayNode(json, INPUT_KEY)
-                        ? GsonHelper.getAsJsonArray(json, INPUT_KEY)
-                        : GsonHelper.getAsJsonObject(json, INPUT_KEY));
-        ItemStack outputA = SerializerHelper.getItemStack(json, MAIN_OUTPUT_KEY);
-        ItemStack outputB = SerializerHelper.getItemStack(json, SECONDARY_OUTPUT_KEY);
-        float chance = json.get(SECONDARY_CHANCE_KEY).getAsJsonPrimitive().getAsFloat();
-        int multiplier = (int) Math.ceil(1 / chance);
-        ItemStack outputAA = outputA.copy();
-        outputAA.setCount(outputA.getCount() * multiplier);
-        return this.factory.create(id,
-                IngredientCreatorAccess.item().createMulti(
-                        inputIngredient.getRepresentations().stream().map(stack -> {
-                            ItemStack copy = stack.copy();
-                            copy.setCount(stack.getCount() * multiplier);
-                            ItemStackIngredient result = IngredientCreatorAccess.item().from(copy);
-                            return result;
-                        }).toArray(ItemStackIngredient[]::new)),
-                outputAA, outputB);
+        codec = RecordCodecBuilder.mapCodec(instance -> instance.group(
+                ItemStackIngredient.CODEC.fieldOf("input").forGetter(ItemToItemItemRecipe::getInput),
+                ItemStack.CODEC.fieldOf("mainOutput").forGetter(recipe -> recipe.getOutputDefinition().getFirst().itemA()),
+                ItemStack.CODEC.fieldOf("secondaryOutput").forGetter(recipe -> recipe.getOutputDefinition().getFirst().itemB()),
+                Codec.floatRange(Float.MIN_VALUE, 1).fieldOf("secondaryChance").forGetter(recipe -> 1F)
+        ).apply(instance, (input, mainOutput, secondaryOutput, chance) -> {
+            // The machine uses deterministic batches and stores the scaled inputs and outputs.
+            int multiplier = (int) Math.ceil(1 / chance);
+            return factory.create(IngredientCreatorAccess.item().from(input.ingredient().ingredient(),
+                    Math.multiplyExact(input.ingredient().count(), multiplier)),
+                    mainOutput.copyWithCount(Math.multiplyExact(mainOutput.getCount(), multiplier)), secondaryOutput);
+        }));
+        streamCodec = StreamCodec.composite(
+                ItemStackIngredient.STREAM_CODEC, ItemToItemItemRecipe::getInput,
+                ItemStack.STREAM_CODEC, recipe -> recipe.getOutputDefinition().getFirst().itemA(),
+                ItemStack.STREAM_CODEC, recipe -> recipe.getOutputDefinition().getFirst().itemB(),
+                factory::create);
     }
 
     @Override
-    public @Nullable RECIPE fromNetwork(ResourceLocation recipeId, FriendlyByteBuf buffer) {
-        try {
-            ItemStackIngredient input = IngredientCreatorAccess.item().read(buffer);
-            ItemStack outputItemA = buffer.readItem();
-            ItemStack outputItemB = buffer.readItem();
-            return this.factory.create(recipeId, input, outputItemA, outputItemB);
-        } catch (Exception e) {
-           AstralMekanism.LOGGER.error("Error reading recipe from packet.", e);
-            throw e;
-        }
+    public MapCodec<RECIPE> codec() {
+        return codec;
     }
 
     @Override
-    public void toNetwork(FriendlyByteBuf buffer, RECIPE recipe) {
-        try {
-            recipe.write(buffer);
-        } catch (Exception e) {
-            AstralMekanism.LOGGER.error("Error writing recipe to packet.", e);
-            throw e;
-        };
+    public StreamCodec<RegistryFriendlyByteBuf, RECIPE> streamCodec() {
+        return streamCodec;
     }
 
     @FunctionalInterface
     public interface IFactory<RECIPE extends ItemToItemItemRecipe> {
-        RECIPE create(ResourceLocation id, ItemStackIngredient input, ItemStack outputItemA, ItemStack outputItemB);
+        RECIPE create(ItemStackIngredient input, ItemStack outputItemA, ItemStack outputItemB);
     }
-
 }

@@ -1,23 +1,21 @@
 package astral_mekanism.tag;
 
-import java.util.ArrayList;
-import java.util.List;
 import java.util.concurrent.CompletableFuture;
 
-import org.jetbrains.annotations.Nullable;
+import javax.annotation.Nullable;
 
+import appeng.core.definitions.BlockDefinition;
 import astral_mekanism.AMEConstants;
 import astral_mekanism.registries.AMEBlockDefinitions;
 import astral_mekanism.registries.AMEBlocks;
 import astral_mekanism.registries.AMEMachines;
-import mekanism.api.providers.IBlockProvider;
 import net.minecraft.core.HolderLookup.Provider;
 import net.minecraft.data.PackOutput;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.level.block.Block;
-import net.minecraftforge.common.data.BlockTagsProvider;
-import net.minecraftforge.common.data.ExistingFileHelper;
-import net.pedroksl.ae2addonlib.registry.helpers.LibBlockDefinition;
+import net.neoforged.neoforge.common.data.BlockTagsProvider;
+import net.neoforged.neoforge.common.data.ExistingFileHelper;
+import net.neoforged.neoforge.registries.DeferredHolder;
 
 public class AstralMekanismBlockTags extends BlockTagsProvider {
 
@@ -28,12 +26,11 @@ public class AstralMekanismBlockTags extends BlockTagsProvider {
 
     @Override
     protected void addTags(Provider provider) {
-        final List<IBlockProvider> MINEABLE_WITH_PICKAXE = new ArrayList<>();
-        MINEABLE_WITH_PICKAXE.addAll(AMEMachines.MACHINES.getAllMachines());
-        MINEABLE_WITH_PICKAXE.addAll(AMEBlocks.BLOCKS.getAllBlocks());
         tag(BlockTags.MINEABLE_WITH_PICKAXE)
-                .add(MINEABLE_WITH_PICKAXE.stream().map(IBlockProvider::getBlock).toArray(Block[]::new))
-                .add(AMEBlockDefinitions.INSTANCE.getBlocks().stream().map(LibBlockDefinition::block)
+                .add(AMEMachines.MACHINES.getAllMachines().stream().map(machine -> machine.getBlock())
+                        .toArray(Block[]::new))
+                .add(AMEBlocks.BLOCKS.getPrimaryEntries().stream().map(DeferredHolder::get).toArray(Block[]::new))
+                .add(AMEBlockDefinitions.INSTANCE.getBlocks().stream().map(BlockDefinition::block)
                         .toArray(Block[]::new));
     }
 

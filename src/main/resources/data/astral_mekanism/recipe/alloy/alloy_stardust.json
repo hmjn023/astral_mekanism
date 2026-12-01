@@ -1,0 +1,15 @@
+{
+    "type": "mekanism:metallurgic_infusing",
+    "item_input": {
+        "item": "astral_mekanism:alloy_infuse",
+        "count": 8
+    },
+    "chemical_input": {
+        "chemical": "astral_mekanism:nether_star",
+        "amount": 2000
+    },
+    "output": {
+        "id": "astral_mekanism:alloy_stardust"
+    },
+    "per_tick_usage": false
+}

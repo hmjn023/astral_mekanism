@@ -1,0 +1,31 @@
+{
+    "type": "mekanism:reaction",
+    "duration": 900,
+    "fluid_input": {
+        "amount": 1000,
+        "tag": "minecraft:water"
+    },
+    "chemical_input": {
+        "amount": 5000,
+        "chemical": "astral_mekanism:air"
+    },
+    "chemical_output": {
+        "amount": 4000,
+        "id": "mekanismelements:nitrogen"
+    },
+    "item_input": {
+        "type": "neoforge:compound",
+        "children": [
+            {
+                "tag": "c:storage_blocks/coal"
+            },
+            {
+                "tag": "c:storage_blocks/charcoal"
+            }
+        ]
+    },
+    "item_output": {
+        "count": 9,
+        "id": "mekanism:dust_sulfur"
+    }
+}

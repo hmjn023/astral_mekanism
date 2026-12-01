@@ -13,12 +13,11 @@ import astral_mekanism.generalrecipe.IUnifiedRecipeType;
 import astral_mekanism.generalrecipe.lookup.cache.type.ItemGeneralInputCache;
 import mekanism.api.recipes.ingredients.creator.IItemStackIngredientCreator;
 import mekanism.api.recipes.ingredients.creator.IngredientCreatorAccess;
-import net.minecraft.world.Container;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.level.Level;
 
-public class InscriberRecipeInputRecipeCache extends GeneralInputRecipeCache<Container, InscriberRecipe> {
+public class InscriberRecipeInputRecipeCache extends GeneralInputRecipeCache<InscriberRecipe> {
 
     private final Set<InscriberRecipe> complexRecipes;
     private final Set<InscriberRecipe> complexRecipesTop;

@@ -1,45 +1,70 @@
 package astral_mekanism.block.blockentity.storage;
 
+import java.util.List;
+
 import astral_mekanism.registries.AMEInfuseTypes;
+import astral_mekanism.util.AMESideConfig;
 import mekanism.api.Action;
 import mekanism.api.AutomationType;
 import mekanism.api.IContentsListener;
 import mekanism.api.RelativeSide;
-import mekanism.api.chemical.ChemicalTankBuilder;
-import mekanism.api.chemical.infuse.IInfusionTank;
-import mekanism.api.chemical.infuse.InfuseType;
-import mekanism.api.chemical.infuse.InfusionStack;
-import mekanism.api.providers.IBlockProvider;
+import mekanism.api.chemical.BasicChemicalTank;
+import mekanism.api.chemical.IChemicalTank;
+import mekanism.api.chemical.ChemicalStack;
+import net.minecraft.core.Holder;
 import mekanism.common.capabilities.holder.chemical.ChemicalTankHelper;
 import mekanism.common.capabilities.holder.chemical.IChemicalTankHolder;
 import mekanism.common.lib.transmitter.TransmissionType;
-import mekanism.common.tile.component.TileComponentConfig;
 import mekanism.common.tile.component.TileComponentEjector;
 import mekanism.common.tile.prefab.TileEntityConfigurableMachine;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 
 public class BEXpTank extends TileEntityConfigurableMachine {
 
-    private IInfusionTank infusionTank;
+    private IChemicalTank infusionTank;
 
-    public BEXpTank(IBlockProvider blockProvider, BlockPos pos, BlockState state) {
+    public BEXpTank(Holder<Block> blockProvider, BlockPos pos, BlockState state) {
         super(blockProvider, pos, state);
-        configComponent = new TileComponentConfig(this, TransmissionType.INFUSION);
-        configComponent.setupIOConfig(TransmissionType.INFUSION, infusionTank, infusionTank, RelativeSide.RIGHT, true);
+
+        AMESideConfig.setupIOConfig(configComponent, TransmissionType.CHEMICAL, infusionTank, infusionTank,
+                RelativeSide.RIGHT, true);
         ejectorComponent = new TileComponentEjector(this, () -> Long.MAX_VALUE)
-                .setOutputData(configComponent, TransmissionType.INFUSION);
+                .setOutputData(configComponent, TransmissionType.CHEMICAL);
     }
 
     @Override
-    public IChemicalTankHolder<InfuseType, InfusionStack, IInfusionTank> getInitialInfusionTanks(
+    public IChemicalTankHolder getInitialChemicalTanks(
             IContentsListener listener) {
-        ChemicalTankHelper<InfuseType, InfusionStack, IInfusionTank> builder = ChemicalTankHelper
-                .forSideInfusionWithConfig(this::getDirection, this::getConfig);
-        builder.addTank(infusionTank = ChemicalTankBuilder.INFUSION.create(Long.MAX_VALUE,
-                type -> AMEInfuseTypes.XP.getStack(1).isTypeEqual(type), listener));
+        ChemicalTankHelper builder = ChemicalTankHelper
+                .forSideWithConfig(this);
+        builder.addTank(infusionTank = BasicChemicalTank.create(Long.MAX_VALUE,
+                type -> type == AMEInfuseTypes.XP.get(), listener));
         return builder.build();
+    }
+
+    @Override
+    public void loadAdditional(CompoundTag nbt, HolderLookup.Provider registries) {
+        super.loadAdditional(LegacyChemicalStorage.normalize(nbt), registries);
+    }
+
+    @Override
+    public List<IChemicalTank> getLegacyGasTanks() {
+        return List.of();
+    }
+
+    @Override
+    public List<IChemicalTank> getLegacyPigmentTanks() {
+        return List.of();
+    }
+
+    @Override
+    public List<IChemicalTank> getLegacySlurryTanks() {
+        return List.of();
     }
 
     // note:xp(infuseType) 100mB = 1 vanilla xp.
@@ -63,12 +88,12 @@ public class BEXpTank extends TileEntityConfigurableMachine {
         long amount = Math.min(Math.min(getXpToDecreaseLevels(player, value), infusionTank.getNeeded() / 100),
                 playerXp);
         setTotalXpOfPlayer(player, playerXp - amount);
-        infusionTank.insert(new InfusionStack(AMEInfuseTypes.XP, amount * 100), Action.EXECUTE,
+        infusionTank.insert(new ChemicalStack(AMEInfuseTypes.XP, amount * 100), Action.EXECUTE,
                 AutomationType.MANUAL);
         markForSave();
     }
 
-    public IInfusionTank getInfusionTank() {
+    public IChemicalTank getInfusionTank() {
         return infusionTank;
     }
 

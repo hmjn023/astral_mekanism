@@ -10,7 +10,7 @@ import mekanism.client.gui.GuiConfigurableTile;
 import mekanism.client.gui.element.bar.GuiHorizontalPowerBar;
 import mekanism.client.gui.element.gauge.GaugeType;
 import mekanism.client.gui.element.gauge.GuiFluidGauge;
-import mekanism.client.gui.element.gauge.GuiMergedChemicalTankGauge;
+import mekanism.client.gui.element.gauge.GuiChemicalGauge;
 import mekanism.client.gui.element.progress.GuiProgress;
 import mekanism.client.gui.element.progress.ProgressType;
 import mekanism.client.gui.element.tab.GuiEnergyTab;
@@ -19,7 +19,7 @@ import mekanism.common.inventory.warning.WarningTracker;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
-import net.minecraftforge.fml.ModList;
+import net.neoforged.fml.ModList;
 
 public class GuiAMEAdsorptionSeparator<BE extends BEAMEAdsorptionSeparator>
         extends GuiConfigurableTile<BE, MekanismTileContainer<BE>> {
@@ -44,14 +44,14 @@ public class GuiAMEAdsorptionSeparator<BE extends BEAMEAdsorptionSeparator>
                 .warning(WarningTracker.WarningType.NO_MATCHING_RECIPE,
                         tile.getWarningCheck(CachedRecipe.OperationTracker.RecipeError.NOT_ENOUGH_SECONDARY_INPUT));
         addRenderableWidget(
-                new GuiMergedChemicalTankGauge<>(() -> tile.outputTank, () -> tile, GaugeType.STANDARD, this, 131, 13))
+                new GuiChemicalGauge(() -> tile.outputTank, () -> tile.getChemicalTanks(null), GaugeType.STANDARD, this, 131, 13))
                 .warning(WarningTracker.WarningType.NO_SPACE_IN_OUTPUT,
                         tile.getWarningCheck(CachedRecipe.OperationTracker.RecipeError.NOT_ENOUGH_OUTPUT_SPACE));
         var progress = addRenderableWidget(new GuiProgress(tile::getActive, ProgressType.LARGE_RIGHT, this, 64, 40))
                 .warning(WarningTracker.WarningType.INPUT_DOESNT_PRODUCE_OUTPUT,
                         tile.getWarningCheck(CachedRecipe.OperationTracker.RecipeError.INPUT_DOESNT_PRODUCE_OUTPUT));
         if (ModList.get().isLoaded("emi")) {
-            progress.jeiCategories(MSJEIRecipeType.ADSORPTION_SEPARATOR);
+            progress.recipeViewerCategories(MSJEIRecipeType.ADSORPTION_SEPARATOR);
         }
     }
 

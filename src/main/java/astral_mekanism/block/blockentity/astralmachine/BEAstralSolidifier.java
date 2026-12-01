@@ -6,15 +6,16 @@ import org.jetbrains.annotations.Nullable;
 
 import astral_mekanism.block.blockentity.basemachine.BEAMESolidifier;
 import mekanism.api.IContentsListener;
-import mekanism.api.providers.IBlockProvider;
+import net.minecraft.core.Holder;
 import mekanism.common.capabilities.fluid.BasicFluidTank;
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraftforge.fluids.FluidStack;
+import net.neoforged.neoforge.fluids.FluidStack;
 
 public class BEAstralSolidifier extends BEAMESolidifier {
 
-    public BEAstralSolidifier(IBlockProvider blockProvider, BlockPos pos, BlockState state) {
+    public BEAstralSolidifier(Holder<Block> blockProvider, BlockPos pos, BlockState state) {
         super(blockProvider, pos, state);
     }
 

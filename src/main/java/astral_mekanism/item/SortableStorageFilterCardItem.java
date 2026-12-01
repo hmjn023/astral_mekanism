@@ -3,17 +3,19 @@ package astral_mekanism.item;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Set;
 import java.util.Optional;
 
 import org.jetbrains.annotations.NotNull;
 
 import appeng.api.config.FuzzyMode;
 import appeng.api.stacks.AEItemKey;
+import appeng.api.stacks.AEKeyType;
 import appeng.api.stacks.GenericStack;
 import appeng.api.storage.cells.ICellWorkbenchItem;
 import appeng.api.upgrades.IUpgradeInventory;
 import appeng.api.upgrades.UpgradeInventories;
-import appeng.items.contents.CellConfig;
+import astral_mekanism.item.cell.AMECellConfig;
 import appeng.items.storage.StorageCellTooltipComponent;
 import appeng.util.ConfigInventory;
 import astral_mekanism.AMELang;
@@ -22,7 +24,6 @@ import net.minecraft.world.inventory.tooltip.TooltipComponent;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
-import net.minecraft.world.level.Level;
 
 public class SortableStorageFilterCardItem extends Item implements ICellWorkbenchItem {
 
@@ -32,7 +33,7 @@ public class SortableStorageFilterCardItem extends Item implements ICellWorkbenc
 
     @Override
     public ConfigInventory getConfigInventory(ItemStack is) {
-        return CellConfig.create(AEItemKey::is, is);
+        return AMECellConfig.create(is, 63, Set.of(AEKeyType.items()));
     }
 
     @Override
@@ -61,7 +62,7 @@ public class SortableStorageFilterCardItem extends Item implements ICellWorkbenc
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, Level level, @NotNull List<Component> lines,
+    public void appendHoverText(ItemStack stack, TooltipContext context, @NotNull List<Component> lines,
             @NotNull TooltipFlag adv) {
         lines.add(AMELang.DESCRIPTION_SORTABLE_STORAGE_FILTER_CARD.translate());
     }

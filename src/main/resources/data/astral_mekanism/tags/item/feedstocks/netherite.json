@@ -1,0 +1,7 @@
+{
+  "replace": false,
+  "values": [
+    "astral_mekanism:netherite_cluster",
+    "#c:ores/netherite"
+  ]
+}

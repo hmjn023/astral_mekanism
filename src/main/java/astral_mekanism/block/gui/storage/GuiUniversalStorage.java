@@ -8,10 +8,7 @@ import astral_mekanism.block.blockentity.storage.BEAbstractStorage;
 import astral_mekanism.block.container.prefab.ContainerPagedMachine;
 import astral_mekanism.block.gui.element.PagedGuiEnergyGauge;
 import astral_mekanism.block.gui.element.PagedGuiFluidGauge;
-import astral_mekanism.block.gui.element.PagedGuiGasGauge;
-import astral_mekanism.block.gui.element.PagedGuiInfusionGauge;
-import astral_mekanism.block.gui.element.PagedGuiPigmentGauge;
-import astral_mekanism.block.gui.element.PagedGuiSlurryGauge;
+import astral_mekanism.block.gui.element.PagedGuiChemicalGauge;
 import astral_mekanism.block.gui.prefab.GuiPagedMachine;
 import mekanism.client.gui.element.gauge.GaugeType;
 import mekanism.client.gui.element.tab.GuiEnergyTab;
@@ -32,6 +29,7 @@ public class GuiUniversalStorage<BE extends BEAbstractStorage>
         dynamicSlots = true;
     }
 
+    @Override
     protected int getMaxPage() {
         return tile.getPagesForItem() + 6;
     }
@@ -52,46 +50,19 @@ public class GuiUniversalStorage<BE extends BEAbstractStorage>
                     }
                 }
             });
-            addRenderableWidget(new PagedGuiGasGauge(
-                    () -> tile.getGasTank(value), () -> tile.getGasTanks(null),
-                    GaugeType.STANDARD, this, 13 + 36 * index, 15, pageBase + 1) {
-                @Override
-                public void renderContents(GuiGraphics guiGraphics) {
-                    if (!tile.tankCapacityChanged) {
-                        super.renderContents(guiGraphics);
+            for (int chemicalPage = 0; chemicalPage < 4; chemicalPage++) {
+                int tankIndex = chemicalPage * BEAbstractStorage.TANKS + index;
+                addRenderableWidget(new PagedGuiChemicalGauge(
+                        () -> tile.getChemicalTank(tankIndex), () -> tile.getChemicalTanks(null),
+                        GaugeType.STANDARD, this, 13 + 36 * index, 15, pageBase + 1 + chemicalPage) {
+                    @Override
+                    public void renderContents(GuiGraphics guiGraphics) {
+                        if (!tile.tankCapacityChanged) {
+                            super.renderContents(guiGraphics);
+                        }
                     }
-                }
-            });
-            addRenderableWidget(new PagedGuiInfusionGauge(
-                    () -> tile.getInfusionTank(value), () -> tile.getInfusionTanks(null),
-                    GaugeType.STANDARD, this, 13 + 36 * index, 15, pageBase + 2) {
-                @Override
-                public void renderContents(GuiGraphics guiGraphics) {
-                    if (!tile.tankCapacityChanged) {
-                        super.renderContents(guiGraphics);
-                    }
-                }
-            });
-            addRenderableWidget(new PagedGuiPigmentGauge(
-                    () -> tile.getPigmentTank(value), () -> tile.getPigmentTanks(null),
-                    GaugeType.STANDARD, this, 13 + 36 * index, 15, pageBase + 3) {
-                @Override
-                public void renderContents(GuiGraphics guiGraphics) {
-                    if (!tile.tankCapacityChanged) {
-                        super.renderContents(guiGraphics);
-                    }
-                }
-            });
-            addRenderableWidget(new PagedGuiSlurryGauge(
-                    () -> tile.getSlurryTank(value), () -> tile.getSlurryTanks(null),
-                    GaugeType.STANDARD, this, 13 + 36 * index, 15, pageBase + 4) {
-                @Override
-                public void renderContents(GuiGraphics guiGraphics) {
-                    if (!tile.tankCapacityChanged) {
-                        super.renderContents(guiGraphics);
-                    }
-                }
-            });
+                });
+            }
         }
         addRenderableWidget(new PagedGuiEnergyGauge(tile.getEnergyContainer(),
                 GaugeType.WIDE, this, 55, 18, pageBase + 5) {
@@ -120,28 +91,19 @@ public class GuiUniversalStorage<BE extends BEAbstractStorage>
     @Override
     protected void drawForegroundText(@NotNull GuiGraphics guiGraphics, int mouseX, int mouseY) {
         renderTitleText(guiGraphics);
-        drawString(guiGraphics, playerInventoryTitle, inventoryLabelX, inventoryLabelY, titleTextColor());
+        renderInventoryText(guiGraphics);
         super.drawForegroundText(guiGraphics, mouseX, mouseY);
-        drawString(guiGraphics, getPageDiscription(), 100, -30, 0xffffff);
+        guiGraphics.drawString(font(), getPageDescription(), 100, -30, 0xffffff, false);
     }
 
-    private Component getPageDiscription() {
-        switch (page - tile.getPagesForItem()) {
-            case 0:
-                return MekanismLang.FLUIDS.translate();
-            case 1:
-                return MekanismLang.GAS.translate();
-            case 2:
-                return MekanismLang.INFUSE_TYPE.translate();
-            case 3:
-                return MekanismLang.PIGMENT.translate();
-            case 4:
-                return MekanismLang.SLURRY.translate();
-            case 5:
-                return MekanismLang.ENERGY.translate();
-            default:
-                return MekanismLang.ITEMS.translate();
-        }
+    private Component getPageDescription() {
+        int storagePage = page - tile.getPagesForItem();
+        return switch (storagePage) {
+            case 0 -> MekanismLang.FLUIDS.translate();
+            case 1, 2, 3, 4 -> MekanismLang.CHEMICALS.translate().append(" " + storagePage + " / 4");
+            case 5 -> MekanismLang.ENERGY.translate();
+            default -> MekanismLang.ITEMS.translate();
+        };
     }
 
 }

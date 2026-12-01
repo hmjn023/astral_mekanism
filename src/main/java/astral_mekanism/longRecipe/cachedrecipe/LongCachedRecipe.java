@@ -7,6 +7,7 @@ import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.IntConsumer;
 import java.util.function.IntSupplier;
+import java.util.function.LongConsumer;
 import java.util.function.LongSupplier;
 
 import astral_mekanism.generalrecipe.cachedrecipe.ICachedRecipe;
@@ -16,9 +17,7 @@ import mekanism.api.Action;
 import mekanism.api.AutomationType;
 import mekanism.api.annotations.NothingNullByDefault;
 import mekanism.api.energy.IEnergyContainer;
-import mekanism.api.math.FloatingLong;
-import mekanism.api.math.FloatingLongConsumer;
-import mekanism.api.math.FloatingLongSupplier;
+import mekanism.api.math.MathUtils;
 import mekanism.api.recipes.cache.CachedRecipe.OperationTracker.RecipeError;
 import net.minecraft.world.item.crafting.Recipe;
 
@@ -33,9 +32,9 @@ public abstract class LongCachedRecipe<RECIPE extends Recipe<?>> implements ICac
     private IntSupplier requiredTicks = () -> 1;
     private Runnable onFinish = () -> {
     };
-    private FloatingLongSupplier perTickEnergy = () -> FloatingLong.ZERO;
-    private FloatingLongSupplier storedEnergy = () -> FloatingLong.ZERO;
-    private FloatingLongConsumer useEnergy = energy -> {
+    private LongSupplier perTickEnergy = () -> 0;
+    private LongSupplier storedEnergy = () -> 0;
+    private LongConsumer useEnergy = energy -> {
     };
     private LongSupplier baselineMaxOperations = () -> 1;
     private Consumer<LongOperationTracker> postProcessOperations = tracker -> {
@@ -61,7 +60,7 @@ public abstract class LongCachedRecipe<RECIPE extends Recipe<?>> implements ICac
         return this;
     }
 
-    public LongCachedRecipe<RECIPE> setEnergyRequirements(FloatingLongSupplier perTickEnergy,
+    public LongCachedRecipe<RECIPE> setEnergyRequirements(LongSupplier perTickEnergy,
             IEnergyContainer energyContainer) {
         this.perTickEnergy = Objects.requireNonNull(perTickEnergy, "The per tick energy cannot be null.");
         Objects.requireNonNull(energyContainer, "Energy container cannot be null.");
@@ -179,14 +178,14 @@ public abstract class LongCachedRecipe<RECIPE extends Recipe<?>> implements ICac
     }
 
     protected void useEnergy(long operations) {
-        useEnergy.accept(perTickEnergy.get().multiply(operations));
+        useEnergy.accept(MathUtils.multiplyClamped(perTickEnergy.getAsLong(), operations));
     }
 
     protected void calculateOperationsThisTick(LongOperationTracker tracker) {
         if (tracker.shouldContinueChecking()) {
-            FloatingLong energyPerTick = perTickEnergy.get();
-            if (!energyPerTick.isZero()) {
-                long operations = storedEnergy.get().divideToLong(energyPerTick);
+            long energyPerTick = perTickEnergy.getAsLong();
+            if (energyPerTick > 0) {
+                long operations = storedEnergy.getAsLong() / energyPerTick;
                 tracker.setNaxForEnergy(operations);
                 if (operations == 0) {
                     tracker.updateOperations(operations);

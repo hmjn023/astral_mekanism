@@ -11,7 +11,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 
-public interface ILongMekanismRecipeLookupHandler<RECIPE extends MekanismRecipe> extends IContentsListener {
+public interface ILongMekanismRecipeLookupHandler<RECIPE extends MekanismRecipe<?>> extends IContentsListener {
     
     @Nullable
     default Level getHandlerWorld() {
@@ -41,5 +41,5 @@ public interface ILongMekanismRecipeLookupHandler<RECIPE extends MekanismRecipe>
     }
 
     @NotNull
-    IMekanismRecipeTypeProvider<RECIPE, ?> getRecipeType();
+    IMekanismRecipeTypeProvider<?, RECIPE, ?> getRecipeType();
 }

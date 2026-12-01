@@ -1,5 +1,6 @@
 package astral_mekanism.block.blockentity.appliedmachine.prefab;
 
+import java.util.Set;
 import org.jetbrains.annotations.NotNull;
 
 import appeng.api.config.Actionable;
@@ -9,11 +10,12 @@ import appeng.api.storage.MEStorage;
 import astral_mekanism.block.blockentity.base.BENetworkConfigurableMachine;
 import astral_mekanism.block.blockentity.interf.IPacketReceiverSetLong;
 import astral_mekanism.enums.AppliedMixingReactorMode;
+import astral_mekanism.util.AMESideConfig;
 import me.ramidzkh.mekae2.ae2.MekanismKey;
 import mekanism.api.IContentsListener;
 import mekanism.api.heat.HeatAPI;
 import mekanism.api.heat.HeatAPI.HeatTransfer;
-import mekanism.api.providers.IBlockProvider;
+import net.minecraft.core.Holder;
 import mekanism.common.capabilities.heat.BasicHeatCapacitor;
 import mekanism.common.capabilities.heat.CachedAmbientTemperature;
 import mekanism.common.capabilities.heat.VariableHeatCapacitor;
@@ -29,8 +31,10 @@ import mekanism.common.tile.component.TileComponentEjector;
 import mekanism.common.tile.interfaces.IHasMode;
 import mekanism.common.util.NBTUtils;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluids;
 
@@ -50,10 +54,10 @@ public abstract class BEAbstractAppliedMixingReactor extends BENetworkConfigurab
     public final MekanismKey steamKey;
     private AppliedMixingReactorMode mode;
 
-    public BEAbstractAppliedMixingReactor(IBlockProvider blockProvider, BlockPos pos, BlockState state) {
+    public BEAbstractAppliedMixingReactor(Holder<Block> blockProvider, BlockPos pos, BlockState state) {
         super(blockProvider, pos, state);
-        configComponent = new TileComponentConfig(this, TransmissionType.HEAT);
-        configComponent.setupOutputConfig(TransmissionType.HEAT, heatCapacitor);
+        configComponent = new TileComponentConfig(this, Set.of(TransmissionType.HEAT));
+        AMESideConfig.setupOutputConfig(configComponent, TransmissionType.HEAT, heatCapacitor);
         ejectorComponent = new TileComponentEjector(this, () -> Long.MAX_VALUE);
         efficiency = 0;
         lastEnvironmentLoss = 0d;
@@ -78,8 +82,8 @@ public abstract class BEAbstractAppliedMixingReactor extends BENetworkConfigurab
     @Override
     protected IHeatCapacitorHolder getInitialHeatCapacitors(IContentsListener listener,
             CachedAmbientTemperature ambientTemperature) {
-        HeatCapacitorHelper builder = HeatCapacitorHelper.forSideWithConfig(this::getDirection, this::getConfig);
-        double biomeAmbientTemp = HeatAPI.getAmbientTemp(getLevel(), getTilePos());
+        HeatCapacitorHelper builder = HeatCapacitorHelper.forSideWithConfig(this);
+        double biomeAmbientTemp = HeatAPI.getAmbientTemp(getLevel(), getBlockPos());
         builder.addCapacitor(
                 heatCapacitor = VariableHeatCapacitor.create(caseHeatCapacity, this::getInverseConductionCoefficient,
                         () -> inverseInsulation, () -> biomeAmbientTemp, this));
@@ -87,13 +91,17 @@ public abstract class BEAbstractAppliedMixingReactor extends BENetworkConfigurab
     }
 
     @Override
-    protected void onUpdateServer() {
+    protected boolean onUpdateServer() {
+        boolean sendUpdate = super.onUpdateServer();
         HeatTransfer loss = simulate();
         lastEnvironmentLoss = loss.environmentTransfer();
         lastTransferLoss = loss.adjacentTransfer();
-        long burned = burn();
-        heat(burned);
-        generateSteam(burned);
+        if (canFunction()) {
+            long burned = burn();
+            heat(burned);
+            generateSteam(burned);
+        }
+        return sendUpdate;
     }
 
     protected long burn() {
@@ -142,8 +150,12 @@ public abstract class BEAbstractAppliedMixingReactor extends BENetworkConfigurab
 
     protected abstract double workableTemp();
 
+    @Override
     public void receive(int num, long value) {
-        efficiency = value;
+        if (num == 0 && value >= 0 && value != efficiency) {
+            efficiency = value;
+            markForSave();
+        }
     }
 
     public long getEfficiency() {
@@ -173,18 +185,18 @@ public abstract class BEAbstractAppliedMixingReactor extends BENetworkConfigurab
     }
 
     @Override
-    public void load(@NotNull CompoundTag nbt) {
-        super.load(nbt);
+    public void loadAdditional(@NotNull CompoundTag nbt, HolderLookup.Provider registries) {
+        super.loadAdditional(nbt, registries);
         try {
-            NBTUtils.setLongIfPresent(nbt, "mixingRate", value -> efficiency = value);
+            NBTUtils.setLongIfPresent(nbt, "mixingRate", value -> efficiency = Math.max(0, value));
             NBTUtils.setStringIfPresent(nbt, "mode", v -> mode = AppliedMixingReactorMode.valueOf(v));
         } catch (Exception e) {
         }
     }
 
     @Override
-    public void saveAdditional(@NotNull CompoundTag nbtTags) {
-        super.saveAdditional(nbtTags);
+    public void saveAdditional(@NotNull CompoundTag nbtTags, HolderLookup.Provider registries) {
+        super.saveAdditional(nbtTags, registries);
         nbtTags.putLong("mixingRate", efficiency);
         nbtTags.putString("mode", mode.name());
     }
@@ -193,13 +205,17 @@ public abstract class BEAbstractAppliedMixingReactor extends BENetworkConfigurab
 
     public abstract ResourceLocation getJEICategoryName();
 
+    @Override
     public void nextMode() {
         mode = mode.getNext();
-    };
+        markForSave();
+    }
 
+    @Override
     public void previousMode() {
         mode = mode.getPrev();
-    };
+        markForSave();
+    }
 
     public AppliedMixingReactorMode getMode() {
         return mode;

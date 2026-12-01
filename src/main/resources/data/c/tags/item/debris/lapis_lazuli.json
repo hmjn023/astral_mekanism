@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "astral_mekanism:crushed_lapis_lazuli",
+      "required": false
+    }
+  ]
+}

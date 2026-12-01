@@ -1,6 +1,7 @@
 package astral_mekanism.item;
 
 import java.util.List;
+import java.util.Set;
 
 import org.jetbrains.annotations.NotNull;
 
@@ -10,6 +11,7 @@ import appeng.api.networking.IGrid;
 import appeng.api.networking.security.IActionSource;
 import appeng.api.networking.storage.IStorageService;
 import appeng.api.stacks.AEItemKey;
+import appeng.api.stacks.AEKeyType;
 import appeng.api.stacks.AEKey;
 import appeng.api.storage.MEStorage;
 import appeng.api.storage.cells.ICellWorkbenchItem;
@@ -17,10 +19,11 @@ import appeng.api.upgrades.IUpgradeInventory;
 import appeng.api.upgrades.UpgradeInventories;
 import appeng.core.localization.GuiText;
 import appeng.core.localization.Tooltips;
-import appeng.items.contents.CellConfig;
 import appeng.util.ConfigInventory;
 import astral_mekanism.AMELang;
+import astral_mekanism.item.cell.AMECellConfig;
 import mekanism.api.Upgrade;
+import mekanism.api.security.IBlockSecurityUtils;
 import mekanism.api.text.EnumColor;
 import mekanism.api.text.TextComponentUtil;
 import mekanism.common.item.ItemUpgrade;
@@ -71,6 +74,9 @@ public class MekMachineUpgradeToolItem extends Item implements IGridLinkedItem, 
                 || !(stack.getItem() instanceof MekMachineUpgradeToolItem toolItem)) {
             return;
         }
+        if (!IBlockSecurityUtils.INSTANCE.canAccessOrDisplayError(player, level, tile.getBlockPos(), tile)) {
+            return;
+        }
         TileComponentUpgrade component = tile.getComponent();
         ConfigInventory config = toolItem.getConfigInventory(stack);
         IGrid grid = getLinkedGrid(stack, level);
@@ -93,7 +99,7 @@ public class MekMachineUpgradeToolItem extends Item implements IGridLinkedItem, 
                     || !(itemKey.getItem() instanceof ItemUpgrade itemUpgrade)) {
                 continue;
             }
-            Upgrade upgrade = itemUpgrade.getUpgradeType(null);
+            Upgrade upgrade = itemUpgrade.getUpgradeType(itemKey.getReadOnlyStack());
             if (!tile.supportsUpgrade(upgrade)) {
                 continue;
             }
@@ -102,28 +108,17 @@ public class MekMachineUpgradeToolItem extends Item implements IGridLinkedItem, 
             if (needed <= 0) {
                 continue;
             }
-            long extracted = inventory.extract(
-                    itemKey,
-                    needed,
-                    Actionable.SIMULATE,
-                    source);
-            int toAdd = (int) Math.min(extracted, needed);
-            if (toAdd <= 0) {
-                continue;
+            long extracted = inventory.extract(itemKey, needed, Actionable.MODULATE, source);
+            if (extracted > 0) {
+                component.addUpgrades(upgrade, (int) extracted);
             }
-            component.addUpgrades(upgrade, toAdd);
-            inventory.extract(
-                    itemKey,
-                    toAdd,
-                    Actionable.MODULATE,
-                    source);
         }
     }
 
     @Override
     public ConfigInventory getConfigInventory(ItemStack is) {
-        return CellConfig.create(
-                key -> key instanceof AEItemKey itemKey ? itemKey.getItem() instanceof ItemUpgrade : false, is, 63);
+        return AMECellConfig.create(is, 63, Set.of(AEKeyType.items()), (slot, key) ->
+                key instanceof AEItemKey itemKey && itemKey.getItem() instanceof ItemUpgrade);
     }
 
     @Override
@@ -132,7 +127,7 @@ public class MekMachineUpgradeToolItem extends Item implements IGridLinkedItem, 
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, Level level, @NotNull List<Component> lines,
+    public void appendHoverText(ItemStack stack, TooltipContext context, @NotNull List<Component> lines,
             @NotNull TooltipFlag adv) {
         if (getLinkedPosition(stack) == null) {
             lines.add(Tooltips.of(GuiText.Unlinked, Tooltips.RED));

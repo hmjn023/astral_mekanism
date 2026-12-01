@@ -7,23 +7,10 @@ import astral_mekanism.block.blockentity.elements.slot.paged.PagedOutputInventor
 import mekanism.api.Action;
 import mekanism.api.AutomationType;
 import mekanism.api.IContentsListener;
-import mekanism.api.chemical.Chemical;
 import mekanism.api.chemical.ChemicalStack;
-import mekanism.api.chemical.ChemicalTankBuilder;
+import mekanism.api.chemical.BasicChemicalTank;
 import mekanism.api.chemical.IChemicalTank;
-import mekanism.api.chemical.gas.Gas;
-import mekanism.api.chemical.gas.GasStack;
-import mekanism.api.chemical.gas.IGasTank;
-import mekanism.api.chemical.infuse.IInfusionTank;
-import mekanism.api.chemical.infuse.InfuseType;
-import mekanism.api.chemical.infuse.InfusionStack;
-import mekanism.api.chemical.pigment.IPigmentTank;
-import mekanism.api.chemical.pigment.Pigment;
-import mekanism.api.chemical.pigment.PigmentStack;
-import mekanism.api.chemical.slurry.ISlurryTank;
-import mekanism.api.chemical.slurry.Slurry;
-import mekanism.api.chemical.slurry.SlurryStack;
-import mekanism.api.providers.IBlockProvider;
+import net.minecraft.core.Holder;
 import mekanism.common.capabilities.fluid.BasicFluidTank;
 import mekanism.common.capabilities.holder.chemical.ChemicalTankHelper;
 import mekanism.common.capabilities.holder.chemical.IChemicalTankHolder;
@@ -35,7 +22,6 @@ import mekanism.common.inventory.container.MekanismContainer;
 import mekanism.common.inventory.container.sync.SyncableInt;
 import mekanism.common.inventory.container.sync.SyncableLong;
 import mekanism.common.lib.transmitter.TransmissionType;
-import mekanism.common.tile.component.TileComponentConfig;
 import mekanism.common.tile.component.TileComponentEjector;
 import mekanism.common.tile.component.config.ConfigInfo;
 import mekanism.common.tile.component.config.DataType;
@@ -44,13 +30,17 @@ import mekanism.common.tile.component.config.slot.FluidSlotInfo;
 import mekanism.common.tile.component.config.slot.InventorySlotInfo;
 import mekanism.common.tile.prefab.TileEntityConfigurableMachine;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraftforge.fluids.FluidStack;
+import net.neoforged.neoforge.fluids.FluidStack;
 
 public class BERatioSeparator extends TileEntityConfigurableMachine {
 
+    private final LegacyChemicalStorage legacyChemicals = new LegacyChemicalStorage();
     private PagedInputInventorySlot inputSlot;
     private PagedOutputInventorySlot outputSlotA;
     private PagedOutputInventorySlot outputSlotB;
@@ -65,38 +55,16 @@ public class BERatioSeparator extends TileEntityConfigurableMachine {
     public int fluidAValue;
     public int fluidBValue;
 
-    public IGasTank inputGasTank;
-    public IGasTank outputGasTankA;
-    public IGasTank outputGasTankB;
+    public IChemicalTank inputChemicalTank;
+    public IChemicalTank outputChemicalTankA;
+    public IChemicalTank outputChemicalTankB;
 
-    public long gasAValue;
-    public long gasBValue;
+    public long chemicalAValue;
+    public long chemicalBValue;
 
-    public IInfusionTank inputInfusionTank;
-    public IInfusionTank outputInfusionTankA;
-    public IInfusionTank outputInfusionTankB;
-
-    public long infusionAValue;
-    public long infusionBValue;
-
-    public IPigmentTank inputPigmentTank;
-    public IPigmentTank outputPigmentTankA;
-    public IPigmentTank outputPigmentTankB;
-
-    public long pigmentAValue;
-    public long pigmentBValue;
-
-    public ISlurryTank inputSlurryTank;
-    public ISlurryTank outputSlurryTankA;
-    public ISlurryTank outputSlurryTankB;
-
-    public long slurryAValue;
-    public long slurryBValue;
-
-    public BERatioSeparator(IBlockProvider blockProvider, BlockPos pos, BlockState state) {
+    public BERatioSeparator(Holder<Block> blockProvider, BlockPos pos, BlockState state) {
         super(blockProvider, pos, state);
-        configComponent = new TileComponentConfig(this, TransmissionType.ITEM, TransmissionType.FLUID,
-                TransmissionType.GAS, TransmissionType.INFUSION, TransmissionType.PIGMENT, TransmissionType.SLURRY);
+
         ConfigInfo itemInfo = configComponent.getConfig(TransmissionType.ITEM);
         itemInfo.addSlotInfo(DataType.INPUT, new InventorySlotInfo(true, false, inputSlot));
         itemInfo.addSlotInfo(DataType.OUTPUT_1, new InventorySlotInfo(false, true, outputSlotA));
@@ -107,41 +75,19 @@ public class BERatioSeparator extends TileEntityConfigurableMachine {
         fluidInfo.addSlotInfo(DataType.OUTPUT_1, new FluidSlotInfo(false, true, outputFluidTankA));
         fluidInfo.addSlotInfo(DataType.OUTPUT_2, new FluidSlotInfo(false, true, outputFluidTankB));
         fluidInfo.setCanEject(true);
-        ConfigInfo gasInfo = configComponent.getConfig(TransmissionType.GAS);
-        gasInfo.addSlotInfo(DataType.INPUT, new ChemicalSlotInfo.GasSlotInfo(true, false, inputGasTank));
-        gasInfo.addSlotInfo(DataType.OUTPUT_1, new ChemicalSlotInfo.GasSlotInfo(false, true, outputGasTankA));
-        gasInfo.addSlotInfo(DataType.OUTPUT_2, new ChemicalSlotInfo.GasSlotInfo(false, true, outputGasTankB));
-        gasInfo.setCanEject(true);
-        ConfigInfo infusionInfo = configComponent.getConfig(TransmissionType.INFUSION);
-        infusionInfo.addSlotInfo(DataType.INPUT, new ChemicalSlotInfo.InfusionSlotInfo(true, false, inputInfusionTank));
-        infusionInfo.addSlotInfo(DataType.OUTPUT_1,
-                new ChemicalSlotInfo.InfusionSlotInfo(false, true, outputInfusionTankA));
-        infusionInfo.addSlotInfo(DataType.OUTPUT_2,
-                new ChemicalSlotInfo.InfusionSlotInfo(false, true, outputInfusionTankB));
-        infusionInfo.setCanEject(true);
-        ConfigInfo pigmentInfo = configComponent.getConfig(TransmissionType.PIGMENT);
-        pigmentInfo.addSlotInfo(DataType.INPUT, new ChemicalSlotInfo.PigmentSlotInfo(true, false, inputPigmentTank));
-        pigmentInfo.addSlotInfo(DataType.OUTPUT_1,
-                new ChemicalSlotInfo.PigmentSlotInfo(false, true, outputPigmentTankA));
-        pigmentInfo.addSlotInfo(DataType.OUTPUT_2,
-                new ChemicalSlotInfo.PigmentSlotInfo(false, true, outputPigmentTankB));
-        pigmentInfo.setCanEject(true);
-        ConfigInfo slurryInfo = configComponent.getConfig(TransmissionType.SLURRY);
-        slurryInfo.addSlotInfo(DataType.INPUT, new ChemicalSlotInfo.SlurrySlotInfo(true, false, inputSlurryTank));
-        slurryInfo.addSlotInfo(DataType.OUTPUT_1, new ChemicalSlotInfo.SlurrySlotInfo(false, true, outputSlurryTankA));
-        slurryInfo.addSlotInfo(DataType.OUTPUT_2, new ChemicalSlotInfo.SlurrySlotInfo(false, true, outputSlurryTankB));
-        slurryInfo.setCanEject(true);
-        ejectorComponent = new TileComponentEjector(this, () -> Long.MAX_VALUE, () -> 0x7fffffff)
-                .setOutputData(configComponent,
-                        TransmissionType.ITEM, TransmissionType.FLUID,
-                        TransmissionType.GAS, TransmissionType.INFUSION,
-                        TransmissionType.PIGMENT, TransmissionType.SLURRY);
+        ConfigInfo chemicalInfo = configComponent.getConfig(TransmissionType.CHEMICAL);
+        chemicalInfo.addSlotInfo(DataType.INPUT, new ChemicalSlotInfo(true, false, inputChemicalTank));
+        chemicalInfo.addSlotInfo(DataType.OUTPUT_1, new ChemicalSlotInfo(false, true, outputChemicalTankA));
+        chemicalInfo.addSlotInfo(DataType.OUTPUT_2, new ChemicalSlotInfo(false, true, outputChemicalTankB));
+        chemicalInfo.setCanEject(true);
+        ejectorComponent = new TileComponentEjector(this, () -> Long.MAX_VALUE, () -> Integer.MAX_VALUE)
+                .setOutputData(configComponent, TransmissionType.ITEM, TransmissionType.FLUID, TransmissionType.CHEMICAL);
     }
 
     @NotNull
     @Override
     protected IInventorySlotHolder getInitialInventory(IContentsListener listener) {
-        InventorySlotHelper builder = InventorySlotHelper.forSideWithConfig(this::getDirection, this::getConfig);
+        InventorySlotHelper builder = InventorySlotHelper.forSideWithConfig(this);
         builder.addSlot(inputSlot = PagedInputInventorySlot.at(this::canItemInsert, listener, 8, 35, 0));
         builder.addSlot(outputSlotA = PagedOutputInventorySlot.at(listener, 89, 17, 0));
         builder.addSlot(outputSlotB = PagedOutputInventorySlot.at(listener, 89, 53, 0));
@@ -151,7 +97,7 @@ public class BERatioSeparator extends TileEntityConfigurableMachine {
     @NotNull
     @Override
     protected IFluidTankHolder getInitialFluidTanks(IContentsListener listener) {
-        FluidTankHelper builder = FluidTankHelper.forSideWithConfig(this::getDirection, this::getConfig);
+        FluidTankHelper builder = FluidTankHelper.forSideWithConfig(this);
         builder.addTank(inputFluidTank = BasicFluidTank.input(0x7fffffff, f -> true, listener));
         builder.addTank(outputFluidTankA = BasicFluidTank.output(0x7fffffff, listener));
         builder.addTank(outputFluidTankB = BasicFluidTank.output(0x7fffffff, listener));
@@ -160,47 +106,11 @@ public class BERatioSeparator extends TileEntityConfigurableMachine {
 
     @NotNull
     @Override
-    public IChemicalTankHolder<Gas, GasStack, IGasTank> getInitialGasTanks(IContentsListener listener) {
-        ChemicalTankHelper<Gas, GasStack, IGasTank> builder = ChemicalTankHelper
-                .forSideGasWithConfig(this::getDirection, this::getConfig);
-        builder.addTank(inputGasTank = ChemicalTankBuilder.GAS.input(Long.MAX_VALUE, g -> true, listener));
-        builder.addTank(outputGasTankA = ChemicalTankBuilder.GAS.output(Long.MAX_VALUE, listener));
-        builder.addTank(outputGasTankB = ChemicalTankBuilder.GAS.output(Long.MAX_VALUE, listener));
-        return builder.build();
-    }
-
-    @NotNull
-    @Override
-    public IChemicalTankHolder<InfuseType, InfusionStack, IInfusionTank> getInitialInfusionTanks(
-            IContentsListener listener) {
-        ChemicalTankHelper<InfuseType, InfusionStack, IInfusionTank> builder = ChemicalTankHelper
-                .forSideInfusionWithConfig(this::getDirection, this::getConfig);
-        builder.addTank(inputInfusionTank = ChemicalTankBuilder.INFUSION.input(Long.MAX_VALUE, i -> true, listener));
-        builder.addTank(outputInfusionTankA = ChemicalTankBuilder.INFUSION.output(Long.MAX_VALUE, listener));
-        builder.addTank(outputInfusionTankB = ChemicalTankBuilder.INFUSION.output(Long.MAX_VALUE, listener));
-        return builder.build();
-    }
-
-    @NotNull
-    @Override
-    public IChemicalTankHolder<Pigment, PigmentStack, IPigmentTank> getInitialPigmentTanks(
-            IContentsListener listener) {
-        ChemicalTankHelper<Pigment, PigmentStack, IPigmentTank> builder = ChemicalTankHelper
-                .forSidePigmentWithConfig(this::getDirection, this::getConfig);
-        builder.addTank(inputPigmentTank = ChemicalTankBuilder.PIGMENT.input(Long.MAX_VALUE, p -> true, listener));
-        builder.addTank(outputPigmentTankA = ChemicalTankBuilder.PIGMENT.output(Long.MAX_VALUE, listener));
-        builder.addTank(outputPigmentTankB = ChemicalTankBuilder.PIGMENT.output(Long.MAX_VALUE, listener));
-        return builder.build();
-    }
-
-    @NotNull
-    @Override
-    public IChemicalTankHolder<Slurry, SlurryStack, ISlurryTank> getInitialSlurryTanks(IContentsListener listener) {
-        ChemicalTankHelper<Slurry, SlurryStack, ISlurryTank> builder = ChemicalTankHelper
-                .forSideSlurryWithConfig(this::getDirection, this::getConfig);
-        builder.addTank(inputSlurryTank = ChemicalTankBuilder.SLURRY.input(Long.MAX_VALUE, s -> true, listener));
-        builder.addTank(outputSlurryTankA = ChemicalTankBuilder.SLURRY.output(Long.MAX_VALUE, listener));
-        builder.addTank(outputSlurryTankB = ChemicalTankBuilder.SLURRY.output(Long.MAX_VALUE, listener));
+    public IChemicalTankHolder getInitialChemicalTanks(IContentsListener listener) {
+        ChemicalTankHelper builder = ChemicalTankHelper.forSideWithConfig(this);
+        builder.addTank(inputChemicalTank = BasicChemicalTank.input(Long.MAX_VALUE, chemical -> true, listener));
+        builder.addTank(outputChemicalTankA = BasicChemicalTank.output(Long.MAX_VALUE, listener));
+        builder.addTank(outputChemicalTankB = BasicChemicalTank.output(Long.MAX_VALUE, listener));
         return builder.build();
     }
 
@@ -209,14 +119,17 @@ public class BERatioSeparator extends TileEntityConfigurableMachine {
     }
 
     @Override
-    protected void onUpdateServer() {
-        super.onUpdateServer();
+    protected boolean onUpdateServer() {
+        boolean sendUpdate = super.onUpdateServer();
         separateItem();
         separateFluid();
-        separateChemical(inputGasTank, outputGasTankA, outputGasTankB, gasAValue, gasBValue);
-        separateChemical(inputInfusionTank, outputInfusionTankA, outputInfusionTankB, infusionAValue, infusionBValue);
-        separateChemical(inputPigmentTank, outputPigmentTankA, outputPigmentTankB, pigmentAValue, pigmentBValue);
-        separateChemical(inputSlurryTank, outputSlurryTankA, outputSlurryTankB, slurryAValue, slurryBValue);
+        CompoundTag restored = legacyChemicals.restoreNext(level.registryAccess(), getChemicalTanks(null));
+        if (restored != null) {
+            loadChemicalRatio(restored);
+            markForSave();
+        }
+        separateChemical();
+        return sendUpdate;
     }
 
     private void separateItem() {
@@ -281,9 +194,9 @@ public class BERatioSeparator extends TileEntityConfigurableMachine {
                 if (p < 1) {
                     return;
                 }
-                outputFluidTankA.insert(new FluidStack(separating, p * fluidAValue), Action.EXECUTE,
+                outputFluidTankA.insert(separating.copyWithAmount(p * fluidAValue), Action.EXECUTE,
                         AutomationType.INTERNAL);
-                outputFluidTankB.insert(new FluidStack(separating, p * fluidBValue), Action.EXECUTE,
+                outputFluidTankB.insert(separating.copyWithAmount(p * fluidBValue), Action.EXECUTE,
                         AutomationType.INTERNAL);
                 inputFluidTank.shrinkStack(p * total, Action.EXECUTE);
             }
@@ -300,55 +213,53 @@ public class BERatioSeparator extends TileEntityConfigurableMachine {
         if (p < 1) {
             return;
         }
-        toMove.insert(new FluidStack(separating, p * value), Action.EXECUTE, AutomationType.INTERNAL);
+        toMove.insert(separating.copyWithAmount(p * value), Action.EXECUTE, AutomationType.INTERNAL);
         inputFluidTank.shrinkStack(p * value, Action.EXECUTE);
     }
 
-    private <CHEMICAL extends Chemical<CHEMICAL>, STACK extends ChemicalStack<CHEMICAL>, TANK extends IChemicalTank<CHEMICAL, STACK>> void separateChemical(
-            TANK inputTank, TANK outputTankA, TANK outputTankB, long valueA, long valueB) {
-        if (inputTank.isEmpty()) {
+    private void separateChemical() {
+        if (inputChemicalTank.isEmpty()) {
             return;
         }
-        if (valueA < 1) {
-            moveChemicalToTank(inputTank, outputTankB, valueB);
-        } else if (valueB < 1) {
-            moveChemicalToTank(inputTank, outputTankA, valueA);
+        if (chemicalAValue < 1) {
+            moveChemicalToTank(outputChemicalTankB, chemicalBValue);
+        } else if (chemicalBValue < 1) {
+            moveChemicalToTank(outputChemicalTankA, chemicalAValue);
         } else {
-            @SuppressWarnings("unchecked")
-            STACK separating = (STACK) inputTank.getStack().copy();
-            separating.setAmount(1);
-            if (outputTankA.insert(separating, Action.SIMULATE, AutomationType.INTERNAL).isEmpty()
-                    && outputTankB.insert(separating, Action.SIMULATE, AutomationType.INTERNAL).isEmpty()) {
-                long total = valueA + valueB;
-                long p = Math.min(inputTank.getStored() / total, outputTankA.getNeeded() / valueA);
-                p = Math.min(outputTankB.getNeeded() / valueB, p);
-                if (p < 1) {
+            ChemicalStack separating = inputChemicalTank.getStack().copyWithAmount(1);
+            if (outputChemicalTankA.insert(separating, Action.SIMULATE, AutomationType.INTERNAL).isEmpty()
+                    && outputChemicalTankB.insert(separating, Action.SIMULATE, AutomationType.INTERNAL).isEmpty()) {
+                long total = chemicalAValue + chemicalBValue;
+                long batches = Math.min(inputChemicalTank.getStored() / total,
+                        outputChemicalTankA.getNeeded() / chemicalAValue);
+                batches = Math.min(batches, outputChemicalTankB.getNeeded() / chemicalBValue);
+                if (batches < 1) {
                     return;
                 }
-                separating.setAmount(p * valueA);
-                outputTankA.insert(separating, Action.EXECUTE, AutomationType.INTERNAL);
-                separating.setAmount(p * valueB);
-                outputTankB.insert(separating, Action.EXECUTE, AutomationType.INTERNAL);
-                inputTank.shrinkStack(p * total, Action.EXECUTE);
+                outputChemicalTankA.insert(separating.copyWithAmount(batches * chemicalAValue),
+                        Action.EXECUTE, AutomationType.INTERNAL);
+                outputChemicalTankB.insert(separating.copyWithAmount(batches * chemicalBValue),
+                        Action.EXECUTE, AutomationType.INTERNAL);
+                inputChemicalTank.shrinkStack(batches * total, Action.EXECUTE);
             }
         }
     }
 
-    private <CHEMICAL extends Chemical<CHEMICAL>, STACK extends ChemicalStack<CHEMICAL>, TANK extends IChemicalTank<CHEMICAL, STACK>> void moveChemicalToTank(
-            TANK inputTank, TANK outputTank, long value) {
-        @SuppressWarnings("unchecked")
-        STACK separating = (STACK) inputTank.getStack().copy();
-        separating.setAmount(1);
-        if (value < 1 || !outputTank.insert(separating, Action.SIMULATE, AutomationType.INTERNAL).isEmpty()) {
+    private void moveChemicalToTank(IChemicalTank outputTank, long value) {
+        if (value < 1) {
             return;
         }
-        long p = Math.min(inputTank.getStored() / value, outputTank.getNeeded() / value);
-        if (p < 1) {
+        ChemicalStack separating = inputChemicalTank.getStack().copyWithAmount(1);
+        if (!outputTank.insert(separating, Action.SIMULATE, AutomationType.INTERNAL).isEmpty()) {
             return;
         }
-        separating.setAmount(p * value);
-        outputTank.insert(separating, Action.EXECUTE, AutomationType.INTERNAL);
-        inputTank.shrinkStack(p * value, Action.EXECUTE);
+        long batches = Math.min(inputChemicalTank.getStored() / value, outputTank.getNeeded() / value);
+        if (batches < 1) {
+            return;
+        }
+        long amount = batches * value;
+        outputTank.insert(separating.copyWithAmount(amount), Action.EXECUTE, AutomationType.INTERNAL);
+        inputChemicalTank.shrinkStack(amount, Action.EXECUTE);
     }
 
     private int getMaxStackSize() {
@@ -356,6 +267,7 @@ public class BERatioSeparator extends TileEntityConfigurableMachine {
     }
 
     public void setValue(TransmissionType type, boolean isA, long value) {
+        value = Math.max(0, value);
         switch (type) {
             case ITEM:
                 if (isA) {
@@ -371,37 +283,17 @@ public class BERatioSeparator extends TileEntityConfigurableMachine {
                     fluidBValue = (int) Math.min(value, 0x7fffffff - fluidAValue);
                 }
                 break;
-            case GAS:
+            case CHEMICAL:
                 if (isA) {
-                    gasAValue = Math.min(value, Long.MAX_VALUE - gasBValue);
+                    chemicalAValue = Math.min(value, Long.MAX_VALUE - chemicalBValue);
                 } else {
-                    gasBValue = Math.min(value, Long.MAX_VALUE - gasAValue);
-                }
-                break;
-            case INFUSION:
-                if (isA) {
-                    infusionAValue = Math.min(value, Long.MAX_VALUE - infusionBValue);
-                } else {
-                    infusionBValue = Math.min(value, Long.MAX_VALUE - infusionAValue);
-                }
-                break;
-            case PIGMENT:
-                if (isA) {
-                    pigmentAValue = Math.min(value, Long.MAX_VALUE - pigmentBValue);
-                } else {
-                    pigmentBValue = Math.min(value, Long.MAX_VALUE - pigmentAValue);
-                }
-                break;
-            case SLURRY:
-                if (isA) {
-                    slurryAValue = Math.min(value, Long.MAX_VALUE - slurryBValue);
-                } else {
-                    slurryBValue = Math.min(value, Long.MAX_VALUE - slurryAValue);
+                    chemicalBValue = Math.min(value, Long.MAX_VALUE - chemicalAValue);
                 }
                 break;
             default:
-                break;
+                return;
         }
+        markForSave();
     }
 
     @Override
@@ -411,47 +303,36 @@ public class BERatioSeparator extends TileEntityConfigurableMachine {
         container.track(SyncableInt.create(() -> itemBValue, v -> itemBValue = v));
         container.track(SyncableInt.create(() -> fluidAValue, v -> fluidAValue = v));
         container.track(SyncableInt.create(() -> fluidBValue, v -> fluidBValue = v));
-        container.track(SyncableLong.create(() -> gasAValue, v -> gasAValue = v));
-        container.track(SyncableLong.create(() -> gasBValue, v -> gasBValue = v));
-        container.track(SyncableLong.create(() -> infusionAValue, v -> infusionAValue = v));
-        container.track(SyncableLong.create(() -> infusionBValue, v -> infusionBValue = v));
-        container.track(SyncableLong.create(() -> pigmentAValue, v -> pigmentAValue = v));
-        container.track(SyncableLong.create(() -> pigmentBValue, v -> pigmentBValue = v));
-        container.track(SyncableLong.create(() -> slurryAValue, v -> slurryAValue = v));
-        container.track(SyncableLong.create(() -> slurryBValue, v -> slurryBValue = v));
+        container.track(SyncableLong.create(() -> chemicalAValue, v -> chemicalAValue = v));
+        container.track(SyncableLong.create(() -> chemicalBValue, v -> chemicalBValue = v));
     }
 
     @Override
-    public void load(@NotNull CompoundTag nbt) {
-        super.load(nbt);
+    public void loadAdditional(@NotNull CompoundTag nbt, HolderLookup.Provider registries) {
+        nbt = legacyChemicals.load(nbt);
+        super.loadAdditional(nbt, registries);
         itemAValue = nbt.getInt("itemAValue");
         itemBValue = nbt.getInt("itemBValue");
         fluidAValue = nbt.getInt("fluidAValue");
         fluidBValue = nbt.getInt("fluidBValue");
-        gasAValue = nbt.getLong("gasAValue");
-        gasBValue = nbt.getLong("gasBValue");
-        infusionAValue = nbt.getLong("infusionAValue");
-        infusionBValue = nbt.getLong("infusionBValue");
-        pigmentAValue = nbt.getLong("pigmentAValue");
-        pigmentBValue = nbt.getLong("pigmentBValue");
-        slurryAValue = nbt.getLong("slurryAValue");
-        slurryBValue = nbt.getLong("slurryBValue");
+        loadChemicalRatio(nbt);
+    }
+
+    private void loadChemicalRatio(CompoundTag nbt) {
+        String prefix = nbt.contains("chemicalAValue", Tag.TAG_ANY_NUMERIC) ? "chemical" : LegacyChemicalStorage.getRatioPrefix(nbt);
+        chemicalAValue = Math.max(0, nbt.getLong(prefix + "AValue"));
+        chemicalBValue = Math.clamp(nbt.getLong(prefix + "BValue"), 0, Long.MAX_VALUE - chemicalAValue);
     }
 
     @Override
-    public void saveAdditional(@NotNull CompoundTag nbt) {
-        super.saveAdditional(nbt);
+    public void saveAdditional(@NotNull CompoundTag nbt, HolderLookup.Provider registries) {
+        super.saveAdditional(nbt, registries);
+        legacyChemicals.save(nbt);
         nbt.putInt("itemAValue", itemAValue);
         nbt.putInt("itemBValue", itemBValue);
         nbt.putInt("fluidAValue", fluidAValue);
         nbt.putInt("fluidBValue", fluidBValue);
-        nbt.putLong("gasAValue", gasAValue);
-        nbt.putLong("gasBValue", gasBValue);
-        nbt.putLong("infusionAValue", infusionAValue);
-        nbt.putLong("infusionBValue", infusionBValue);
-        nbt.putLong("pigmentAValue", pigmentAValue);
-        nbt.putLong("pigmentBValue", pigmentBValue);
-        nbt.putLong("slurryAValue", slurryAValue);
-        nbt.putLong("slurryBValue", slurryBValue);
+        nbt.putLong("chemicalAValue", chemicalAValue);
+        nbt.putLong("chemicalBValue", chemicalBValue);
     }
 }

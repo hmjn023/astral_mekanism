@@ -1,0 +1,33 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "bonus_rolls": 0.0,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "functions": [
+            {
+              "function": "minecraft:copy_name",
+              "source": "block_entity"
+            },
+            {
+              "function": "minecraft:copy_components",
+              "include": [
+                "mekanism:heat_data",
+                "mekanism:owner",
+                "mekanism:redstone_control",
+                "mekanism:security"
+              ],
+              "source": "block_entity"
+            }
+          ],
+          "name": "astral_mekanism:starry_sky_mekanical_magma_block"
+        }
+      ],
+      "name": "main",
+      "rolls": 1.0
+    }
+  ],
+  "random_sequence": "astral_mekanism:blocks/starry_sky_mekanical_magma_block"
+}

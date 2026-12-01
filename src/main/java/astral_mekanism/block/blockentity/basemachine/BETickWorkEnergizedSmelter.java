@@ -1,6 +1,5 @@
 package astral_mekanism.block.blockentity.basemachine;
 
-import java.util.Map;
 
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -16,16 +15,15 @@ import astral_mekanism.generalrecipe.cachedrecipe.GeneralCachedRecipe;
 import astral_mekanism.generalrecipe.lookup.cache.recipe.SingleInputGeneralRecipeCache.GeneralSingleItem;
 import astral_mekanism.recipes.output.AMOutputHelper;
 import astral_mekanism.recipes.output.ItemInfuseOutput;
-import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
+import astral_mekanism.util.AMESideConfig;
 import mekanism.api.IContentsListener;
-import mekanism.api.NBTConstants;
+import mekanism.api.SerializationConstants;
 import mekanism.api.RelativeSide;
-import mekanism.api.chemical.ChemicalTankBuilder;
-import mekanism.api.chemical.infuse.IInfusionTank;
-import mekanism.api.chemical.infuse.InfuseType;
-import mekanism.api.chemical.infuse.InfusionStack;
-import mekanism.api.math.FloatingLong;
-import mekanism.api.providers.IBlockProvider;
+import mekanism.api.chemical.BasicChemicalTank;
+import mekanism.api.chemical.IChemicalTank;
+import mekanism.api.chemical.Chemical;
+import mekanism.api.chemical.ChemicalStack;
+import net.minecraft.core.Holder;
 import mekanism.api.recipes.cache.CachedRecipe.OperationTracker.RecipeError;
 import mekanism.api.recipes.inputs.IInputHandler;
 import mekanism.api.recipes.inputs.InputHelper;
@@ -39,22 +37,24 @@ import mekanism.common.capabilities.holder.slot.IInventorySlotHolder;
 import mekanism.common.capabilities.holder.slot.InventorySlotHelper;
 import mekanism.common.inventory.container.MekanismContainer;
 import mekanism.common.inventory.container.sync.SyncableEnum;
-import mekanism.common.inventory.container.sync.SyncableFloatingLong;
+import mekanism.common.inventory.container.sync.SyncableLong;
 import mekanism.common.inventory.slot.EnergyInventorySlot;
 import mekanism.common.inventory.slot.InputInventorySlot;
 import mekanism.common.inventory.slot.OutputInventorySlot;
 import mekanism.common.inventory.warning.WarningTracker.WarningType;
 import mekanism.common.lib.transmitter.TransmissionType;
 import mekanism.common.tile.TileEntityChemicalTank.GasMode;
-import mekanism.common.tile.component.TileComponentConfig;
 import mekanism.common.tile.component.TileComponentEjector;
-import mekanism.common.util.MekanismUtils;
 import mekanism.common.util.NBTUtils;
+import mekanism.common.registries.MekanismDataComponents;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.Container;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.SmeltingRecipe;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 
 public abstract class BETickWorkEnergizedSmelter<BE extends BETickWorkEnergizedSmelter<BE>> extends BlockEntityRecipeMachine<SmeltingRecipe> implements
@@ -63,23 +63,22 @@ public abstract class BETickWorkEnergizedSmelter<BE extends BETickWorkEnergizedS
     private MachineEnergyContainer<BE> energyContainer;
     private InputInventorySlot inputSlot;
     private OutputInventorySlot outputSlot;
-    private IInfusionTank infusionTank;
+    private IChemicalTank infusionTank;
     private DrainInfusionSlot infusionSlot;
     private EnergyInventorySlot energySlot;
     private final IInputHandler<ItemStack> inputHandler;
     private final IOutputHandler<ItemInfuseOutput> outputHandler;
     private GasMode gasMode;
-    private FloatingLong lastEnergyUsage = FloatingLong.ZERO;
+    private long lastEnergyUsage = 0L;
 
-    public BETickWorkEnergizedSmelter(IBlockProvider blockProvider, BlockPos pos, BlockState state) {
+    public BETickWorkEnergizedSmelter(Holder<Block> blockProvider, BlockPos pos, BlockState state) {
         super(blockProvider, pos, state, TRACKED_ERROR_TYPES);
-        configComponent = new TileComponentConfig(this, TransmissionType.ITEM, TransmissionType.INFUSION,
-                TransmissionType.ENERGY);
-        configComponent.setupItemIOExtraConfig(inputSlot, outputSlot, infusionSlot, energySlot);
-        configComponent.setupOutputConfig(TransmissionType.INFUSION, infusionTank, RelativeSide.values());
-        configComponent.setupInputConfig(TransmissionType.ENERGY, energyContainer);
+
+        AMESideConfig.setupItemIOExtraConfig(configComponent, inputSlot, outputSlot, infusionSlot, energySlot);
+        AMESideConfig.setupOutputConfig(configComponent, TransmissionType.CHEMICAL, infusionTank, RelativeSide.values());
+        AMESideConfig.setupInputConfig(configComponent, TransmissionType.ENERGY, energyContainer);
         ejectorComponent = new TileComponentEjector(this, infusionTank::getCapacity);
-        ejectorComponent.setOutputData(configComponent, TransmissionType.ITEM, TransmissionType.INFUSION);
+        ejectorComponent.setOutputData(configComponent, TransmissionType.ITEM, TransmissionType.CHEMICAL);
         this.inputHandler = InputHelper.getInputHandler(inputSlot, RecipeError.NOT_ENOUGH_INPUT);
         this.outputHandler = AMOutputHelper.getOutputHandler(outputSlot, NOT_ENOUGH_ITEM_OUTPUT_SPACE, infusionTank,
                 NOT_ENOUGH_INFUSE_OUTPUT_SPACE);
@@ -89,8 +88,7 @@ public abstract class BETickWorkEnergizedSmelter<BE extends BETickWorkEnergizedS
     @Override
     protected IInventorySlotHolder getInitialInventory(IContentsListener listener,
             IContentsListener recipeCacheListener) {
-        InventorySlotHelper builder = InventorySlotHelper.forSideWithConfig(this::getDirection,
-                this::getConfig);
+        InventorySlotHelper builder = InventorySlotHelper.forSideWithConfig(this);
         builder.addSlot(inputSlot = InputInventorySlot.at(this::containsRecipe, recipeCacheListener, 64, 17))
                 .tracksWarnings(slot -> slot.warning(WarningType.NO_MATCHING_RECIPE,
                         getWarningCheck(RecipeError.NOT_ENOUGH_INPUT)));
@@ -104,11 +102,11 @@ public abstract class BETickWorkEnergizedSmelter<BE extends BETickWorkEnergizedS
     }
 
     @Override
-    protected IChemicalTankHolder<InfuseType, InfusionStack, IInfusionTank> getInitialInfusionTanks(
+    protected IChemicalTankHolder getInitialChemicalTanks(
             IContentsListener listener, IContentsListener recipeCacheListener) {
-        ChemicalTankHelper<InfuseType, InfusionStack, IInfusionTank> builder = ChemicalTankHelper
-                .forSideInfusionWithConfig(this::getDirection, this::getConfig);
-        builder.addTank(infusionTank = ChemicalTankBuilder.INFUSION.create(Long.MAX_VALUE, listener));
+        ChemicalTankHelper builder = ChemicalTankHelper
+                .forSideWithConfig(this);
+        builder.addTank(infusionTank = BasicChemicalTank.create(Long.MAX_VALUE, listener));
         return builder.build();
     }
 
@@ -117,18 +115,18 @@ public abstract class BETickWorkEnergizedSmelter<BE extends BETickWorkEnergizedS
     @Override
     protected IEnergyContainerHolder getInitialEnergyContainers(IContentsListener listener,
             IContentsListener recipeCacheListener) {
-        EnergyContainerHelper builder = EnergyContainerHelper.forSideWithConfig(this::getDirection,
-                this::getConfig);
+        EnergyContainerHelper builder = EnergyContainerHelper.forSideWithConfig(this);
         builder.addContainer(energyContainer = (MachineEnergyContainer<BE>) MachineEnergyContainer.input(this, listener));
         return builder.build();
     }
 
     @Override
-    protected void onUpdateServer() {
-        super.onUpdateServer();
+    protected boolean onUpdateServer() {
+        boolean sendUpdate = super.onUpdateServer();
         lastEnergyUsage = recipeCacheLookupMonitor.updateAndProcess(energyContainer);
         infusionSlot.drainTank();
         energySlot.fillContainerOrConvert();
+        return sendUpdate;
     }
 
     @Override
@@ -142,7 +140,7 @@ public abstract class BETickWorkEnergizedSmelter<BE extends BETickWorkEnergizedS
         return new EssentialSmeltingCachedRecipe(recipe, recheckAllRecipeErrors, inputHandler, outputHandler,
                 () -> upgradeComponent.getUpgrades(AMEUpgrade.XP.getValue()))
                 .setErrorsChanged(this::onErrorsChanged)
-                .setCanHolderFunction(() -> MekanismUtils.canFunction(this))
+                .setCanHolderFunction(this::canFunction)
                 .setActive(this::setActive)
                 .setEnergyRequirements(energyContainer::getEnergyPerTick, energyContainer)
                 .setOnFinish(this::markForSave)
@@ -152,12 +150,12 @@ public abstract class BETickWorkEnergizedSmelter<BE extends BETickWorkEnergizedS
     protected abstract int getBaselineMaxOperations();
 
     @Override
-    public @NotNull IUnifiedRecipeTypeProvider<SmeltingRecipe, GeneralSingleItem<Container, SmeltingRecipe>> getRecipeType() {
+    public @NotNull IUnifiedRecipeTypeProvider<SmeltingRecipe, GeneralSingleItem<SmeltingRecipe>> getRecipeType() {
         return GeneralRecipeType.SMELTING;
     }
 
     @Override
-    public IInfusionTank getInfusionTank() {
+    public IChemicalTank getInfusionTank() {
         return infusionTank;
     }
 
@@ -180,8 +178,8 @@ public abstract class BETickWorkEnergizedSmelter<BE extends BETickWorkEnergizedS
     @Override
     public void addContainerTrackers(MekanismContainer container) {
         super.addContainerTrackers(container);
-        container.track(SyncableEnum.create(GasMode::byIndexStatic, GasMode.IDLE, this::getGasMode, v -> gasMode = v));
-        container.track(SyncableFloatingLong.create(this::getEnergyUsage, v -> lastEnergyUsage = v));
+        container.track(SyncableEnum.create(GasMode.BY_ID, GasMode.IDLE, this::getGasMode, v -> gasMode = v));
+        container.track(SyncableLong.create(this::getEnergyUsage, v -> lastEnergyUsage = v));
     }
 
     @Override
@@ -190,24 +188,31 @@ public abstract class BETickWorkEnergizedSmelter<BE extends BETickWorkEnergizedS
     }
 
     @Override
-    public void writeSustainedData(CompoundTag dataMap) {
-        NBTUtils.writeEnum(dataMap, NBTConstants.DUMP_MODE, gasMode);
+    public void writeSustainedData(HolderLookup.Provider registries, CompoundTag dataMap) {
+        super.writeSustainedData(registries, dataMap);
+        NBTUtils.writeEnum(dataMap, SerializationConstants.DUMP_MODE, gasMode);
     }
 
     @Override
-    public void readSustainedData(CompoundTag dataMap) {
-        NBTUtils.setEnumIfPresent(dataMap, NBTConstants.DUMP_MODE, GasMode::byIndexStatic, v -> gasMode = v);
+    public void readSustainedData(HolderLookup.Provider registries, CompoundTag dataMap) {
+        super.readSustainedData(registries, dataMap);
+        NBTUtils.setEnumIfPresent(dataMap, SerializationConstants.DUMP_MODE, GasMode.BY_ID, v -> gasMode = v);
     }
 
     @Override
-    public Map<String, String> getTileDataRemap() {
-        Map<String, String> remap = new Object2ObjectOpenHashMap<>();
-        remap.put(NBTConstants.DUMP_MODE, NBTConstants.DUMP_MODE);
-        return remap;
+    protected void collectImplicitComponents(DataComponentMap.Builder components) {
+        super.collectImplicitComponents(components);
+        components.set(MekanismDataComponents.DUMP_MODE, gasMode);
     }
 
     @Override
-    public FloatingLong getEnergyUsage() {
+    protected void applyImplicitComponents(DataComponentInput components) {
+        super.applyImplicitComponents(components);
+        gasMode = components.getOrDefault(MekanismDataComponents.DUMP_MODE, gasMode);
+    }
+
+    @Override
+    public long getEnergyUsage() {
         return lastEnergyUsage;
     }
 

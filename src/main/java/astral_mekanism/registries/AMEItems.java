@@ -37,7 +37,7 @@ public class AMEItems {
     public static final ItemDeferredRegister ITEMS = new ItemDeferredRegister(AMEConstants.MODID);
 
     public static final ItemRegistryObject<GlintItem> SPARKLING_NOVA = ITEMS
-            .register("sparkling_nova", p -> new GlintItem(p.rarity(Rarity.EPIC).fireResistant()));
+            .registerItem("sparkling_nova", p -> new GlintItem(p.rarity(Rarity.EPIC).fireResistant()));
     public static final ItemRegistryObject<Item> ASTRAL_DIAMOND = ITEMS
             .register("astral_diamond", Rarity.RARE);
     public static final ItemRegistryObject<Item> ASTRAL_GLOWSTONE_INGOT = ITEMS
@@ -49,19 +49,19 @@ public class AMEItems {
     public static final ItemRegistryObject<Item> ORIGIN_ALLOY_INGOT = ITEMS
             .register("origin_alloy_ingot", Rarity.RARE);
     public static final ItemRegistryObject<Item> AUTONOMY_ALLOY_INGOT = ITEMS
-            .register("autonomy_alloy_ingot", p -> new Item(p.fireResistant().rarity(Rarity.EPIC)));
+            .registerItem("autonomy_alloy_ingot", p -> new Item(p.fireResistant().rarity(Rarity.EPIC)));
     public static final ItemRegistryObject<Item> FIRMAMENT_ALLOY_INGOT = ITEMS
-            .register("firmament_alloy_ingot", p -> new Item(p.fireResistant().rarity(Rarity.EPIC)));
+            .registerItem("firmament_alloy_ingot", p -> new Item(p.fireResistant().rarity(Rarity.EPIC)));
     public static final ItemRegistryObject<GlintItem> STARRY_SKY_ALLOY_INGOT = ITEMS
-            .register("starry_sky_alloy_ingot", p -> new GlintItem(p.rarity(Rarity.EPIC)));
+            .registerItem("starry_sky_alloy_ingot", p -> new GlintItem(p.rarity(Rarity.EPIC)));
     public static final ItemRegistryObject<Item> ELASTIC_ALLOY = ITEMS.register("alloy_elastic", Rarity.UNCOMMON);
     public static final ItemRegistryObject<Item> CONVERGENT_ALLOY = ITEMS.register("alloy_convergent", Rarity.RARE);
     public static final ItemRegistryObject<GlintItem> ENCHANTED_ALLOY = ITEMS
-            .register("alloy_enchanted", p -> new GlintItem(p.rarity(Rarity.RARE)));
+            .registerItem("alloy_enchanted", p -> new GlintItem(p.rarity(Rarity.RARE)));
     public static final ItemRegistryObject<GlintItem> INFUSE_ALLOY = ITEMS
-            .register("alloy_infuse", p -> new GlintItem(p.rarity(Rarity.EPIC)));
+            .registerItem("alloy_infuse", p -> new GlintItem(p.rarity(Rarity.EPIC)));
     public static final ItemRegistryObject<GlintItem> STARDUST_ALLOY = ITEMS
-            .register("alloy_stardust", p -> new GlintItem(p.rarity(Rarity.EPIC)));
+            .registerItem("alloy_stardust", p -> new GlintItem(p.rarity(Rarity.EPIC)));
     public static final ItemRegistryObject<Item> UTILITY_DUST = ITEMS.register("utility_dust");
     public static final ItemRegistryObject<Item> POLONIUM_CONTAINING_UTILITY_DUST = ITEMS
             .register("polonium_containing_utility_dust");
@@ -69,31 +69,31 @@ public class AMEItems {
     public static final ItemRegistryObject<Item> GOLDEN_REDSTONE = ITEMS.register("golden_redstone");
     public static final ItemRegistryObject<Item> AMETHYST_DUST = ITEMS.register("amethyst_dust");
     public static final ItemRegistryObject<Item> SODIUM_HYDROXIDE_DUST = ITEMS.register("sodium_hydroxide_dust");
-    public static final ItemRegistryObject<GlintItemNameColored> CRYSTAL_ANTIMATTER = ITEMS.register(
+    public static final ItemRegistryObject<GlintItemNameColored> CRYSTAL_ANTIMATTER = ITEMS.registerItem(
             "crystal_antimatter", GlintItemNameColored.getSup(EnumColor.PURPLE));
-    public static final ItemRegistryObject<GlintItemNameColored> CRYSTAL_ANTIMATTER_CHARGED = ITEMS.register(
+    public static final ItemRegistryObject<GlintItemNameColored> CRYSTAL_ANTIMATTER_CHARGED = ITEMS.registerItem(
             "crystal_antimatter_charged", GlintItemNameColored.getSup(EnumColor.PURPLE));
-    public static final ItemRegistryObject<XpCrystalItem> XP_CRYSTAL = ITEMS.register("xp_crystal", XpCrystalItem::new);
+    public static final ItemRegistryObject<XpCrystalItem> XP_CRYSTAL = ITEMS.registerItem("xp_crystal", XpCrystalItem::new);
     public static final ItemRegistryObject<Item> NETHERITE_CLUSTER = ITEMS.register("netherite_cluster");
     public static final ItemRegistryObject<Item> BIOMASS_PASTE = ITEMS.register("biomass_paste");
     public static final ItemRegistryObject<Item> ENRICHED_UTILITY = ITEMS.register("enriched_utility");
     public static final ItemRegistryObject<Item> ENRICHED_SINGULARITY = ITEMS.register("enriched_singularity");
     public static final ItemRegistryObject<GlintItem> ENRICHED_NETHER_STAR = ITEMS
-            .register("enriched_nether_star", p -> new GlintItem(p.rarity(Rarity.UNCOMMON)));
+            .registerItem("enriched_nether_star", p -> new GlintItem(p.rarity(Rarity.UNCOMMON)));
     public static final ItemRegistryObject<GlintItem> SPACETIME_MODULATION_CORE = ITEMS
-            .register("spacetime_modulation_core", p -> new GlintItem(p.rarity(Rarity.EPIC)));
+            .registerItem("spacetime_modulation_core", p -> new GlintItem(p.rarity(Rarity.EPIC)));
     public static final ItemRegistryObject<GlintItem> STARRY_SKY_CONTROL_PROCESSOR = ITEMS
-            .register("starry_sky_control_processor", p -> new GlintItem(p.rarity(Rarity.EPIC)));
+            .registerItem("starry_sky_control_processor", p -> new GlintItem(p.rarity(Rarity.EPIC)));
     public static final ItemRegistryObject<Item> VIBRATION_CONTROL_CIRCUIT = ITEMS
             .register("vibration_control_circuit", Rarity.UNCOMMON);
     public static final ItemRegistryObject<Item> RESONANCE_CONTROL_CIRCUIT = ITEMS
             .register("resonance_control_circuit", Rarity.RARE);
     public static final ItemRegistryObject<GlintItem> ENHANCED_CONTROL_CIRCUIT = ITEMS
-            .register("enhanced_control_circuit", p -> new GlintItem(p.rarity(Rarity.EPIC)));
+            .registerItem("enhanced_control_circuit", p -> new GlintItem(p.rarity(Rarity.EPIC)));
     public static final ItemRegistryObject<GlintItem> INFUSE_CONTROL_CIRCUIT = ITEMS
-            .register("infuse_control_circuit", p -> new GlintItem(p.rarity(Rarity.EPIC)));
+            .registerItem("infuse_control_circuit", p -> new GlintItem(p.rarity(Rarity.EPIC)));
     public static final ItemRegistryObject<GlintItem> ILLUSION_CONTROL_CIRCUIT = ITEMS
-            .register("illusion_control_circuit", p -> new GlintItem(p.rarity(Rarity.EPIC)));
+            .registerItem("illusion_control_circuit", p -> new GlintItem(p.rarity(Rarity.EPIC)));
     public static final ItemRegistryObject<Item> PHOTON_PROCESSOR = ITEMS
             .register("photon_processor", Rarity.RARE);
     public static final ItemRegistryObject<Item> COMPOSITE_PROCESSOR = ITEMS
@@ -101,9 +101,9 @@ public class AMEItems {
     public static final ItemRegistryObject<Item> ORIGIN_PROCESSOR = ITEMS
             .register("origin_processor", Rarity.RARE);
     public static final ItemRegistryObject<Item> AUTONOMY_PROCESSOR = ITEMS
-            .register("autonomy_processor", p -> new Item(p.fireResistant().rarity(Rarity.EPIC)));
+            .registerItem("autonomy_processor", p -> new Item(p.fireResistant().rarity(Rarity.EPIC)));
     public static final ItemRegistryObject<Item> FIRMAMENT_PROCESSOR = ITEMS
-            .register("firmament_processor", p -> new Item(p.fireResistant().rarity(Rarity.EPIC)));
+            .registerItem("firmament_processor", p -> new Item(p.fireResistant().rarity(Rarity.EPIC)));
     public static final ItemRegistryObject<Item> PRINTED_PHOTON_PROCESSOR = ITEMS
             .register("printed_photon_processor", Rarity.RARE);
     public static final ItemRegistryObject<Item> PRINTED_COMPOSITE_PROCESSOR = ITEMS
@@ -111,17 +111,17 @@ public class AMEItems {
     public static final ItemRegistryObject<Item> PRINTED_ORIGIN_PROCESSOR = ITEMS
             .register("printed_origin_processor", Rarity.RARE);
     public static final ItemRegistryObject<Item> PRINTED_AUTONOMY_PROCESSOR = ITEMS
-            .register("printed_autonomy_processor", p -> new Item(p.fireResistant().rarity(Rarity.EPIC)));
+            .registerItem("printed_autonomy_processor", p -> new Item(p.fireResistant().rarity(Rarity.EPIC)));
     public static final ItemRegistryObject<Item> PRINTED_FIRMAMENT_PROCESSOR = ITEMS
-            .register("printed_firmament_processor", p -> new Item(p.fireResistant().rarity(Rarity.EPIC)));
+            .registerItem("printed_firmament_processor", p -> new Item(p.fireResistant().rarity(Rarity.EPIC)));
     public static final ItemRegistryObject<Item> PHOTON_PROCESSOR_PRESS = ITEMS
             .register("photon_processor_press", Rarity.RARE);
     public static final ItemRegistryObject<Item> ORIGIN_PROCESSOR_PRESS = ITEMS
             .register("origin_processor_press", Rarity.RARE);
     public static final ItemRegistryObject<Item> AUTONOMY_PROCESSOR_PRESS = ITEMS
-            .register("autonomy_processor_press", p -> new Item(p.fireResistant().rarity(Rarity.EPIC)));
+            .registerItem("autonomy_processor_press", p -> new Item(p.fireResistant().rarity(Rarity.EPIC)));
     public static final ItemRegistryObject<Item> FIRMAMENT_PROCESSOR_PRESS = ITEMS
-            .register("firmament_processor_press", p -> new Item(p.fireResistant().rarity(Rarity.EPIC)));
+            .registerItem("firmament_processor_press", p -> new Item(p.fireResistant().rarity(Rarity.EPIC)));
     public static final ItemRegistryObject<Item> UPGRADE_BASE = ITEMS.register("ame_upgrade_base");
     public static final ItemRegistryObject<Item> HYPER_UPGRADE_BASE = ITEMS.register("hyper_upgrade_base");
     public static final ItemRegistryObject<Item> STARDUST_UPGRADE_BASE = ITEMS.register("stardust_upgrade_base");
@@ -138,7 +138,7 @@ public class AMEItems {
             AMEUpgrade.HYPER_SPEED.getValue());
     public static final ItemRegistryObject<ItemUpgrade> STARDUST_SPEED_UPGRADE = registerUpgrade(
             AMEUpgrade.STARDUST_SPEED.getValue());
-    public static final ItemRegistryObject<ItemUpgrade> ADVANCED_STONE_GENERATOR_UPGRADE = ITEMS.register(
+    public static final ItemRegistryObject<ItemUpgrade> ADVANCED_STONE_GENERATOR_UPGRADE = ITEMS.registerItem(
             "advanced_stone_generator_upgrade",
             p -> new ItemUpgrade(AMEUpgrade.ADVANCED_STONE_GENERATOR.getValue(), p) {
                 @Override
@@ -150,35 +150,35 @@ public class AMEItems {
             AMEUpgrade.TANK_CAPACITY.getValue());
     public static final ItemRegistryObject<ItemUpgrade> ADVANCED_TANK_CAPACITY_UPGRADE = registerUpgrade(
             AMEUpgrade.ADVANCED_TANK_CAPACITY.getValue());
-    public static final ItemRegistryObject<GlintItem> BUNDLED_GAS_UPGRADE = ITEMS.register("bundled_gas_upgrade",
+    public static final ItemRegistryObject<GlintItem> BUNDLED_GAS_UPGRADE = ITEMS.registerItem("bundled_gas_upgrade",
             GlintItem::new);
     public static final ItemRegistryObject<SortableStorageFilterCardItem> FILTER_CARD = ITEMS
-            .register("filter_card", SortableStorageFilterCardItem::new);
-    public static final ItemRegistryObject<MekMachineUpgradeToolItem> MEK_MACHINE_UPGRADE_TOOL = ITEMS.register(
+            .registerItem("filter_card", SortableStorageFilterCardItem::new);
+    public static final ItemRegistryObject<MekMachineUpgradeToolItem> MEK_MACHINE_UPGRADE_TOOL = ITEMS.registerItem(
             "mekanism_machine_upgrade_tool", MekMachineUpgradeToolItem::new);
-    public static final ItemRegistryObject<DegitalMinerFilterToolItem> DEGITALMINER_FILTER_TOOL = ITEMS.register(
+    public static final ItemRegistryObject<DegitalMinerFilterToolItem> DEGITALMINER_FILTER_TOOL = ITEMS.registerItem(
             "degitalminer_filter_tool", DegitalMinerFilterToolItem::new);
 
-    public static final ItemRegistryObject<CoolantCardItem> COOLANT_INFORMETION_CARD = ITEMS.register(
+    public static final ItemRegistryObject<CoolantCardItem> COOLANT_INFORMETION_CARD = ITEMS.registerItem(
             "coolant_information_card", CoolantCardItem::new);
-    public static final ItemRegistryObject<FuelCardItem> FUEL_INFORMATION_CARD = ITEMS.register(
+    public static final ItemRegistryObject<FuelCardItem> FUEL_INFORMATION_CARD = ITEMS.registerItem(
             "fuel_information_card", FuelCardItem::new);
-    public static final ItemRegistryObject<ItemIngredientCardItem> ITEM_INFORMATION_CARD = ITEMS.register(
+    public static final ItemRegistryObject<ItemIngredientCardItem> ITEM_INFORMATION_CARD = ITEMS.registerItem(
             "item_information_card", ItemIngredientCardItem::new);
-    public static final ItemRegistryObject<FluidIngredientCardItem> FLUID_INFORMATION_CARD = ITEMS.register(
+    public static final ItemRegistryObject<FluidIngredientCardItem> FLUID_INFORMATION_CARD = ITEMS.registerItem(
             "fluid_information_card", FluidIngredientCardItem::new);
-    public static final ItemRegistryObject<ChemicalIngredientCardItem> GAS_INFORMATION_CARD = ITEMS.register(
+    public static final ItemRegistryObject<ChemicalIngredientCardItem> GAS_INFORMATION_CARD = ITEMS.registerItem(
             "chemical_information_card", ChemicalIngredientCardItem::new);
 
-    public static final ItemRegistryObject<AMEBulkCellItem<?>> BULK_FLUID_CELL = ITEMS.register(
+    public static final ItemRegistryObject<AMEBulkCellItem<?>> BULK_FLUID_CELL = ITEMS.registerItem(
             "bulk_fluid_cell", AMEBulkCellItem::createFluid);
-    public static final ItemRegistryObject<AMEBulkCellItem<?>> BULK_CHEMICAL_CELL = ITEMS.register(
+    public static final ItemRegistryObject<AMEBulkCellItem<?>> BULK_CHEMICAL_CELL = ITEMS.registerItem(
             "bulk_chemical_cell", AMEBulkCellItem::createChemical);
-    public static final ItemRegistryObject<InfinityPigmentCellItem> INFINITY_PIGMENT_CELL = ITEMS.register(
+    public static final ItemRegistryObject<InfinityPigmentCellItem> INFINITY_PIGMENT_CELL = ITEMS.registerItem(
             "infinity_pigment_cell", InfinityPigmentCellItem::new);
 
     public static final ItemRegistryObject<PartItem<PhotonAnnihilationPlanePart>> PHOTON_ANNIHILATION_PLANE = ITEMS
-            .register(
+            .registerItem(
                     "photon_annihilation_plane", p -> {
                         PartModels.registerModels(PartModelsHelper.createModels(PhotonAnnihilationPlanePart.class));
                         return new PartItem<>(p, PhotonAnnihilationPlanePart.class, PhotonAnnihilationPlanePart::new);
@@ -192,15 +192,15 @@ public class AMEItems {
         for (AMEProcessableMaterialType type : AMEProcessableMaterialType.values()) {
             EnumMap<AMEProcessingItemStates, ItemRegistryObject<?>> map = new EnumMap<>(AMEProcessingItemStates.class);
             map.put(AMEProcessingItemStates.SHINING_CRYSTAL,
-                    ITEMS.register("shining_" + type.name + "_crystal", GlintItem::new));
+                    ITEMS.registerItem("shining_" + type.name + "_crystal", GlintItem::new));
             map.put(AMEProcessingItemStates.SHINING_SHARD,
-                    ITEMS.register("shining_" + type.name + "_shard", GlintItem::new));
-            map.put(AMEProcessingItemStates.SHINING_DUST, ITEMS.register(type == AMEProcessableMaterialType.REDSTONE
+                    ITEMS.registerItem("shining_" + type.name + "_shard", GlintItem::new));
+            map.put(AMEProcessingItemStates.SHINING_DUST, ITEMS.registerItem(type == AMEProcessableMaterialType.REDSTONE
                     ? "shining_redstone"
                     : "shining_" + type.name + "_dust",
                     GlintItem::new));
             map.put(AMEProcessingItemStates.SHINING_CLUMP_GEM,
-                    ITEMS.register(type.isMetal || type == AMEProcessableMaterialType.REDSTONE
+                    ITEMS.registerItem(type.isMetal || type == AMEProcessableMaterialType.REDSTONE
                             ? "shining_" + type.name + "_clump"
                             : "shining_" + type.name,
                             GlintItem::new));
@@ -213,7 +213,7 @@ public class AMEItems {
         EnumMap<AMEProcessableMaterialType, ItemRegistryObject<GlintItem>> result = new EnumMap<>(
                 AMEProcessableMaterialType.class);
         for (AMEProcessableMaterialType type : AMEProcessableMaterialType.values()) {
-            result.put(type, ITEMS.register(type.name + "_starlight", GlintItem::new));
+            result.put(type, ITEMS.registerItem(type.name + "_starlight", GlintItem::new));
         }
         return result;
     })).get();
@@ -238,11 +238,11 @@ public class AMEItems {
             .register("control_circuit_core");
 
     private static ItemRegistryObject<ItemUpgrade> registerUpgrade(Upgrade type) {
-        return ITEMS.register(type.getRawName() + "_upgrade", properties -> new ItemUpgrade(type, properties));
+        return ITEMS.registerItem(type.getSerializedName() + "_upgrade", properties -> new ItemUpgrade(type, properties));
     }
 
     private static ItemRegistryObject<Item> registerFoiling(String name) {
-        return ITEMS.register(name, props -> new Item(props) {
+        return ITEMS.registerItem(name, props -> new Item(props) {
             public boolean isFoil(ItemStack stack) {
                 return true;
             };

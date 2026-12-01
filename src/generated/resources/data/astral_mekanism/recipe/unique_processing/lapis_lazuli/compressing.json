@@ -1,0 +1,24 @@
+{
+  "type": "mekanism:compressing",
+  "chemical_input": {
+    "amount": 5,
+    "chemical": "astral_mekanism:sparkling_singularity_rivulet"
+  },
+  "item_input": {
+    "type": "neoforge:compound",
+    "children": [
+      {
+        "tag": "astral_mekanism:feedstocks/lapis_lazuli"
+      },
+      {
+        "tag": "astral_mekanism:enriched_ores/lapis_lazuli"
+      }
+    ],
+    "count": 1
+  },
+  "output": {
+    "count": 20,
+    "id": "astral_mekanism:sparkling_lapis_lazuli_ore"
+  },
+  "per_tick_usage": true
+}

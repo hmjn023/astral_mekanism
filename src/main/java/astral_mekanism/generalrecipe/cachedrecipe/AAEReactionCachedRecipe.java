@@ -10,7 +10,7 @@ import mekanism.api.recipes.ingredients.creator.IngredientCreatorAccess;
 import mekanism.api.recipes.inputs.IInputHandler;
 import mekanism.api.recipes.outputs.IOutputHandler;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.fluids.FluidStack;
+import net.neoforged.neoforge.fluids.FluidStack;
 import net.pedroksl.advanced_ae.recipes.ReactionChamberRecipe;
 
 // NOTE:
@@ -39,13 +39,14 @@ public class AAEReactionCachedRecipe extends GeneralCachedRecipe<ReactionChamber
         this.itemInputHandlers = itemInputHandlers;
         this.fluidInputHandler = fluidInputHandler;
         this.outputHandler = outputHandler;
-        this.itemStackIngredients = new ItemStackIngredient[recipe.inputs.size()];
+        this.itemStackIngredients = new ItemStackIngredient[recipe.getInputs().size()];
         for (int i = 0; i < itemStackIngredients.length; i++) {
-            itemStackIngredients[i] = IngredientCreatorAccess.item().from(recipe.inputs.get(i).getIngredient(),
-                    recipe.inputs.get(i).getAmount());
+            itemStackIngredients[i] = IngredientCreatorAccess.item().from(recipe.getInputs().get(i).getIngredient(),
+                    recipe.getInputs().get(i).getAmount());
         }
-        FluidStack inputFluid = recipe.fluid.getStack();
-        this.fluidStackIngredient = inputFluid.isEmpty() ? null : IngredientCreatorAccess.fluid().from(inputFluid);
+        var fluid = recipe.getFluid();
+        this.fluidStackIngredient = fluid.isEmpty() ? null
+                : IngredientCreatorAccess.fluid().from(fluid.getIngredient(), fluid.getAmount());
     }
 
     @SuppressWarnings("unchecked")

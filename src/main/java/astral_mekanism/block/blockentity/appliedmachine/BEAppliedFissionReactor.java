@@ -1,5 +1,6 @@
 package astral_mekanism.block.blockentity.appliedmachine;
 
+import java.util.Set;
 import org.jetbrains.annotations.NotNull;
 
 import appeng.api.config.Actionable;
@@ -9,14 +10,16 @@ import appeng.api.stacks.AEKey;
 import appeng.api.storage.MEStorage;
 import appeng.util.ConfigInventory;
 import astral_mekanism.block.blockentity.base.BENetworkConfigurableMachine;
+import astral_mekanism.block.blockentity.compact.BECompactFissionReactor;
 import astral_mekanism.block.blockentity.interf.IPacketReceiverSetLong;
 import astral_mekanism.item.recipecard.CoolantCardItem;
+import astral_mekanism.util.AMESideConfig;
 import me.ramidzkh.mekae2.ae2.MekanismKey;
 import mekanism.api.IContentsListener;
-import mekanism.api.chemical.gas.GasStack;
-import mekanism.api.chemical.gas.attribute.GasAttributes.CooledCoolant;
+import mekanism.api.datamaps.chemical.attribute.CooledCoolant;
 import mekanism.api.heat.HeatAPI.HeatTransfer;
-import mekanism.api.providers.IBlockProvider;
+import net.minecraft.core.Holder;
+import mekanism.common.CommonWorldTickHandler;
 import mekanism.common.capabilities.heat.BasicHeatCapacitor;
 import mekanism.common.capabilities.heat.CachedAmbientTemperature;
 import mekanism.common.capabilities.holder.heat.HeatCapacitorHelper;
@@ -28,15 +31,16 @@ import mekanism.common.inventory.container.sync.SyncableDouble;
 import mekanism.common.inventory.container.sync.SyncableLong;
 import mekanism.common.inventory.slot.InputInventorySlot;
 import mekanism.common.lib.transmitter.TransmissionType;
-import mekanism.common.registries.MekanismGases;
+import mekanism.common.registries.MekanismChemicals;
 import mekanism.common.tile.component.TileComponentConfig;
 import mekanism.common.tile.component.TileComponentEjector;
 import mekanism.common.util.HeatUtils;
-import mekanism.common.util.MekanismUtils;
 import mekanism.common.util.NBTUtils;
 import mekanism.generators.common.config.MekanismGeneratorsConfig;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluids;
 
@@ -53,22 +57,22 @@ public class BEAppliedFissionReactor extends BENetworkConfigurableMachine implem
     private final MekanismKey fuel;
     private final MekanismKey waste;
 
-    public BEAppliedFissionReactor(IBlockProvider blockProvider, BlockPos pos, BlockState state) {
+    public BEAppliedFissionReactor(Holder<Block> blockProvider, BlockPos pos, BlockState state) {
         super(blockProvider, pos, state);
-        configComponent = new TileComponentConfig(this, TransmissionType.HEAT);
-        configComponent.setupOutputConfig(TransmissionType.HEAT, heatCapacitor);
+        configComponent = new TileComponentConfig(this, Set.of(TransmissionType.HEAT));
+        AMESideConfig.setupOutputConfig(configComponent, TransmissionType.HEAT, heatCapacitor);
         ejectorComponent = new TileComponentEjector(this);
         lastEnvironmentLoss = 0d;
         lastTransferLoss = 0d;
         efficiency = 0l;
-        this.fuel = MekanismKey.of(MekanismGases.FISSILE_FUEL.getStack(1));
-        this.waste = MekanismKey.of(MekanismGases.NUCLEAR_WASTE.getStack(1));
+        this.fuel = MekanismKey.of(MekanismChemicals.FISSILE_FUEL.asStack(1));
+        this.waste = MekanismKey.of(MekanismChemicals.NUCLEAR_WASTE.asStack(1));
     }
 
     @NotNull
     @Override
     protected IInventorySlotHolder getInitialInventory(IContentsListener listener) {
-        InventorySlotHelper builder = InventorySlotHelper.forSideWithConfig(this::getDirection, this::getConfig);
+        InventorySlotHelper builder = InventorySlotHelper.forSideWithConfig(this);
         builder.addSlot(slot = InputInventorySlot.at(stack -> stack.getItem() instanceof CoolantCardItem, () -> {
             listener.onContentsChanged();
             recalculateCoolant();
@@ -80,10 +84,16 @@ public class BEAppliedFissionReactor extends BENetworkConfigurableMachine implem
     @Override
     protected IHeatCapacitorHolder getInitialHeatCapacitors(IContentsListener listener,
             CachedAmbientTemperature ambientTemperature) {
-        HeatCapacitorHelper builder = HeatCapacitorHelper.forSideWithConfig(this::getDirection, this::getConfig);
+        HeatCapacitorHelper builder = HeatCapacitorHelper.forSideWithConfig(this);
         builder.addCapacitor(
                 heatCapacitor = BasicHeatCapacitor.create(1000000d, 20d, 10d, ambientTemperature, listener));
         return builder.build();
+    }
+
+    @Override
+    public void onReady() {
+        super.onReady();
+        recalculateCoolant();
     }
 
     private void recalculateCoolant() {
@@ -102,20 +112,17 @@ public class BEAppliedFissionReactor extends BENetworkConfigurableMachine implem
         }
         AEKey key = inv.getKey(0);
         if (key instanceof MekanismKey mekanismKey) {
-            if (mekanismKey.getForm() == MekanismKey.GAS && mekanismKey.getStack() instanceof GasStack gasStack) {
-                if (gasStack.has(CooledCoolant.class)) {
-                    cooledCoolantKey = mekanismKey;
-                    gasStack.ifAttributePresent(CooledCoolant.class, coolant -> {
-                        heatedCoolantKey = MekanismKey.of(coolant.getHeatedGas().getStack(1));
-                        thermalEnthalpy = coolant.getThermalEnthalpy();
-                    });
-                    return;
-                }
+            CooledCoolant coolant = BECompactFissionReactor.getCooledCoolant(mekanismKey.getStack());
+            if (coolant != null) {
+                cooledCoolantKey = mekanismKey;
+                heatedCoolantKey = MekanismKey.of(coolant.heat(1));
+                thermalEnthalpy = coolant.thermalEnthalpy();
+                return;
             }
         } else if (key instanceof AEFluidKey fluidKey) {
             if (fluidKey.getFluid().equals(Fluids.WATER)) {
                 cooledCoolantKey = fluidKey;
-                heatedCoolantKey = MekanismKey.of(MekanismGases.STEAM.getStack(1));
+                heatedCoolantKey = MekanismKey.of(MekanismChemicals.STEAM.asStack(1));
                 thermalEnthalpy = HeatUtils.getWaterThermalEnthalpy();
                 return;
             }
@@ -127,20 +134,24 @@ public class BEAppliedFissionReactor extends BENetworkConfigurableMachine implem
     }
 
     @Override
-    protected void onUpdateServer() {
-        super.onUpdateServer();
+    protected boolean onUpdateServer() {
+        boolean sendUpdate = super.onUpdateServer();
+        if (CommonWorldTickHandler.flushTagAndRecipeCaches) {
+            recalculateCoolant();
+        }
         HeatTransfer loss = simulate();
         lastEnvironmentLoss = loss.environmentTransfer();
         lastTransferLoss = loss.adjacentTransfer();
-        if (MekanismUtils.canFunction(this)) {
+        if (canFunction()) {
             fission();
             heatCoolant();
         }
+        return sendUpdate;
     }
 
     private void fission() {
         MEStorage meStorage = getMeStorage();
-        if (meStorage == null) {
+        if (meStorage == null || efficiency == 0) {
             return;
         }
         long toUse = efficiency;
@@ -148,7 +159,7 @@ public class BEAppliedFissionReactor extends BENetworkConfigurableMachine implem
         toUse = meStorage.insert(waste, toUse, Actionable.SIMULATE, IActionSource.ofMachine(this));
         if (toUse > 0) {
             heatCapacitor
-                    .handleHeat(toUse * MekanismGeneratorsConfig.generators.energyPerFissionFuel.get().doubleValue());
+                    .handleHeat((double) toUse * MekanismGeneratorsConfig.generators.energyPerFissionFuel.get());
             meStorage.extract(fuel, toUse, Actionable.MODULATE, IActionSource.ofMachine(this));
             meStorage.insert(waste, toUse, Actionable.MODULATE, IActionSource.ofMachine(this));
         }
@@ -195,19 +206,21 @@ public class BEAppliedFissionReactor extends BENetworkConfigurableMachine implem
 
     @Override
     public void receive(int num, long value) {
-        efficiency = value;
-        markForSave();
+        if (num == 0 && value >= 0 && value != efficiency) {
+            efficiency = value;
+            markForSave();
+        }
     }
 
     @Override
-    public void load(@NotNull CompoundTag nbt) {
-        super.load(nbt);
-        NBTUtils.setLongIfPresent(nbt, "efficiency", value -> efficiency = value);
+    public void loadAdditional(@NotNull CompoundTag nbt, HolderLookup.Provider registries) {
+        super.loadAdditional(nbt, registries);
+        NBTUtils.setLongIfPresent(nbt, "efficiency", value -> efficiency = Math.max(0L, value));
     }
 
     @Override
-    public void saveAdditional(@NotNull CompoundTag nbtTags) {
-        super.saveAdditional(nbtTags);
+    public void saveAdditional(@NotNull CompoundTag nbtTags, HolderLookup.Provider registries) {
+        super.saveAdditional(nbtTags, registries);
         nbtTags.putLong("efficiency", efficiency);
     }
 

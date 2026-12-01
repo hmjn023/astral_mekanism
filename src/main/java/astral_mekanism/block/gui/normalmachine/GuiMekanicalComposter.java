@@ -24,13 +24,13 @@ public class GuiMekanicalComposter<BE extends BEAbstractMekanicalComposter>
     protected void addGuiElements() {
         super.addGuiElements();
         addRenderableWidget(new GuiProgress(() -> false, ProgressType.BAR, this, 86, 39))
-                .jeiCategories(AMEJEIRecipeType.MEKANICAL_COMPOSTER);
+                .recipeViewerCategories(AMEJEIRecipeType.MEKANICAL_COMPOSTER);
     }
 
     @Override
     protected void drawForegroundText(@NotNull GuiGraphics guiGraphics, int mouseX, int mouseY) {
         renderTitleText(guiGraphics);
-        drawString(guiGraphics, playerInventoryTitle, inventoryLabelX, inventoryLabelY, titleTextColor());
+        renderInventoryText(guiGraphics);
         super.drawForegroundText(guiGraphics, mouseX, mouseY);
     }
 

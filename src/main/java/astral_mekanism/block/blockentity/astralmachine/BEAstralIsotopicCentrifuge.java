@@ -10,35 +10,36 @@ import org.jetbrains.annotations.Nullable;
 import astral_mekanism.block.blockentity.prefab.BEGasToGasMachine;
 import mekanism.api.AutomationType;
 import mekanism.api.IContentsListener;
-import mekanism.api.chemical.ChemicalTankBuilder;
+import mekanism.api.chemical.BasicChemicalTank;
 import mekanism.api.chemical.attribute.ChemicalAttributeValidator;
-import mekanism.api.chemical.gas.Gas;
-import mekanism.api.chemical.gas.GasStack;
-import mekanism.api.chemical.gas.IGasTank;
-import mekanism.api.providers.IBlockProvider;
-import mekanism.api.recipes.GasToGasRecipe;
+import mekanism.api.chemical.ChemicalStack;
+import mekanism.api.chemical.IChemicalTank;
+import net.minecraft.core.Holder;
+import mekanism.api.recipes.ChemicalToChemicalRecipe;
 import mekanism.common.recipe.IMekanismRecipeTypeProvider;
 import mekanism.common.recipe.MekanismRecipeType;
 import mekanism.common.recipe.lookup.cache.InputRecipeCache.SingleChemical;
 import mekanism.common.registries.MekanismBlocks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
+import mekanism.api.recipes.vanilla_input.SingleChemicalRecipeInput;
 
 public class BEAstralIsotopicCentrifuge extends BEGasToGasMachine {
 
-    public BEAstralIsotopicCentrifuge(IBlockProvider blockProvider, BlockPos pos, BlockState state) {
+    public BEAstralIsotopicCentrifuge(Holder<Block> blockProvider, BlockPos pos, BlockState state) {
         super(blockProvider, pos, state);
     }
 
     @Override
-    public @NotNull IMekanismRecipeTypeProvider<GasToGasRecipe, SingleChemical<Gas, GasStack, GasToGasRecipe>> getRecipeType() {
+    public @NotNull IMekanismRecipeTypeProvider<SingleChemicalRecipeInput, ChemicalToChemicalRecipe, SingleChemical<ChemicalToChemicalRecipe>> getRecipeType() {
         return MekanismRecipeType.CENTRIFUGING;
     }
 
     @Override
     public List<ResourceLocation> getJEI() {
-        return List.of(MekanismBlocks.ISOTOPIC_CENTRIFUGE.getRegistryName());
+        return List.of(MekanismBlocks.ISOTOPIC_CENTRIFUGE.getId());
     }
 
     @Override
@@ -47,10 +48,10 @@ public class BEAstralIsotopicCentrifuge extends BEGasToGasMachine {
     }
 
     @Override
-    protected IGasTank createInputTank(BiPredicate<Gas, AutomationType> canExtract,
-            BiPredicate<Gas, AutomationType> canInsert, Predicate<Gas> validator,
+    protected IChemicalTank createInputTank(BiPredicate<ChemicalStack, AutomationType> canExtract,
+            BiPredicate<ChemicalStack, AutomationType> canInsert, Predicate<ChemicalStack> validator,
             @Nullable ChemicalAttributeValidator attributeValidator, @Nullable IContentsListener listener) {
-        return ChemicalTankBuilder.GAS.create(Long.MAX_VALUE, canExtract, canInsert, validator, attributeValidator, listener);
+        return BasicChemicalTank.createModern(Long.MAX_VALUE, canExtract, canInsert, validator, attributeValidator, listener);
     }
 
 }

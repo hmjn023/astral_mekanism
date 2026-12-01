@@ -1,0 +1,11 @@
+{
+    "type": "astral_mekanism:sps",
+    "input": {
+        "amount": 1000,
+        "chemical": "mekanism:polonium"
+    },
+    "output": {
+        "amount": 1,
+        "id": "mekanism:antimatter"
+    }
+}

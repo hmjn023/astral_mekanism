@@ -64,12 +64,14 @@ public class GuiAstralMekanismFactory<BE extends TileEntityConfigurableMachine &
     protected void addGuiElements() {
         super.addGuiElements();
         addRenderableWidget(new MekanismButton(this, tile.getSideSpaceWidth(), -30, 18, 18,
-                Component.literal("<"), () -> {
+                Component.literal("<"), (element, mouseX, mouseY) -> {
                     changePage(-1);
+                    return true;
                 }, null));
         addRenderableWidget(new MekanismButton(this, imageWidth - tile.getSideSpaceWidth() - 18, -30, 18, 18,
-                Component.literal(">"), () -> {
+                Component.literal(">"), (element, mouseX, mouseY) -> {
                     changePage(1);
+                    return true;
                 }, null));
         if (tile instanceof BlockEntityProgressFactory factory) {
             addRenderableWidget(new GuiAMSortingTab(this, factory));
@@ -119,9 +121,9 @@ public class GuiAstralMekanismFactory<BE extends TileEntityConfigurableMachine &
     @Override
     protected void drawForegroundText(@NotNull GuiGraphics guiGraphics, int mouseX, int mouseY) {
         renderTitleText(guiGraphics);
-        drawString(guiGraphics, playerInventoryTitle, inventoryLabelX, inventoryLabelY, titleTextColor());
+        renderInventoryText(guiGraphics);
         super.drawForegroundText(guiGraphics, mouseX, mouseY);
-        drawString(guiGraphics, Component.literal("Page: " + (page + 1) + " / " + maxPage),
-                tile.getSideSpaceWidth() + 24, -30, 0xffffff);
+        guiGraphics.drawString(font(), Component.literal("Page: " + (page + 1) + " / " + maxPage),
+                tile.getSideSpaceWidth() + 24, -30, 0xffffff, false);
     }
 }

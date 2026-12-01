@@ -2,40 +2,40 @@ package astral_mekanism.block.blockentity.base;
 
 import java.util.Arrays;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 import java.util.function.IntConsumer;
 
 import org.jetbrains.annotations.NotNull;
 
-import com.jerry.mekanism_extras.api.ExtraUpgrade;
+import com.jerry.mekextras.api.ExtraUpgrade;
 
 import astral_mekanism.generalrecipe.lookup.monitor.UnifiedFactoryRecipeCacheLookupMonitor;
 import astral_mekanism.generalrecipe.lookup.monitor.UnifiedRecipeCacheLookupMonitor;
 import astral_mekanism.integration.AMEEmpowered;
-import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
 import mekanism.api.IContentsListener;
-import mekanism.api.NBTConstants;
+import mekanism.api.SerializationConstants;
 import mekanism.api.Upgrade;
-import mekanism.api.providers.IBlockProvider;
+import net.minecraft.core.Holder;
 import mekanism.api.recipes.cache.CachedRecipe.OperationTracker.RecipeError;
 import mekanism.common.CommonWorldTickHandler;
 import mekanism.common.inventory.container.MekanismContainer;
 import mekanism.common.inventory.container.sync.SyncableBoolean;
 import mekanism.common.inventory.container.sync.SyncableInt;
-import mekanism.common.tile.interfaces.ISustainedData;
 import mekanism.common.util.MekanismUtils;
 import mekanism.common.util.NBTUtils;
+import mekanism.common.registries.MekanismDataComponents;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.IntArrayTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.world.item.crafting.Recipe;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 
 public abstract class BlockEntityProgressFactory<RECIPE extends Recipe<?>, BE extends BlockEntityProgressFactory<RECIPE, BE>>
-        extends BlockEntityRecipeFactory<RECIPE, BE>
-        implements ISustainedData {
+        extends BlockEntityRecipeFactory<RECIPE, BE> {
 
     protected final int baseTicksRequired;
     public final int[] progress;
@@ -44,7 +44,7 @@ public abstract class BlockEntityProgressFactory<RECIPE extends Recipe<?>, BE ex
     private boolean sortingNeeded = true;
     protected int baselineMaxOperations = 1;
 
-    protected BlockEntityProgressFactory(IBlockProvider blockProvider, BlockPos pos, BlockState state,
+    protected BlockEntityProgressFactory(Holder<Block> blockProvider, BlockPos pos, BlockState state,
             int baseTicksRequired, List<RecipeError> errorTypes, Set<RecipeError> globalErrorTypes) {
         super(blockProvider, pos, state, errorTypes, globalErrorTypes);
         this.baseTicksRequired = baseTicksRequired;
@@ -68,14 +68,15 @@ public abstract class BlockEntityProgressFactory<RECIPE extends Recipe<?>, BE ex
     }
 
     @Override
-    protected void onUpdateServer() {
-        super.onUpdateServer();
+    protected boolean onUpdateServer() {
+        boolean sendUpdate = super.onUpdateServer();
         if (sortingNeeded && isSorting()) {
             sortingNeeded = false;
             sort();
         } else if (!sortingNeeded && CommonWorldTickHandler.flushTagAndRecipeCaches) {
             sortingNeeded = true;
         }
+        return sendUpdate;
     }
 
     public void toggleSorting() {
@@ -103,10 +104,10 @@ public abstract class BlockEntityProgressFactory<RECIPE extends Recipe<?>, BE ex
     }
 
     @Override
-    public void load(@NotNull CompoundTag nbt) {
-        super.load(nbt);
-        if (nbt.contains(NBTConstants.PROGRESS, Tag.TAG_INT_ARRAY)) {
-            int[] savedProgress = nbt.getIntArray(NBTConstants.PROGRESS);
+    public void loadAdditional(@NotNull CompoundTag nbt, HolderLookup.Provider registries) {
+        super.loadAdditional(nbt, registries);
+        if (nbt.contains(SerializationConstants.PROGRESS, Tag.TAG_INT_ARRAY)) {
+            int[] savedProgress = nbt.getIntArray(SerializationConstants.PROGRESS);
             if (tier.processes != savedProgress.length) {
                 Arrays.fill(progress, 0);
             }
@@ -117,26 +118,33 @@ public abstract class BlockEntityProgressFactory<RECIPE extends Recipe<?>, BE ex
     }
 
     @Override
-    public void saveAdditional(@NotNull CompoundTag nbtTags) {
-        super.saveAdditional(nbtTags);
-        nbtTags.put(NBTConstants.PROGRESS, new IntArrayTag(Arrays.copyOf(progress, progress.length)));
+    public void saveAdditional(@NotNull CompoundTag nbtTags, HolderLookup.Provider registries) {
+        super.saveAdditional(nbtTags, registries);
+        nbtTags.put(SerializationConstants.PROGRESS, new IntArrayTag(Arrays.copyOf(progress, progress.length)));
     }
 
     @Override
-    public void writeSustainedData(CompoundTag data) {
-        data.putBoolean(NBTConstants.SORTING, isSorting());
+    public void writeSustainedData(HolderLookup.Provider registries, CompoundTag data) {
+        super.writeSustainedData(registries, data);
+        data.putBoolean(SerializationConstants.SORTING, isSorting());
     }
 
     @Override
-    public void readSustainedData(CompoundTag data) {
-        NBTUtils.setBooleanIfPresent(data, NBTConstants.SORTING, value -> sorting = value);
+    public void readSustainedData(HolderLookup.Provider registries, CompoundTag data) {
+        super.readSustainedData(registries, data);
+        NBTUtils.setBooleanIfPresent(data, SerializationConstants.SORTING, value -> sorting = value);
     }
 
     @Override
-    public Map<String, String> getTileDataRemap() {
-        Map<String, String> remap = new Object2ObjectOpenHashMap<>();
-        remap.put(NBTConstants.SORTING, NBTConstants.SORTING);
-        return remap;
+    protected void collectImplicitComponents(DataComponentMap.Builder components) {
+        super.collectImplicitComponents(components);
+        components.set(MekanismDataComponents.SORTING, sorting);
+    }
+
+    @Override
+    protected void applyImplicitComponents(DataComponentInput components) {
+        super.applyImplicitComponents(components);
+        sorting = components.getOrDefault(MekanismDataComponents.SORTING, sorting);
     }
 
     @Override

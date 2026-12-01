@@ -4,7 +4,6 @@ import org.jetbrains.annotations.NotNull;
 
 import com.glodblock.github.appflux.common.me.key.FluxKey;
 import com.glodblock.github.appflux.common.me.key.type.EnergyType;
-import com.glodblock.github.appflux.config.AFConfig;
 
 import appeng.api.config.Actionable;
 import appeng.api.networking.security.IActionSource;
@@ -15,20 +14,21 @@ import astral_mekanism.block.blockentity.interf.IPacketReceiverSetLong;
 import astral_mekanism.item.recipecard.FuelCardItem;
 import me.ramidzkh.mekae2.ae2.MekanismKey;
 import mekanism.api.IContentsListener;
-import mekanism.api.chemical.gas.GasStack;
-import mekanism.api.chemical.gas.attribute.GasAttributes.Fuel;
-import mekanism.api.providers.IBlockProvider;
+import mekanism.api.chemical.ChemicalStack;
+import mekanism.api.energy.IEnergyConversionHelper;
+import mekanism.common.CommonWorldTickHandler;
 import mekanism.common.capabilities.holder.slot.IInventorySlotHolder;
 import mekanism.common.capabilities.holder.slot.InventorySlotHelper;
-import mekanism.common.config.MekanismConfig;
 import mekanism.common.inventory.container.MekanismContainer;
 import mekanism.common.inventory.container.sync.SyncableLong;
 import mekanism.common.inventory.slot.BasicInventorySlot;
-import mekanism.common.util.MekanismUtils;
 import mekanism.common.util.NBTUtils;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 
 public class BEAppliedGasBurningGenerator extends BENetworkMekanismMachine implements IPacketReceiverSetLong {
@@ -38,13 +38,10 @@ public class BEAppliedGasBurningGenerator extends BENetworkMekanismMachine imple
     public final FluxKey energyKey;
     private MekanismKey fuelKey;
     private long fePerFuel;
-    private long efficiencyCap;
-    private final int fePerByte;
 
-    public BEAppliedGasBurningGenerator(IBlockProvider blockProvider, BlockPos pos, BlockState state) {
+    public BEAppliedGasBurningGenerator(Holder<Block> blockProvider, BlockPos pos, BlockState state) {
         super(blockProvider, pos, state);
         energyKey = FluxKey.of(EnergyType.FE);
-        fePerByte = AFConfig.getFluxPerByte();
     }
 
     @NotNull
@@ -59,81 +56,86 @@ public class BEAppliedGasBurningGenerator extends BENetworkMekanismMachine imple
     }
 
     private void recalculateFuelData() {
-        if (fuelCardSlot.isEmpty()) {
-            clearFuelData();
-            return;
-        }
-        ItemStack is = fuelCardSlot.getStack();
-        if (is.getItem() instanceof FuelCardItem cardItem) {
-            ConfigInventory inv = cardItem.getConfigInventory(is);
-            if (!inv.isEmpty()
-                    && inv.getKey(0) instanceof MekanismKey mekanismKey
-                    && mekanismKey.getForm() == MekanismKey.GAS
-                    && mekanismKey.getStack() instanceof GasStack gasStack
-                    && gasStack.has(Fuel.class)) {
-                fuelKey = mekanismKey;
-                gasStack.ifAttributePresent(Fuel.class, fuelAttr -> {
-                    fePerFuel = fuelAttr.getEnergyPerTick().multiply(fuelAttr.getBurnTicks())
-                            .divideToLong(MekanismConfig.general.forgeConversionRate.get());
-                });
-                if (fePerFuel < 1) {
-                    clearFuelData();
+        ItemStack card = fuelCardSlot.getStack();
+        if (card.getItem() instanceof FuelCardItem cardItem) {
+            ConfigInventory config = cardItem.getConfigInventory(card);
+            if (config.getKey(0) instanceof MekanismKey mekanismKey) {
+                long energy = getForgeEnergyPerFuel(mekanismKey.getStack());
+                if (energy > 0) {
+                    fuelKey = mekanismKey;
+                    fePerFuel = energy;
                     return;
                 }
-                efficiencyCap = Long.MAX_VALUE / fePerFuel;
-                return;
             }
-
         }
-        clearFuelData();
-        return;
-    }
-
-    private void clearFuelData() {
         fuelKey = null;
         fePerFuel = 0;
-        efficiencyCap = 0;
     }
 
-    protected void onUpdateServer() {
-        super.onUpdateServer();
-        if (MekanismUtils.canFunction(this) && fePerFuel > 0 && efficiency > 0) {
-            if (efficiency > efficiencyCap) {
-                efficiency = efficiencyCap;
-            }
-            MEStorage storage = getMeStorage();
-            if (storage == null) {
-                setActive(false);
-                return;
-            }
-            IActionSource source = IActionSource.ofMachine(this);
-            long burnable = storage.extract(fuelKey, efficiency, Actionable.SIMULATE, source);
-            burnable = storage.insert(energyKey, burnable * fePerFuel / fePerByte, Actionable.SIMULATE, source)
-                    * fePerFuel;
-            if (burnable > 0) {
-                storage.extract(fuelKey, burnable, Actionable.MODULATE, source);
-                storage.insert(energyKey, burnable * fePerFuel / fePerByte, Actionable.MODULATE, source);
-                setActive(true);
-                return;
-            }
+    public static long getForgeEnergyPerFuel(ChemicalStack stack) {
+        return IEnergyConversionHelper.INSTANCE.feConversion().convertTo(BEGasBurningGenerator.getFuelEnergyDensity(stack));
+    }
+
+    @Override
+    public void onReady() {
+        super.onReady();
+        recalculateFuelData();
+    }
+
+    @Override
+    protected boolean onUpdateServer() {
+        boolean sendUpdate = super.onUpdateServer();
+        if (CommonWorldTickHandler.flushTagAndRecipeCaches) {
+            recalculateFuelData();
         }
-        setActive(false);
+        setActive(burnFuel());
+        return sendUpdate;
+    }
+
+    private boolean burnFuel() {
+        if (!canFunction() || fePerFuel <= 0 || efficiency <= 0) {
+            return false;
+        }
+        MEStorage storage = getMeStorage();
+        if (storage == null) {
+            return false;
+        }
+        IActionSource source = IActionSource.ofMachine(this);
+        long burnLimit = Math.min(efficiency, Long.MAX_VALUE / fePerFuel);
+        long availableFuel = storage.extract(fuelKey, burnLimit, Actionable.SIMULATE, source);
+        if (availableFuel == 0) {
+            return false;
+        }
+        long availableOutput = storage.insert(energyKey, availableFuel * fePerFuel, Actionable.SIMULATE, source);
+        long burnable = Math.min(availableFuel, availableOutput / fePerFuel);
+        if (burnable == 0) {
+            return false;
+        }
+        long burned = storage.extract(fuelKey, burnable, Actionable.MODULATE, source);
+        if (burned == 0) {
+            return false;
+        }
+        storage.insert(energyKey, burned * fePerFuel, Actionable.MODULATE, source);
+        return true;
     }
 
     @Override
     public void receive(int num, long value) {
-        efficiency = value;
+        if (num == 0 && value >= 0 && value != efficiency) {
+            efficiency = value;
+            markForSave();
+        }
     }
 
     @Override
-    public void load(@NotNull CompoundTag nbt) {
-        super.load(nbt);
-        NBTUtils.setLongIfPresent(nbt, "efficiency", value -> efficiency = value);
+    public void loadAdditional(@NotNull CompoundTag nbt, HolderLookup.Provider registries) {
+        super.loadAdditional(nbt, registries);
+        NBTUtils.setLongIfPresent(nbt, "efficiency", value -> efficiency = Math.max(0L, value));
     }
 
     @Override
-    public void saveAdditional(@NotNull CompoundTag nbtTags) {
-        super.saveAdditional(nbtTags);
+    public void saveAdditional(@NotNull CompoundTag nbtTags, HolderLookup.Provider registries) {
+        super.saveAdditional(nbtTags, registries);
         nbtTags.putLong("efficiency", efficiency);
     }
 

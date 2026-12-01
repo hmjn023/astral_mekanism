@@ -1,0 +1,16 @@
+{
+  "type": "mekanism:metallurgic_infusing",
+  "chemical_input": {
+    "amount": 100,
+    "chemical": "astral_mekanism:xp"
+  },
+  "item_input": {
+    "count": 1,
+    "item": "astral_mekanism:compressed_naquadah_ore"
+  },
+  "output": {
+    "count": 64,
+    "id": "mekanism_extras:naquadah_ore"
+  },
+  "per_tick_usage": false
+}

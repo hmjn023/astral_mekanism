@@ -11,23 +11,30 @@ import astral_mekanism.block.blockentity.appliedmachine.prefab.BEAppliedEnergize
 import astral_mekanism.item.recipecard.FluidIngredientCardItem;
 import me.ramidzkh.mekae2.ae2.MekanismKey;
 import mekanism.api.IContentsListener;
-import mekanism.api.providers.IBlockProvider;
+import mekanism.api.chemical.BasicChemicalTank;
+import mekanism.api.chemical.IChemicalTank;
+import mekanism.api.math.MathUtils;
 import mekanism.api.recipes.ElectrolysisRecipe.ElectrolysisRecipeOutput;
 import mekanism.common.CommonWorldTickHandler;
+import mekanism.common.capabilities.holder.chemical.ChemicalTankHelper;
+import mekanism.common.capabilities.holder.chemical.IChemicalTankHolder;
 import mekanism.common.capabilities.holder.slot.IInventorySlotHolder;
 import mekanism.common.capabilities.holder.slot.InventorySlotHelper;
-import mekanism.common.config.MekanismConfig;
 import mekanism.common.inventory.slot.BasicInventorySlot;
 import mekanism.common.recipe.MekanismRecipeType;
-import mekanism.common.util.MekanismUtils;
+import mekanism.common.util.ChemicalUtil;
 import net.minecraft.core.BlockPos;
-import net.minecraft.world.item.Item;
+import net.minecraft.core.Holder;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.RecipeHolder;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraftforge.fluids.FluidStack;
+import net.neoforged.neoforge.fluids.FluidStack;
 
 public class BEAppliedElectrolyticSeparator extends BEAppliedEnergizedMachine {
     private BasicInventorySlot cardSlot;
+    private IChemicalTank firstPendingOutput;
+    private IChemicalTank secondPendingOutput;
     private AEFluidKey inputKey;
     private MekanismKey firstOutputKey;
     private MekanismKey secondOutputKey;
@@ -35,9 +42,8 @@ public class BEAppliedElectrolyticSeparator extends BEAppliedEnergizedMachine {
     private long firstOutputAmount;
     private long secondOutputAmount;
 
-    public BEAppliedElectrolyticSeparator(IBlockProvider blockProvider, BlockPos pos, BlockState state) {
-        super(blockProvider, pos, state, MekanismConfig.general.FROM_H2.get().multiply(2)
-                .divideToLong(MekanismConfig.general.forgeConversionRate.get()));
+    public BEAppliedElectrolyticSeparator(Holder<Block> blockProvider, BlockPos pos, BlockState state) {
+        super(blockProvider, pos, state, forgeEnergy(MathUtils.multiplyClamped(ChemicalUtil.hydrogenEnergyDensity(), 2)));
     }
 
     @NotNull
@@ -45,13 +51,19 @@ public class BEAppliedElectrolyticSeparator extends BEAppliedEnergizedMachine {
     protected IInventorySlotHolder getInitialInventory(IContentsListener listener) {
         InventorySlotHelper builder = InventorySlotHelper.forSide(this::getDirection);
         builder.addSlot(
-                cardSlot = BasicInventorySlot.at(stack -> {
-                    Item item = stack.getItem();
-                    return item instanceof FluidIngredientCardItem || item instanceof FluidIngredientCardItem;
-                }, () -> {
+                cardSlot = BasicInventorySlot.at(stack -> stack.getItem() instanceof FluidIngredientCardItem, () -> {
                     listener.onContentsChanged();
                     recalculateRecipeInfo();
                 }, 64, 53));
+        return builder.build();
+    }
+
+    @NotNull
+    @Override
+    public IChemicalTankHolder getInitialChemicalTanks(IContentsListener listener) {
+        ChemicalTankHelper builder = ChemicalTankHelper.forSide(this::getDirection);
+        builder.addTank(firstPendingOutput = BasicChemicalTank.output(Long.MAX_VALUE, listener));
+        builder.addTank(secondPendingOutput = BasicChemicalTank.output(Long.MAX_VALUE, listener));
         return builder.build();
     }
 
@@ -64,7 +76,8 @@ public class BEAppliedElectrolyticSeparator extends BEAppliedEnergizedMachine {
         secondOutputAmount = 0;
     }
 
-    private void recalculateRecipeInfo() {
+    @Override
+    protected void recalculateRecipeInfo() {
         if (cardSlot.isEmpty()) {
             removeRecipeInfo();
             return;
@@ -75,7 +88,7 @@ public class BEAppliedElectrolyticSeparator extends BEAppliedEnergizedMachine {
             if (key != null && hasLevel()) {
                 FluidStack fluidStack = key.toStack(0x7fffffff);
                 level.getRecipeManager().getAllRecipesFor(MekanismRecipeType.SEPARATING.get())
-                        .stream().filter(r -> r.test(fluidStack)).findFirst()
+                        .stream().map(RecipeHolder::value).filter(r -> r.test(fluidStack)).findFirst()
                         .ifPresentOrElse(r -> {
                             inputKey = key;
                             inputAmount = r.getInput().getNeededAmount(fluidStack);
@@ -91,30 +104,43 @@ public class BEAppliedElectrolyticSeparator extends BEAppliedEnergizedMachine {
         removeRecipeInfo();
     }
 
-    protected void onUpdateServer() {
-        super.onUpdateServer();
+    @Override
+    protected boolean onUpdateServer() {
+        boolean sendUpdate = super.onUpdateServer();
         if (CommonWorldTickHandler.flushTagAndRecipeCaches) {
             recalculateRecipeInfo();
         }
         MEStorage storage = getMeStorage();
-        if (MekanismUtils.canFunction(this) && inputKey != null && storage != null) {
-            IActionSource source = IActionSource.ofMachine(this);
-            long operations = Math.min(
-                    storage.insert(firstOutputKey, Long.MAX_VALUE, Actionable.SIMULATE, source) / firstOutputAmount,
-                    storage.insert(secondOutputKey, Long.MAX_VALUE, Actionable.SIMULATE, source) / secondOutputAmount);
-            operations = Math.min(operations,
-                    storage.extract(inputKey, Long.MAX_VALUE, Actionable.SIMULATE, source) / inputAmount);
-            operations = Math.min(operations, getSupportableOperations(storage, source));
-            if (operations > 0) {
-                storage.extract(inputKey, operations * inputAmount, Actionable.MODULATE, source);
-                consumeEnergy(storage, source, operations);
-                storage.insert(firstOutputKey, operations * firstOutputAmount, Actionable.MODULATE, source);
-                storage.insert(secondOutputKey, operations * secondOutputAmount, Actionable.MODULATE, source);
-                setActive(true);
-                return;
-            }
+        setActive(canFunction() && storage != null && processRecipe(storage));
+        return sendUpdate;
+    }
+
+    private boolean processRecipe(MEStorage storage) {
+        IActionSource source = IActionSource.ofMachine(this);
+        flushChemicalOutput(storage, firstPendingOutput, source);
+        flushChemicalOutput(storage, secondPendingOutput, source);
+        if (inputKey == null || !firstPendingOutput.isEmpty() || !secondPendingOutput.isEmpty()) {
+            return false;
         }
-        setActive(false);
+
+        long operations = Math.min(
+                storage.insert(firstOutputKey, Long.MAX_VALUE, Actionable.SIMULATE, source) / firstOutputAmount,
+                storage.insert(secondOutputKey, Long.MAX_VALUE, Actionable.SIMULATE, source) / secondOutputAmount);
+        operations = Math.min(operations,
+                storage.extract(inputKey, Long.MAX_VALUE, Actionable.SIMULATE, source) / inputAmount);
+        operations = Math.min(operations, getSupportableOperations(storage, source));
+        if (operations == 0) {
+            return false;
+        }
+
+        storage.extract(inputKey, operations * inputAmount, Actionable.MODULATE, source);
+        consumeEnergy(storage, source, operations);
+        // Both simulations can count the same free space. Save both products before attempting to export.
+        firstPendingOutput.setStack(firstOutputKey.withAmount(operations * firstOutputAmount));
+        secondPendingOutput.setStack(secondOutputKey.withAmount(operations * secondOutputAmount));
+        flushChemicalOutput(storage, firstPendingOutput, source);
+        flushChemicalOutput(storage, secondPendingOutput, source);
+        return true;
     }
 
     public AEKey getInputKey() {

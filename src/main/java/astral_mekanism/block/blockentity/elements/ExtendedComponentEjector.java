@@ -1,6 +1,8 @@
 package astral_mekanism.block.blockentity.elements;
 
+import java.util.ArrayList;
 import java.util.EnumMap;
+import java.util.List;
 import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.Map;
@@ -12,15 +14,16 @@ import java.util.function.Predicate;
 
 import org.jetbrains.annotations.Nullable;
 
+import astral_mekanism.block.blockentity.core.BlockEntityUtils;
+import mekanism.api.chemical.IChemicalHandler;
 import mekanism.api.chemical.IChemicalTank;
 import mekanism.api.energy.IEnergyContainer;
 import mekanism.api.fluid.IExtendedFluidTank;
 import mekanism.api.inventory.IInventorySlot;
-import mekanism.api.math.FloatingLongSupplier;
-import mekanism.api.text.EnumColor;
+import mekanism.common.capabilities.Capabilities;
+import mekanism.common.capabilities.IMultiTypeCapability;
 import mekanism.common.config.MekanismConfig;
-import mekanism.common.lib.inventory.TileTransitRequest;
-import mekanism.common.lib.inventory.TransitRequest.TransitResponse;
+import mekanism.common.integration.energy.BlockEnergyCapabilityCache;
 import mekanism.common.lib.transmitter.TransmissionType;
 import mekanism.common.tile.base.TileEntityMekanism;
 import mekanism.common.tile.component.TileComponentConfig;
@@ -32,34 +35,35 @@ import mekanism.common.tile.component.config.slot.EnergySlotInfo;
 import mekanism.common.tile.component.config.slot.FluidSlotInfo;
 import mekanism.common.tile.component.config.slot.ISlotInfo;
 import mekanism.common.tile.component.config.slot.InventorySlotInfo;
-import mekanism.common.tile.transmitter.TileEntityLogisticalTransporterBase;
 import mekanism.common.util.CableUtils;
 import mekanism.common.util.ChemicalUtil;
 import mekanism.common.util.FluidUtils;
-import mekanism.common.util.InventoryUtils;
-import mekanism.common.util.WorldUtils;
 import net.minecraft.core.Direction;
-import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.server.level.ServerLevel;
+import net.neoforged.neoforge.capabilities.BlockCapabilityCache;
+import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 
 public class ExtendedComponentEjector extends TileComponentEjector {
 
     private final TileEntityMekanism tile;
     private final Map<TransmissionType, ConfigInfo> configInfo = new EnumMap<>(TransmissionType.class);
-    private final EnumColor[] inputColors = new EnumColor[6];
+    private final Map<Direction, BlockCapabilityCache<IChemicalHandler, Direction>> chemicalNeighbors =
+            new EnumMap<>(Direction.class);
+    private final Map<Direction, BlockCapabilityCache<IFluidHandler, Direction>> fluidNeighbors =
+            new EnumMap<>(Direction.class);
+    private final Map<Direction, BlockEnergyCapabilityCache> energyNeighbors = new EnumMap<>(Direction.class);
     private final LongSupplier chemicalEjectRate;
     private final IntSupplier fluidEjectRate;
     @Nullable
-    private final FloatingLongSupplier energyEjectRate;
+    private final LongSupplier energyEjectRate;
     @Nullable
-    private BiPredicate<IChemicalTank<?, ?>, DataType> canChemicalTankEject;
+    private BiPredicate<IChemicalTank, DataType> canChemicalTankEject;
     @Nullable
     private BiPredicate<IExtendedFluidTank, DataType> canFluidTankEject;
     @Nullable
     private BiPredicate<IInventorySlot, DataType> canInventorySlotEject;
     @Nullable
     private BiPredicate<TransmissionType, DataType> canTypeEject;
-    private boolean strictInput;
-    private EnumColor outputColor;
 
     public ExtendedComponentEjector(TileEntityMekanism tile) {
         this(tile, MekanismConfig.general.chemicalAutoEjectRate);
@@ -78,13 +82,8 @@ public class ExtendedComponentEjector extends TileComponentEjector {
         this(tile, chemicalEjectRate, fluidEjectRate, null);
     }
 
-    public ExtendedComponentEjector(TileEntityMekanism tile, FloatingLongSupplier energyEjectRate) {
-        this(tile, MekanismConfig.general.chemicalAutoEjectRate, MekanismConfig.general.fluidAutoEjectRate,
-                energyEjectRate);
-    }
-
     public ExtendedComponentEjector(TileEntityMekanism tile, LongSupplier chemicalEjectRate, IntSupplier fluidEjectRate,
-            @Nullable FloatingLongSupplier energyEjectRate) {
+            @Nullable LongSupplier energyEjectRate) {
         super(tile, chemicalEjectRate, fluidEjectRate, energyEjectRate);
         this.tile = tile;
         this.chemicalEjectRate = chemicalEjectRate;
@@ -92,7 +91,9 @@ public class ExtendedComponentEjector extends TileComponentEjector {
         this.energyEjectRate = energyEjectRate;
     }
 
+    @Override
     public ExtendedComponentEjector setOutputData(TileComponentConfig config, TransmissionType... types) {
+        super.setOutputData(config, types);
         for (TransmissionType type : types) {
             ConfigInfo info = config.getConfig(type);
             if (info != null) {
@@ -102,6 +103,7 @@ public class ExtendedComponentEjector extends TileComponentEjector {
         return this;
     }
 
+    @Override
     public ExtendedComponentEjector setCanEject(Predicate<TransmissionType> canEject) {
         super.setCanEject(canEject);
         return this;
@@ -118,7 +120,7 @@ public class ExtendedComponentEjector extends TileComponentEjector {
     }
 
     public ExtendedComponentEjector setCanChemicalTankEject(
-            BiPredicate<IChemicalTank<?, ?>, DataType> canChemicalTankEject) {
+            BiPredicate<IChemicalTank, DataType> canChemicalTankEject) {
         this.canChemicalTankEject = canChemicalTankEject;
         return this;
     }
@@ -131,6 +133,9 @@ public class ExtendedComponentEjector extends TileComponentEjector {
 
     @Override
     public void tickServer() {
+        if (!(tile.getLevel() instanceof ServerLevel level)) {
+            return;
+        }
         for (Map.Entry<TransmissionType, ConfigInfo> entry : configInfo.entrySet()) {
             TransmissionType type = entry.getKey();
             ConfigInfo info = entry.getValue();
@@ -138,13 +143,13 @@ public class ExtendedComponentEjector extends TileComponentEjector {
                 if (type == TransmissionType.ITEM) {
                     outputItems(info);
                 } else if (type != TransmissionType.HEAT) {
-                    eject(type, info);
+                    eject(level, type, info);
                 }
             }
         }
     }
 
-    private void eject(TransmissionType type, ConfigInfo info) {
+    private void eject(ServerLevel level, TransmissionType type, ConfigInfo info) {
         Map<Object, Set<Direction>> outputData = null;
         for (DataType dataType : info.getSupportedDataTypes()) {
             if (canTypeEject != null && !canTypeEject.test(type, dataType)) {
@@ -152,13 +157,13 @@ public class ExtendedComponentEjector extends TileComponentEjector {
             }
             ISlotInfo slotInfo = info.getSlotInfo(dataType);
             if (slotInfo != null) {
-                Set<Direction> outputSides = info.getSidesForData(dataType);
+                Set<Direction> outputSides = BlockEntityUtils.getSidesForData(info, tile.getDirection(), dataType);
                 if (!outputSides.isEmpty()) {
                     if (outputData == null) {
                         outputData = new HashMap<>();
                     }
-                    if (type.isChemical() && slotInfo instanceof ChemicalSlotInfo<?, ?, ?> chemicalSlotInfo) {
-                        for (IChemicalTank<?, ?> tank : chemicalSlotInfo.getTanks()) {
+                    if (type == TransmissionType.CHEMICAL && slotInfo instanceof ChemicalSlotInfo chemicalSlotInfo) {
+                        for (IChemicalTank tank : chemicalSlotInfo.getTanks()) {
                             if (!tank.isEmpty() && (canChemicalTankEject == null
                                     || canChemicalTankEject.test(tank, dataType))) {
                                 outputData.computeIfAbsent(tank, t -> EnumSet.noneOf(Direction.class))
@@ -187,85 +192,51 @@ public class ExtendedComponentEjector extends TileComponentEjector {
         }
         if (outputData != null && !outputData.isEmpty()) {
             for (Map.Entry<Object, Set<Direction>> entry : outputData.entrySet()) {
-                if (type.isChemical()) {
-                    ChemicalUtil.emit(entry.getValue(), (IChemicalTank<?, ?>) entry.getKey(), tile,
-                            chemicalEjectRate.getAsLong());
-                } else if (type == TransmissionType.FLUID) {
-                    FluidUtils.emit(entry.getValue(), (IExtendedFluidTank) entry.getKey(), tile,
-                            fluidEjectRate.getAsInt());
-                } else if (type == TransmissionType.ENERGY) {
-                    IEnergyContainer container = (IEnergyContainer) entry.getKey();
-                    CableUtils.emit(entry.getValue(), container, tile,
-                            energyEjectRate == null ? container.getMaxEnergy() : energyEjectRate.get());
+                Set<Direction> directions = entry.getValue();
+                if (entry.getKey() instanceof IChemicalTank tank) {
+                    ChemicalUtil.emit(getNeighborCaches(level, chemicalNeighbors, Capabilities.CHEMICAL, directions),
+                            tank, chemicalEjectRate.getAsLong());
+                } else if (entry.getKey() instanceof IExtendedFluidTank tank) {
+                    FluidUtils.emit(getNeighborCaches(level, fluidNeighbors, Capabilities.FLUID, directions),
+                            tank, fluidEjectRate.getAsInt());
+                } else if (entry.getKey() instanceof IEnergyContainer container) {
+                    List<BlockEnergyCapabilityCache> neighbors = new ArrayList<>(directions.size());
+                    for (Direction direction : directions) {
+                        neighbors.add(energyNeighbors.computeIfAbsent(direction,
+                                side -> BlockEnergyCapabilityCache.create(level, tile.getBlockPos().relative(side),
+                                        side.getOpposite())));
+                    }
+                    CableUtils.emit(neighbors, container,
+                            energyEjectRate == null ? container.getMaxEnergy() : energyEjectRate.getAsLong());
                 }
             }
         }
     }
 
-    /**
-     * @apiNote Ensure that it can eject before calling this method.
-     */
+    private <H> List<BlockCapabilityCache<H, Direction>> getNeighborCaches(ServerLevel level,
+            Map<Direction, BlockCapabilityCache<H, Direction>> cache, IMultiTypeCapability<H, ?> capability,
+            Set<Direction> directions) {
+        List<BlockCapabilityCache<H, Direction>> neighbors = new ArrayList<>(directions.size());
+        for (Direction direction : directions) {
+            neighbors.add(cache.computeIfAbsent(direction,
+                    side -> capability.createCache(level, tile.getBlockPos().relative(side), side.getOpposite())));
+        }
+        return neighbors;
+    }
+
     private void outputItems(ConfigInfo info) {
         for (DataType dataType : info.getSupportedDataTypes()) {
-            if (!dataType.canOutput()) {
+            if (!dataType.canOutput() || canTypeEject != null && !canTypeEject.test(TransmissionType.ITEM, dataType)) {
                 continue;
             }
-            ISlotInfo slotInfo = info.getSlotInfo(dataType);
-            if (slotInfo instanceof InventorySlotInfo inventorySlotInfo) {
-                // Validate the slot info is of the correct type
-                Set<Direction> outputs = info.getSidesForData(dataType);
-                if (!outputs.isEmpty()) {
-                    EjectTransitRequest ejectMap = InventoryUtils.getEjectItemMap(
-                            new EjectTransitRequest(tile, outputs.iterator().next()),
-                            canInventorySlotEject == null
-                                    ? inventorySlotInfo.getSlots()
-                                    : inventorySlotInfo.getSlots().stream()
-                                            .filter(slot -> canInventorySlotEject.test(slot, dataType)).toList());
-                    if (!ejectMap.isEmpty()) {
-                        for (Direction side : outputs) {
-                            BlockEntity target = WorldUtils.getTileEntity(tile.getLevel(),
-                                    tile.getBlockPos().relative(side));
-                            if (target != null) {
-                                // Update the side so that if/when the response uses it, it makes sure it is
-                                // grabbing from the correct side
-                                ejectMap.side = side;
-                                // If the spot is not loaded just skip trying to eject to it
-                                TransitResponse response;
-                                if (target instanceof TileEntityLogisticalTransporterBase transporter) {
-                                    response = transporter.getTransmitter().insert(tile, ejectMap, outputColor, true,
-                                            0);
-                                } else {
-                                    response = ejectMap.addToInventory(target, side, 0, false);
-                                }
-                                if (!response.isEmpty()) {
-                                    // use the items returned by the TransitResponse; will be visible next loop
-                                    response.useAll();
-                                    if (ejectMap.isEmpty()) {
-                                        // If we are out of items to eject, break
-                                        break;
-                                    }
-                                }
-                            }
-                        }
-                    }
+            if (info.getSlotInfo(dataType) instanceof InventorySlotInfo inventory && !inventory.isEmpty()) {
+                Set<Direction> directions = BlockEntityUtils.getSidesForData(info, tile.getDirection(), dataType);
+                List<IInventorySlot> slots = inventory.getSlots();
+                if (canInventorySlotEject != null) {
+                    slots = slots.stream().filter(slot -> canInventorySlotEject.test(slot, dataType)).toList();
                 }
+                BlockEntityUtils.ejectItems(tile, slots, directions, getOutputColor());
             }
         }
     }
-
-    protected static class EjectTransitRequest extends TileTransitRequest {
-
-        public Direction side;
-
-        public EjectTransitRequest(BlockEntity tile, Direction side) {
-            super(tile, side);
-            this.side = side;
-        }
-
-        @Override
-        public Direction getSide() {
-            return side;
-        }
-    }
-
 }

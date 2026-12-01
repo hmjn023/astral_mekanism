@@ -1,0 +1,24 @@
+{
+  "type": "mekanism:purifying",
+  "chemical_input": {
+    "amount": 1,
+    "chemical": "mekanismelements:nitric_acid"
+  },
+  "item_input": {
+    "type": "neoforge:compound",
+    "children": [
+      {
+        "tag": "astral_mekanism:feedstocks/certus_quartz"
+      },
+      {
+        "tag": "astral_mekanism:shining_shards/certus_quartz"
+      }
+    ],
+    "count": 1
+  },
+  "output": {
+    "count": 64,
+    "id": "astral_mekanism:shining_certus_quartz"
+  },
+  "per_tick_usage": true
+}

@@ -1,0 +1,30 @@
+{
+    "type": "astral_mekanism:mekanical_transform",
+    "itemInputA": {
+        "item": "mekanism:dynamic_tank",
+        "count": 64
+    },
+    "itemInputB": {
+        "item": "mekanism_extras:upgrade_ionic_membrane"
+    },
+    "itemInputC": {
+        "item": "mekanism_extras:advanced_electric_pump"
+    },
+    "fluidInputA": {
+        "fluid": "mekanism:uranium_hexafluoride",
+        "amount": 1000
+    },
+    "fluidInputB": {
+        "fluid": "evolvedmekanism:molten_amethyst",
+        "amount": 360
+    },
+    "outputFluid": {
+        "id": "mekanism_extras:rich_uranium_fuel",
+        "amount": 1000
+    },
+    "itemAIsCatalyst": true,
+    "itemBIsCatalyst": true,
+    "itemCIsCatalyst": true,
+    "fluidAIsCatalyst": false,
+    "fluidBIsCatalyst": true
+}

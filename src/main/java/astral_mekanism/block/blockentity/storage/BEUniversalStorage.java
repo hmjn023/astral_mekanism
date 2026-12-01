@@ -2,21 +2,21 @@ package astral_mekanism.block.blockentity.storage;
 
 import astral_mekanism.block.blockentity.elements.slot.paged.PagedBasicInventorySlot;
 import mekanism.api.IContentsListener;
-import mekanism.api.math.FloatingLong;
-import mekanism.api.providers.IBlockProvider;
+import net.minecraft.core.Holder;
 import mekanism.common.capabilities.holder.slot.InventorySlotHelper;
 import mekanism.common.inventory.slot.BasicInventorySlot;
 import mekanism.common.tile.component.config.ConfigInfo;
 import mekanism.common.tile.component.config.DataType;
 import mekanism.common.tile.component.config.slot.InventorySlotInfo;
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 
 public class BEUniversalStorage extends BEAbstractStorage {
 
     private BasicInventorySlot[] inventorySlots;
 
-    public BEUniversalStorage(IBlockProvider blockProvider, BlockPos pos, BlockState state) {
+    public BEUniversalStorage(Holder<Block> blockProvider, BlockPos pos, BlockState state) {
         super(blockProvider, pos, state);
     }
 
@@ -29,8 +29,8 @@ public class BEUniversalStorage extends BEAbstractStorage {
     }
 
     @Override
-    protected FloatingLong getInitialBaseEnergyCapacity() {
-        return FloatingLong.create(1l << 16);
+    protected long getInitialBaseEnergyCapacity() {
+        return 1L << 16;
     }
 
     @Override

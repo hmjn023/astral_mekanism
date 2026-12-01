@@ -1,0 +1,11 @@
+{
+  "type": "astral_mekanism:item_unzipping",
+  "input": {
+    "count": 1,
+    "item": "minecraft:iron_block"
+  },
+  "output": {
+    "count": 9,
+    "id": "minecraft:iron_ingot"
+  }
+}

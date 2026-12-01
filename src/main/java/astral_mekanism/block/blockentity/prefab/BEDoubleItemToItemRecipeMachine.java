@@ -5,10 +5,11 @@ import java.util.List;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
+import astral_mekanism.util.AMESideConfig;
 import mekanism.api.IContentsListener;
 import mekanism.api.inventory.IInventorySlot;
-import mekanism.api.math.FloatingLong;
-import mekanism.api.providers.IBlockProvider;
+import net.minecraft.core.Holder;
+import net.minecraft.core.HolderLookup;
 import mekanism.api.recipes.CombinerRecipe;
 import mekanism.api.recipes.cache.CachedRecipe;
 import mekanism.api.recipes.cache.CachedRecipe.OperationTracker.RecipeError;
@@ -23,21 +24,20 @@ import mekanism.common.capabilities.holder.slot.IInventorySlotHolder;
 import mekanism.common.capabilities.holder.slot.InventorySlotHelper;
 import mekanism.common.inventory.container.MekanismContainer;
 import mekanism.common.inventory.container.slot.ContainerSlotType;
-import mekanism.common.inventory.container.sync.SyncableFloatingLong;
+import mekanism.common.inventory.container.sync.SyncableLong;
 import mekanism.common.inventory.slot.EnergyInventorySlot;
 import mekanism.common.inventory.slot.InputInventorySlot;
 import mekanism.common.inventory.slot.OutputInventorySlot;
 import mekanism.common.inventory.warning.WarningTracker.WarningType;
 import mekanism.common.lib.transmitter.TransmissionType;
 import mekanism.common.recipe.lookup.IDoubleRecipeLookupHandler.DoubleItemRecipeLookupHandler;
-import mekanism.common.tile.component.TileComponentConfig;
 import mekanism.common.tile.component.TileComponentEjector;
 import mekanism.common.tile.prefab.TileEntityRecipeMachine;
 import mekanism.common.upgrade.CombinerUpgradeData;
 import mekanism.common.util.MekanismUtils;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 
 public abstract class BEDoubleItemToItemRecipeMachine extends TileEntityRecipeMachine<CombinerRecipe>
@@ -58,13 +58,13 @@ public abstract class BEDoubleItemToItemRecipeMachine extends TileEntityRecipeMa
     protected InputInventorySlot extraInputSlot;
     protected OutputInventorySlot outputSlot;
     protected EnergyInventorySlot energySlot;
-    private FloatingLong lastEnergyUsage = FloatingLong.ZERO;
+    private long lastEnergyUsage = 0L;
 
-    protected BEDoubleItemToItemRecipeMachine(IBlockProvider blockProvider, BlockPos pos, BlockState state) {
+    protected BEDoubleItemToItemRecipeMachine(Holder<Block> blockProvider, BlockPos pos, BlockState state) {
         super(blockProvider, pos, state, TRACKED_ERROR_TYPES);
-        configComponent = new TileComponentConfig(this, TransmissionType.ITEM, TransmissionType.ENERGY);
-        configComponent.setupItemIOExtraConfig(mainInputSlot, outputSlot, extraInputSlot, energySlot);
-        configComponent.setupInputConfig(TransmissionType.ENERGY, energyContainer);
+
+        AMESideConfig.setupItemIOExtraConfig(configComponent, mainInputSlot, outputSlot, extraInputSlot, energySlot);
+        AMESideConfig.setupInputConfig(configComponent, TransmissionType.ENERGY, energyContainer);
 
         ejectorComponent = new TileComponentEjector(this);
         ejectorComponent.setOutputData(configComponent, TransmissionType.ITEM);
@@ -82,17 +82,17 @@ public abstract class BEDoubleItemToItemRecipeMachine extends TileEntityRecipeMa
     @NotNull
     @Override
     protected IEnergyContainerHolder getInitialEnergyContainers(IContentsListener listener,
-            IContentsListener recipeCacheListener) {
-        EnergyContainerHelper builder = EnergyContainerHelper.forSideWithConfig(this::getDirection, this::getConfig);
-        builder.addContainer(energyContainer = MachineEnergyContainer.input(this, listener));
+            IContentsListener recipeCacheListener, IContentsListener recipeCacheUnpauseListener) {
+        EnergyContainerHelper builder = EnergyContainerHelper.forSideWithConfig(this);
+        builder.addContainer(energyContainer = MachineEnergyContainer.input(this, recipeCacheUnpauseListener));
         return builder.build();
     }
 
     @NotNull
     @Override
     protected IInventorySlotHolder getInitialInventory(IContentsListener listener,
-            IContentsListener recipeCacheListener) {
-        InventorySlotHelper builder = InventorySlotHelper.forSideWithConfig(this::getDirection, this::getConfig);
+            IContentsListener recipeCacheListener, IContentsListener recipeCacheUnpauseListener) {
+        InventorySlotHelper builder = InventorySlotHelper.forSideWithConfig(this);
         builder.addSlot(mainInputSlot = InputInventorySlot.at(item -> containsRecipeAB(item, extraInputSlot.getStack()),
                 this::containsRecipeA, recipeCacheListener,
                 64, 17))
@@ -103,7 +103,7 @@ public abstract class BEDoubleItemToItemRecipeMachine extends TileEntityRecipeMa
                 64, 53))
                 .tracksWarnings(slot -> slot.warning(WarningType.NO_MATCHING_RECIPE,
                         getWarningCheck(RecipeError.NOT_ENOUGH_SECONDARY_INPUT)));
-        builder.addSlot(outputSlot = OutputInventorySlot.at(listener, 116, 35))
+        builder.addSlot(outputSlot = OutputInventorySlot.at(recipeCacheUnpauseListener, 116, 35))
                 .tracksWarnings(slot -> slot.warning(WarningType.NO_SPACE_IN_OUTPUT,
                         getWarningCheck(RecipeError.NOT_ENOUGH_OUTPUT_SPACE)));
         builder.addSlot(
@@ -115,10 +115,11 @@ public abstract class BEDoubleItemToItemRecipeMachine extends TileEntityRecipeMa
     protected abstract int getBaselineMaxOperations();
 
     @Override
-    protected void onUpdateServer() {
-        super.onUpdateServer();
+    protected boolean onUpdateServer() {
+        boolean sendUpdate = super.onUpdateServer();
         energySlot.fillContainerOrConvert();
         lastEnergyUsage = recipeCacheLookupMonitor.updateAndProcess(energyContainer);
+        return sendUpdate;
     }
 
     @Nullable
@@ -133,7 +134,7 @@ public abstract class BEDoubleItemToItemRecipeMachine extends TileEntityRecipeMa
         return TwoInputCachedRecipe
                 .combiner(recipe, recheckAllRecipeErrors, inputHandler, extraInputHandler, outputHandler)
                 .setErrorsChanged(this::onErrorsChanged)
-                .setCanHolderFunction(() -> MekanismUtils.canFunction(this))
+                .setCanHolderFunction(this::canFunction)
                 .setActive(this::setActive)
                 .setEnergyRequirements(energyContainer::getEnergyPerTick, energyContainer)
                 .setBaselineMaxOperations(this::getBaselineMaxOperations)
@@ -142,8 +143,8 @@ public abstract class BEDoubleItemToItemRecipeMachine extends TileEntityRecipeMa
 
     @NotNull
     @Override
-    public CombinerUpgradeData getUpgradeData() {
-        return new CombinerUpgradeData(redstone, getControlType(), getEnergyContainer(), 0,
+    public CombinerUpgradeData getUpgradeData(HolderLookup.Provider registries) {
+        return new CombinerUpgradeData(registries, redstone, getControlType(), getEnergyContainer(), 0,
                 energySlot, extraInputSlot, mainInputSlot, outputSlot, getComponents());
     }
 
@@ -152,13 +153,13 @@ public abstract class BEDoubleItemToItemRecipeMachine extends TileEntityRecipeMa
     }
 
     @Override
-    public boolean isConfigurationDataCompatible(BlockEntityType<?> tileType) {
-        return super.isConfigurationDataCompatible(tileType)
-                || MekanismUtils.isSameTypeFactory(getBlockType(), tileType);
+    public boolean isConfigurationDataCompatible(Block block) {
+        return super.isConfigurationDataCompatible(block)
+                || MekanismUtils.isSameTypeFactory(getBlockHolder(), block);
     }
 
-    public FloatingLong getEnergyUsage() {
-        return getActive() ? lastEnergyUsage : FloatingLong.ZERO;
+    public long getEnergyUsage() {
+        return getActive() ? lastEnergyUsage : 0L;
     }
 
     public abstract String getJEI();
@@ -166,7 +167,7 @@ public abstract class BEDoubleItemToItemRecipeMachine extends TileEntityRecipeMa
     @Override
     public void addContainerTrackers(MekanismContainer container) {
         super.addContainerTrackers(container);
-        container.track(SyncableFloatingLong.create(this::getEnergyUsage, v -> lastEnergyUsage = v));
+        container.track(SyncableLong.create(this::getEnergyUsage, v -> lastEnergyUsage = v));
     }
 
 }

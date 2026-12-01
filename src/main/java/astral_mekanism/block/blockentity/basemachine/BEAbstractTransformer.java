@@ -25,10 +25,10 @@ import astral_mekanism.recipes.output.AMOutputHelper;
 import astral_mekanism.recipes.output.ItemFluidOutput;
 import astral_mekanism.recipes.recipe.MekanicalTransformRecipe;
 import astral_mekanism.registries.AMERecipeTypes;
+import astral_mekanism.util.AMESideConfig;
 import mekanism.api.IContentsListener;
 import mekanism.api.fluid.IExtendedFluidTank;
-import mekanism.api.math.FloatingLong;
-import mekanism.api.providers.IBlockProvider;
+import net.minecraft.core.Holder;
 import mekanism.api.recipes.cache.CachedRecipe;
 import mekanism.api.recipes.cache.CachedRecipe.OperationTracker.RecipeError;
 import mekanism.api.recipes.inputs.IInputHandler;
@@ -45,7 +45,7 @@ import mekanism.common.capabilities.holder.slot.InventorySlotHelper;
 import mekanism.common.inventory.container.MekanismContainer;
 import mekanism.common.inventory.container.slot.SlotOverlay;
 import mekanism.common.inventory.container.sync.SyncableBoolean;
-import mekanism.common.inventory.container.sync.SyncableFloatingLong;
+import mekanism.common.inventory.container.sync.SyncableLong;
 import mekanism.common.inventory.slot.EnergyInventorySlot;
 import mekanism.common.inventory.slot.FluidInventorySlot;
 import mekanism.common.inventory.slot.InputInventorySlot;
@@ -54,19 +54,20 @@ import mekanism.common.inventory.warning.WarningTracker.WarningType;
 import mekanism.common.lib.transmitter.TransmissionType;
 import mekanism.common.recipe.IMekanismRecipeTypeProvider;
 import mekanism.common.recipe.lookup.monitor.RecipeCacheLookupMonitor;
-import mekanism.common.tile.component.TileComponentConfig;
 import mekanism.common.tile.component.config.ConfigInfo;
 import mekanism.common.tile.component.config.DataType;
 import mekanism.common.tile.component.config.slot.FluidSlotInfo;
 import mekanism.common.tile.component.config.slot.InventorySlotInfo;
 import mekanism.common.tile.prefab.TileEntityConfigurableMachine;
 import mekanism.common.tile.prefab.TileEntityRecipeMachine;
-import mekanism.common.util.MekanismUtils;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraftforge.fluids.FluidStack;
+import net.neoforged.neoforge.fluids.FluidStack;
 
 public abstract class BEAbstractTransformer extends TileEntityConfigurableMachine {
 
@@ -112,15 +113,13 @@ public abstract class BEAbstractTransformer extends TileEntityConfigurableMachin
     protected UnifiedRecipeCacheLookupMonitor<TransformRecipe> ae2LookupMonitor;
     protected MekanicalTransformRecipeLookUpObject mekanicalLookUpObject;
     protected RecipeCacheLookupMonitor<MekanicalTransformRecipe> mekanicalLookupMonitor;
-    private FloatingLong lastEnergyUsage = FloatingLong.ZERO;
+    private long lastEnergyUsage = 0L;
 
-    public BEAbstractTransformer(IBlockProvider blockProvider, BlockPos pos, BlockState state) {
+    public BEAbstractTransformer(Holder<Block> blockProvider, BlockPos pos, BlockState state) {
         super(blockProvider, pos, state);
         recheckAllRecipeErrors = TileEntityRecipeMachine.shouldRecheckAllErrors(this);
         errorTypes = List.copyOf(TRACKED_ERROR_TYPES);
         trackedErrors = new boolean[this.errorTypes.size()];
-        configComponent = new TileComponentConfig(
-                this, TransmissionType.ITEM, TransmissionType.FLUID, TransmissionType.ENERGY);
         ConfigInfo itemInfo = configComponent.getConfig(TransmissionType.ITEM);
         itemInfo.addSlotInfo(DataType.INPUT, new InventorySlotInfo(true, false,
                 inputSlotA, inputSlotB, inputSlotC));
@@ -143,7 +142,7 @@ public abstract class BEAbstractTransformer extends TileEntityConfigurableMachin
         fluidInfo.addSlotInfo(AMEDataType.INPUT2_OUTPUT, new FluidSlotInfo(true, true,
                 inputTankB, outputTank));
         fluidInfo.setCanEject(true);
-        configComponent.setupInputConfig(TransmissionType.ENERGY, energyContainer);
+        AMESideConfig.setupInputConfig(configComponent, TransmissionType.ENERGY, energyContainer);
         ejectorComponent = new ExtendedComponentEjector(this, () -> 0x7fffffff)
                 .setOutputData(configComponent, TransmissionType.ITEM, TransmissionType.FLUID)
                 .setCanTypeEject((typeT, type) -> {
@@ -192,7 +191,7 @@ public abstract class BEAbstractTransformer extends TileEntityConfigurableMachin
     @NotNull
     @Override
     protected IInventorySlotHolder getInitialInventory(IContentsListener listener) {
-        InventorySlotHelper builder = InventorySlotHelper.forSideWithConfig(this::getDirection, this::getConfig);
+        InventorySlotHelper builder = InventorySlotHelper.forSideWithConfig(this);
         builder.addSlot(inputSlotA = InputInventorySlot.at(stack -> mode
                 ? mekanicalLookUpObject.containsRecipeIAOther(stack, inputSlotB.getStack(), inputSlotC.getStack(),
                         inputTankA.getFluid(), inputTankB.getFluid())
@@ -242,7 +241,7 @@ public abstract class BEAbstractTransformer extends TileEntityConfigurableMachin
     @NotNull
     @Override
     protected IFluidTankHolder getInitialFluidTanks(IContentsListener listener) {
-        FluidTankHelper builder = FluidTankHelper.forSideWithConfig(this::getDirection, this::getConfig);
+        FluidTankHelper builder = FluidTankHelper.forSideWithConfig(this);
         builder.addTank(inputTankA = BasicFluidTank.input(fluidTankCapacity(), stack -> mode
                 ? mekanicalLookUpObject.containsRecipeFAOther(
                         inputSlotA.getStack(), inputSlotB.getStack(), inputSlotC.getStack(),
@@ -264,7 +263,7 @@ public abstract class BEAbstractTransformer extends TileEntityConfigurableMachin
     @NotNull
     @Override
     protected IEnergyContainerHolder getInitialEnergyContainers(IContentsListener listener) {
-        EnergyContainerHelper builder = EnergyContainerHelper.forSideWithConfig(this::getDirection, this::getConfig);
+        EnergyContainerHelper builder = EnergyContainerHelper.forSideWithConfig(this);
         builder.addContainer(energyContainer = MachineEnergyContainer.input(this, listener));
         return builder.build();
     }
@@ -279,19 +278,18 @@ public abstract class BEAbstractTransformer extends TileEntityConfigurableMachin
     }
 
     @Override
-    protected void onUpdateServer() {
-        super.onUpdateServer();
+    protected boolean onUpdateServer() {
+        boolean sendUpdate = super.onUpdateServer();
         if (mode) {
-            mekanicalLookUpObject.getRecipeType().getInputCache().initCacheIfNeeded(level);
             lastEnergyUsage = mekanicalLookupMonitor.updateAndProcess(energyContainer);
         } else {
-            ae2LookUpObject.getRecipeType().getInputCache().initCacheIfNeeded(level);
             lastEnergyUsage = ae2LookupMonitor.updateAndProcess(energyContainer);
         }
         fluidSlotIA.fillTank(fluidSlotOA);
         fluidSlotIB.fillTank(fluidSlotOB);
         fluidSlotIO.drainTank(fluidSlotOO);
         energySlot.fillContainerOrConvert();
+        return sendUpdate;
     }
 
     public void changeMode() {
@@ -308,27 +306,27 @@ public abstract class BEAbstractTransformer extends TileEntityConfigurableMachin
     }
 
     @Override
-    public void load(@NotNull CompoundTag nbt) {
+    public void loadAdditional(@NotNull CompoundTag nbt, HolderLookup.Provider registries) {
         if (nbt.contains(modeNBTtag)) {
             mode = nbt.getBoolean(modeNBTtag);
         }
-        super.load(nbt);
+        super.loadAdditional(nbt, registries);
     }
 
     @Override
-    public void saveAdditional(@NotNull CompoundTag nbtTags) {
-        super.saveAdditional(nbtTags);
+    public void saveAdditional(@NotNull CompoundTag nbtTags, HolderLookup.Provider registries) {
+        super.saveAdditional(nbtTags, registries);
         nbtTags.putBoolean(modeNBTtag, mode);
     }
 
-    public FloatingLong getEnergyUsage() {
+    public long getEnergyUsage() {
         return lastEnergyUsage;
     }
 
     @Override
     public void addContainerTrackers(MekanismContainer container) {
         super.addContainerTrackers(container);
-        container.track(SyncableFloatingLong.create(this::getEnergyUsage, v -> lastEnergyUsage = v));
+        container.track(SyncableLong.create(this::getEnergyUsage, v -> lastEnergyUsage = v));
         container.trackArray(trackedErrors);
         container.track(SyncableBoolean.create(() -> mode, v -> mode = v));
     }
@@ -413,7 +411,7 @@ public abstract class BEAbstractTransformer extends TileEntityConfigurableMachin
                     transformer.inputHandlerIA, transformer.inputHandlerIB, transformer.inputHandlerIC,
                     transformer.inputHandlerFA, transformer.outputHandlerAE)
                     .setErrorsChanged(transformer::onErrorsChanged)
-                    .setCanHolderFunction(() -> MekanismUtils.canFunction(transformer))
+                    .setCanHolderFunction(transformer::canFunction)
                     .setActive(transformer::setActive)
                     .setEnergyRequirements(transformer.energyContainer::getEnergyPerTick, transformer.energyContainer)
                     .setOnFinish(transformer::markForSave);
@@ -486,7 +484,12 @@ public abstract class BEAbstractTransformer extends TileEntityConfigurableMachin
         }
 
         @Override
-        public @NotNull IMekanismRecipeTypeProvider<MekanicalTransformRecipe, MekanicalTransformRecipeCache> getRecipeType() {
+        public Level getLevel() {
+            return transformer.getLevel();
+        }
+
+        @Override
+        public @NotNull IMekanismRecipeTypeProvider<MekanicalTransformRecipe.Input, MekanicalTransformRecipe, MekanicalTransformRecipeCache> getRecipeType() {
             return AMERecipeTypes.MEKANICAL_TRAMSFORM;
         }
 
@@ -504,7 +507,7 @@ public abstract class BEAbstractTransformer extends TileEntityConfigurableMachin
                     transformer.inputHandlerIA, transformer.inputHandlerIB, transformer.inputHandlerIC,
                     transformer.inputHandlerFA, transformer.inputHandlerFB, transformer.outputHandlerMe)
                     .setErrorsChanged(transformer::onErrorsChanged)
-                    .setCanHolderFunction(() -> MekanismUtils.canFunction(transformer))
+                    .setCanHolderFunction(transformer::canFunction)
                     .setActive(transformer::setActive)
                     .setEnergyRequirements(transformer.energyContainer::getEnergyPerTick, transformer.energyContainer)
                     .setOnFinish(transformer::markForSave);

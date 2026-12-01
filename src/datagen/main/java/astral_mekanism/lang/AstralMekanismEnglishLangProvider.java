@@ -1,8 +1,8 @@
 package astral_mekanism.lang;
 
+import appeng.core.definitions.BlockDefinition;
 import astral_mekanism.AMEConstants;
 import astral_mekanism.registration.MachineRegistryObject;
-import astral_mekanism.registration.SingleSlurryRegistryObject;
 import astral_mekanism.registries.AMEBlockDefinitions;
 import astral_mekanism.registries.AMEBlocks;
 import astral_mekanism.registries.AMEFluids;
@@ -11,17 +11,14 @@ import astral_mekanism.registries.AMEInfuseTypes;
 import astral_mekanism.registries.AMEItems;
 import astral_mekanism.registries.AMEMachines;
 import astral_mekanism.registries.AMESlurries;
+import mekanism.api.chemical.Chemical;
 import mekanism.api.providers.IBlockProvider;
-import mekanism.api.providers.IItemProvider;
-import mekanism.api.text.ILangEntry;
-import mekanism.common.registration.impl.FluidRegistryObject;
-import mekanism.common.registration.impl.GasRegistryObject;
-import mekanism.common.registration.impl.InfuseTypeRegistryObject;
-import mekanism.common.registration.impl.SlurryRegistryObject;
 import mekanism.common.util.text.InputValidator;
 import net.minecraft.data.PackOutput;
-import net.minecraftforge.common.data.LanguageProvider;
-import net.pedroksl.ae2addonlib.registry.helpers.LibBlockDefinition;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.level.block.Block;
+import net.neoforged.neoforge.common.data.LanguageProvider;
+import net.neoforged.neoforge.registries.DeferredHolder;
 
 public class AstralMekanismEnglishLangProvider extends LanguageProvider {
 
@@ -31,29 +28,22 @@ public class AstralMekanismEnglishLangProvider extends LanguageProvider {
 
     @Override
     protected void addTranslations() {
-        for (MachineRegistryObject<?, ?, ?, ?> machine : AMEMachines.MACHINES.getAllMachines()) {
-            addMachine(machine);
-        }
-        for (IBlockProvider block : AMEBlocks.BLOCKS.getAllBlocks()) {
-            addBlock(block);
-        }
+        AMEMachines.MACHINES.getAllMachines().forEach(this::addMachine);
+        AMEBlocks.BLOCKS.getPrimaryEntries().forEach(this::addRegisteredBlock);
         AMEBlockDefinitions.INSTANCE.getBlocks().forEach(this::addBlock);
-        for (IItemProvider item : AMEItems.ITEMS.getAllItems()) {
-            addItem(item);
-        }
-        for (FluidRegistryObject<?, ?, ?, ?, ?> fluid : AMEFluids.FLUIDS.getAllFluids()) {
-            addFluid(fluid);
-        }
-        for (GasRegistryObject<?> gas : AMEGases.GASES.getAllGases()) {
-            addGas(gas);
-        }
-        for (InfuseTypeRegistryObject<?> infuseType : AMEInfuseTypes.INFUSE_TYPES.getAllInfuseType()) {
-            addInfuse(infuseType);
-        }
-        for (SlurryRegistryObject<?, ?> slurry : AMESlurries.SLURRIES.getAllSlurries()) {
-            addSlurry(slurry);
-        }
-        AMESlurries.SLURRIES.getAllSingleSlurries().forEach(this::addSlurry);
+        AMEItems.ITEMS.getEntries().forEach(this::addItem);
+        AMEFluids.FLUIDS.getFluidTypeEntries().forEach(fluid -> {
+            String path = fluid.getId().getPath();
+            add("fluid.astral_mekanism." + path, toTitle(path));
+        });
+        AMEFluids.FLUIDS.getBlockEntries().forEach(this::addRegisteredBlock);
+        AMEFluids.FLUIDS.getBucketEntries().forEach(item -> {
+            String path = item.getId().getPath();
+            add(item.get(), toTitle(path));
+        });
+        AMEGases.GASES.getEntries().forEach(this::addChemical);
+        AMEInfuseTypes.INFUSE_TYPES.getEntries().forEach(this::addChemical);
+        AMESlurries.SLURRIES.getEntries().forEach(this::addChemical);
     }
 
     private void addMachine(MachineRegistryObject<?, ?, ?, ?> machine) {
@@ -62,7 +52,7 @@ public class AstralMekanismEnglishLangProvider extends LanguageProvider {
                 toTitle(machine.getRegistryName().getPath()));
     }
 
-    private void addBlock(LibBlockDefinition<?> definition) {
+    private void addBlock(BlockDefinition<?> definition) {
         add(definition.block(), toTitle(definition.id().getPath()));
     }
 
@@ -70,39 +60,16 @@ public class AstralMekanismEnglishLangProvider extends LanguageProvider {
         add(block.getBlock(), toTitle(block.getRegistryName().getPath()));
     }
 
-    private void addItem(IItemProvider item) {
-        add(item.asItem(), toTitle(item.getRegistryName().getPath()));
+    private void addRegisteredBlock(DeferredHolder<Block, ? extends Block> block) {
+        add(block.get(), toTitle(block.getId().getPath()));
     }
 
-    private void addLangEntry(ILangEntry entry) {
-        String[] parts = entry.getTranslationKey().split("\\.");
-        add(entry.getTranslationKey(), toTitle(parts[parts.length - 1]));
+    private void addItem(DeferredHolder<Item, ? extends Item> item) {
+        add(item.get(), toTitle(item.getId().getPath()));
     }
 
-    private void addFluid(FluidRegistryObject<?, ?, ?, ?, ?> fluid) {
-        String path = fluid.getRegistryName().getPath();
-        add(fluid.getBucket(), toTitle(path + "_bucket"));
-        add("fluid.astral_mekanism." + path, toTitle(path));
-        add(fluid.getBlock(), toTitle(path));
-    }
-
-    private void addGas(GasRegistryObject<?> gas) {
-        String path = gas.getRegistryName().getPath();
-        add("gas.astral_mekanism." + path, toTitle(path));
-    }
-
-    private void addInfuse(InfuseTypeRegistryObject<?> infuse) {
-        String path = infuse.getRegistryName().getPath();
-        add("infuse_type.astral_mekanism." + path, toTitle(path));
-    }
-
-    private void addSlurry(SlurryRegistryObject<?, ?> slurry) {
-        add(slurry.getCleanSlurry().getTranslationKey(), toTitle(slurry.getCleanSlurry().getRegistryName().getPath()));
-        add(slurry.getDirtySlurry().getTranslationKey(), toTitle(slurry.getDirtySlurry().getRegistryName().getPath()));
-    }
-
-    private void addSlurry(SingleSlurryRegistryObject<?> slurry) {
-        add(slurry.getTranslationKey(), toTitle(slurry.getRegistryName().getPath()));
+    private void addChemical(DeferredHolder<Chemical, ? extends Chemical> chemical) {
+        add(chemical.get().getTranslationKey(), toTitle(chemical.getId().getPath()));
     }
 
     private static String toTitle(String path) {

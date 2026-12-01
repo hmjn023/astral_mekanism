@@ -1,0 +1,14 @@
+{
+    "type": "mekanism:metallurgic_infusing",
+    "item_input": {
+        "item": "mekanism:upgrade_stone_generator"
+    },
+    "chemical_input": {
+        "chemical": "astral_mekanism:xp",
+        "amount": 20000
+    },
+    "output": {
+        "id": "astral_mekanism:advanced_stone_generator_upgrade"
+    },
+    "per_tick_usage": false
+}

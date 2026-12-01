@@ -1,0 +1,18 @@
+{
+    "type": "evolvedmekanism:chemixing",
+    "extra_input": {
+        "item": "astral_mekanism:autonomy_alloy_ingot",
+        "count": 16
+    },
+    "chemical_input": {
+        "amount": 20000,
+        "chemical": "astral_mekanism:astral_ether"
+    },
+    "main_input": {
+        "item": "ae2:sky_dust",
+        "count": 64
+    },
+    "output": {
+        "id": "astral_mekanism:firmament_alloy_ingot"
+    }
+}

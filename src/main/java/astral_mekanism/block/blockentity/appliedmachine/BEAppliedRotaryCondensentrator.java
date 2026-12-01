@@ -14,20 +14,21 @@ import astral_mekanism.item.recipecard.FluidIngredientCardItem;
 import astral_mekanism.util.AMEKeyUtils;
 import me.ramidzkh.mekae2.ae2.MekanismKey;
 import mekanism.api.IContentsListener;
-import mekanism.api.chemical.gas.GasStack;
-import mekanism.api.providers.IBlockProvider;
+import mekanism.api.chemical.ChemicalStack;
+import net.minecraft.core.Holder;
 import mekanism.common.CommonWorldTickHandler;
 import mekanism.common.capabilities.holder.slot.IInventorySlotHolder;
 import mekanism.common.capabilities.holder.slot.InventorySlotHelper;
 import mekanism.common.config.MekanismConfig;
 import mekanism.common.inventory.slot.BasicInventorySlot;
 import mekanism.common.recipe.MekanismRecipeType;
-import mekanism.common.util.MekanismUtils;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.RecipeHolder;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraftforge.fluids.FluidStack;
+import net.neoforged.neoforge.fluids.FluidStack;
 
 public class BEAppliedRotaryCondensentrator extends BEAppliedEnergizedMachine implements IAppliedSingleToSingleMachine {
 
@@ -37,9 +38,8 @@ public class BEAppliedRotaryCondensentrator extends BEAppliedEnergizedMachine im
     private long inputAmount;
     private long outputAmount;
 
-    public BEAppliedRotaryCondensentrator(IBlockProvider blockProvider, BlockPos pos, BlockState state) {
-        super(blockProvider, pos, state, MekanismConfig.usage.rotaryCondensentrator.get()
-                .divideToLong(MekanismConfig.general.forgeConversionRate.get()));
+    public BEAppliedRotaryCondensentrator(Holder<Block> blockProvider, BlockPos pos, BlockState state) {
+        super(blockProvider, pos, state, forgeEnergy(MekanismConfig.usage.rotaryCondensentrator.get()));
     }
 
     @NotNull
@@ -64,7 +64,8 @@ public class BEAppliedRotaryCondensentrator extends BEAppliedEnergizedMachine im
         outputAmount = 0;
     }
 
-    private void recalculateRecipeInfo() {
+    @Override
+    protected void recalculateRecipeInfo() {
         if (cardSlot.isEmpty()) {
             removeRecipeInfo();
             return;
@@ -73,14 +74,14 @@ public class BEAppliedRotaryCondensentrator extends BEAppliedEnergizedMachine im
         if (is.getItem() instanceof ChemicalIngredientCardItem gasCard) {
             MekanismKey key = gasCard.getKey(is);
             if (key != null && hasLevel()) {
-                GasStack gasStack = AMEKeyUtils.getGas(key);
+                ChemicalStack gasStack = AMEKeyUtils.getGas(key);
                 gasStack.setAmount(Long.MAX_VALUE);
                 level.getRecipeManager().getAllRecipesFor(MekanismRecipeType.ROTARY.get())
-                        .stream().filter(r -> r.test(gasStack)).findFirst().ifPresentOrElse(recipe -> {
+                        .stream().map(RecipeHolder::value).filter(r -> r.test(gasStack)).findFirst().ifPresentOrElse(recipe -> {
                             inputKey = key;
                             FluidStack fluidStack = recipe.getFluidOutput(gasStack);
                             outputKey = AEFluidKey.of(fluidStack);
-                            inputAmount = recipe.getGasInput().getNeededAmount(gasStack);
+                            inputAmount = recipe.getChemicalInput().getNeededAmount(gasStack);
                             outputAmount = fluidStack.getAmount();
                         }, this::removeRecipeInfo);
                 return;
@@ -90,10 +91,10 @@ public class BEAppliedRotaryCondensentrator extends BEAppliedEnergizedMachine im
             if (key != null && hasLevel()) {
                 FluidStack fluidStack = key.toStack(0x7fffffff);
                 level.getRecipeManager().getAllRecipesFor(MekanismRecipeType.ROTARY.get())
-                        .stream().filter(r -> r.test(fluidStack)).findFirst().ifPresentOrElse(
+                        .stream().map(RecipeHolder::value).filter(r -> r.test(fluidStack)).findFirst().ifPresentOrElse(
                                 recipe -> {
                                     inputKey = key;
-                                    GasStack gasStack = recipe.getGasOutput(fluidStack);
+                                    ChemicalStack gasStack = recipe.getChemicalOutput(fluidStack);
                                     outputKey = MekanismKey.of(gasStack);
                                     inputAmount = recipe.getFluidInput().getNeededAmount(fluidStack);
                                     outputAmount = gasStack.getAmount();
@@ -105,13 +106,13 @@ public class BEAppliedRotaryCondensentrator extends BEAppliedEnergizedMachine im
         return;
     }
 
-    protected void onUpdateServer() {
-        super.onUpdateServer();
+    protected boolean onUpdateServer() {
+        boolean sendUpdate = super.onUpdateServer();
         if (CommonWorldTickHandler.flushTagAndRecipeCaches) {
             recalculateRecipeInfo();
         }
         MEStorage storage = getMeStorage();
-        if (MekanismUtils.canFunction(this) && inputKey != null && storage != null) {
+        if (canFunction() && inputKey != null && storage != null) {
             IActionSource source = IActionSource.ofMachine(this);
             long operations = Math.min(
                     storage.extract(inputKey, Long.MAX_VALUE, Actionable.SIMULATE, source) / inputAmount,
@@ -122,10 +123,11 @@ public class BEAppliedRotaryCondensentrator extends BEAppliedEnergizedMachine im
                 storage.insert(outputKey, operations * outputAmount, Actionable.MODULATE, source);
                 consumeEnergy(storage, source, operations);
                 setActive(true);
-                return;
+                return sendUpdate;
             }
         }
         setActive(false);
+        return sendUpdate;
     }
 
     public AEKey getInputKey() {

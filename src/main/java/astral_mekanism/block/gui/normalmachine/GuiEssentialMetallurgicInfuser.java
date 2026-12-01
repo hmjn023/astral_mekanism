@@ -1,5 +1,6 @@
 package astral_mekanism.block.gui.normalmachine;
 
+import mekanism.client.recipe_viewer.type.RecipeViewerRecipeType;
 import mekanism.api.recipes.cache.CachedRecipe.OperationTracker.RecipeError;
 import mekanism.client.gui.GuiConfigurableTile;
 import mekanism.client.gui.element.GuiDumpButton;
@@ -8,7 +9,6 @@ import mekanism.client.gui.element.bar.GuiVerticalPowerBar;
 import mekanism.client.gui.element.progress.GuiProgress;
 import mekanism.client.gui.element.progress.ProgressType;
 import mekanism.client.gui.element.tab.GuiEnergyTab;
-import mekanism.client.jei.MekanismJEIRecipeType;
 import mekanism.common.inventory.container.tile.MekanismTileContainer;
 import mekanism.common.inventory.warning.WarningTracker.WarningType;
 import net.minecraft.client.gui.GuiGraphics;
@@ -35,11 +35,11 @@ public class GuiEssentialMetallurgicInfuser extends
         addRenderableWidget(new GuiEnergyTab(this, tile.getEnergyContainer(), tile::getActive));
         addRenderableWidget(
                 new GuiProgress(tile::getScaledProgress, ProgressType.RIGHT, this, 72, 47))
-                .jeiCategories(MekanismJEIRecipeType.METALLURGIC_INFUSING)
+                .recipeViewerCategories(RecipeViewerRecipeType.METALLURGIC_INFUSING)
                 .warning(WarningType.INPUT_DOESNT_PRODUCE_OUTPUT,
                         tile.getWarningCheck(RecipeError.INPUT_DOESNT_PRODUCE_OUTPUT));
-        addRenderableWidget(new GuiChemicalBar<>(this,
-                GuiChemicalBar.getProvider(tile.infusionTank, tile.getInfusionTanks(null)), 7, 15, 4, 52, false))
+        addRenderableWidget(new GuiChemicalBar(this,
+                GuiChemicalBar.getProvider(tile.infusionTank, tile.getChemicalTanks(null)), 7, 15, 4, 52, false))
                 .warning(WarningType.NO_MATCHING_RECIPE, tile.getWarningCheck(RecipeError.NOT_ENOUGH_SECONDARY_INPUT));
         addRenderableWidget(new GuiDumpButton<>(this, tile, 16, 59));
     }
@@ -47,7 +47,7 @@ public class GuiEssentialMetallurgicInfuser extends
     @Override
     protected void drawForegroundText(@NotNull GuiGraphics guiGraphics, int mouseX, int mouseY) {
         renderTitleText(guiGraphics);
-        drawString(guiGraphics, playerInventoryTitle, inventoryLabelX, inventoryLabelY, titleTextColor());
+        renderInventoryText(guiGraphics);
         super.drawForegroundText(guiGraphics, mouseX, mouseY);
     }
 }

@@ -1,0 +1,14 @@
+{
+    "type": "mekanism:compressing",
+    "chemical_input": {
+        "amount": 1,
+        "chemical": "mekanism:osmium"
+    },
+    "item_input": {
+        "tag": "c:dusts/refined_emerald"
+    },
+    "output": {
+        "id": "astral_mekanism:refined_emerald_ingot"
+    },
+    "per_tick_usage": true
+}

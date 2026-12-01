@@ -1,0 +1,19 @@
+{
+    "type": "mekanism:rotary",
+    "fluid_input": {
+        "amount": 100,
+        "fluid": "astral_mekanism:utility_fluid"
+    },
+    "fluid_output": {
+        "amount": 100,
+        "id": "astral_mekanism:utility_fluid"
+    },
+    "chemical_input": {
+        "amount": 100,
+        "chemical": "astral_mekanism:utility_gas"
+    },
+    "chemical_output": {
+        "amount": 100,
+        "id": "astral_mekanism:utility_gas"
+    }
+}

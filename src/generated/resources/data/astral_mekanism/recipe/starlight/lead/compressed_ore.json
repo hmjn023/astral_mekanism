@@ -1,0 +1,25 @@
+{
+  "type": "astral_mekanism:reconstruction",
+  "duration": 1,
+  "fluidInput": {
+    "amount": 1,
+    "fluid": "minecraft:lava"
+  },
+  "gasInput": {
+    "amount": 1,
+    "chemical": "astral_mekanism:astral_ether"
+  },
+  "gasOutput": {
+    "amount": 1,
+    "id": "astral_mekanism:astral_ether"
+  },
+  "itemInput": {
+    "count": 1,
+    "item": "astral_mekanism:lead_starlight"
+  },
+  "itemNotConsumed": true,
+  "itemOutput": {
+    "count": 64,
+    "id": "astral_mekanism:compressed_lead_ore"
+  }
+}

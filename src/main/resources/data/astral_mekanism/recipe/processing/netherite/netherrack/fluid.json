@@ -1,0 +1,11 @@
+{
+    "type": "evolvedmekanism:melting",
+    "input": {
+        "item": "minecraft:netherrack",
+        "count": 64
+    },
+    "output": {
+        "id": "astral_mekanism:netherrack",
+        "amount": 1
+    }
+}

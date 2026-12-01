@@ -1,5 +1,6 @@
 package astral_mekanism.block.gui.compact;
 
+import astral_mekanism.block.gui.element.GuiRecipeCategories;
 import java.util.List;
 
 import org.jetbrains.annotations.NotNull;
@@ -14,11 +15,10 @@ import mekanism.client.gui.element.GuiInnerScreen;
 import mekanism.client.gui.element.bar.GuiHorizontalPowerBar;
 import mekanism.client.gui.element.gauge.GaugeType;
 import mekanism.client.gui.element.gauge.GuiFluidGauge;
-import mekanism.client.gui.element.gauge.GuiGasGauge;
+import mekanism.client.gui.element.gauge.GuiChemicalGauge;
 import mekanism.client.gui.element.tab.GuiEnergyTab;
 import mekanism.client.gui.element.tab.GuiHeatTab;
 import mekanism.client.gui.element.text.GuiTextField;
-import mekanism.client.jei.MekanismJEIRecipeType;
 import mekanism.common.MekanismLang;
 import mekanism.common.inventory.container.tile.MekanismTileContainer;
 import mekanism.common.util.MekanismUtils;
@@ -45,27 +45,27 @@ public class GuiCompactMixingReactor<BE extends BECompactMixingReactor>
     protected void addGuiElements() {
         super.addGuiElements();
         addRenderableWidget(new GuiHorizontalPowerBar(this, tile.getEnergyContainer(), 115, 75));
-        addRenderableWidget(new GuiGasGauge(tile::getLeftFuelTank, () -> tile.getGasTanks(null),
+        addRenderableWidget(new GuiChemicalGauge(tile::getLeftFuelTank, () -> tile.getChemicalTanks(null),
                 GaugeType.STANDARD, this, 7, 4))
                 .setLabel(AMELang.LABEL_LEFT_FUEL.translateColored(EnumColor.RED));
-        addRenderableWidget(new GuiGasGauge(tile::getMixedFuelTank, () -> tile.getGasTanks(null),
+        addRenderableWidget(new GuiChemicalGauge(tile::getMixedFuelTank, () -> tile.getChemicalTanks(null),
                 GaugeType.STANDARD, this, 25, 4))
                 .setLabel(AMELang.LABEL_MIXED_FUEL.translateColored(EnumColor.PURPLE));
-        addRenderableWidget(new GuiGasGauge(tile::getRightFuelTank, () -> tile.getGasTanks(null),
+        addRenderableWidget(new GuiChemicalGauge(tile::getRightFuelTank, () -> tile.getChemicalTanks(null),
                 GaugeType.STANDARD, this, 43, 4))
                 .setLabel(AMELang.LABEL_RIGHT_FUEL.translateColored(EnumColor.BRIGHT_GREEN));
         addRenderableWidget(new GuiFluidGauge(tile::getWaterTank, () -> tile.getFluidTanks(null),
                 GaugeType.SMALL, this, 115, 34))
                 .setLabel(GeneratorsLang.FISSION_COOLANT_TANK.translateColored(EnumColor.AQUA));
-        addRenderableWidget(new GuiGasGauge(tile::getSteamTank, () -> tile.getGasTanks(null),
+        addRenderableWidget(new GuiChemicalGauge(tile::getSteamTank, () -> tile.getChemicalTanks(null),
                 GaugeType.SMALL, this, 151, 34))
                 .setLabel(GeneratorsLang.FISSION_HEATED_COOLANT_TANK.translateColored(EnumColor.WHITE));
-        addRenderableWidget(new GuiInnerScreen(this, 61, 4, 108, 30, () -> {
+        GuiRecipeCategories.attach(addRenderableWidget(new GuiInnerScreen(this, 61, 4, 108, 30, () -> {
             return List.of(
                     GeneratorsLang.REACTOR_PLASMA.translate(
                             MekanismUtils.getTemperatureDisplay(tile.getPlasmaTemp(), TemperatureUnit.KELVIN, true)),
                     GeneratorsLang.REACTOR_INJECTION_RATE.translate(tile.getInjectionRate()));
-        })).clearFormat().jeiCategories(MekanismJEIRecipeType.findType(tile.getJEICategoryName()));
+        })).clearFormat(), tile.getJEICategoryName());
         addRenderableWidget(new GuiHeatTab(this, () -> {
             Component temp = MekanismUtils.getTemperatureDisplay(tile.heatCapacitor.getTemperature(),
                     TemperatureUnit.KELVIN, true);
@@ -78,7 +78,7 @@ public class GuiCompactMixingReactor<BE extends BECompactMixingReactor>
         }));
         addRenderableWidget(new GuiEnergyTab(this, () -> List.of(
                 GeneratorsLang.PRODUCING_AMOUNT.translate(
-                        EnergyDisplay.of(tile.energyGeneration.min(tile.getEnergyContainer().getMaxEnergy()))),
+                        EnergyDisplay.of(Math.min(tile.energyGeneration, tile.getEnergyContainer().getMaxEnergy()))),
                 MekanismLang.MAX_OUTPUT.translate(EnergyDisplay.of(tile.getEnergyContainer().getMaxEnergy())))));
 
         addRenderableWidget(new GuiInnerScreen(this, 61, 34, 54, 12));
@@ -90,15 +90,14 @@ public class GuiCompactMixingReactor<BE extends BECompactMixingReactor>
 
     @Override
     protected void drawForegroundText(@NotNull GuiGraphics guiGraphics, int mouseX, int mouseY) {
-        drawString(guiGraphics, playerInventoryTitle, inventoryLabelX, inventoryLabelY, titleTextColor());
+        renderInventoryText(guiGraphics);
         super.drawForegroundText(guiGraphics, mouseX, mouseY);
     }
 
     private void setEfficiency() {
         if (!field.getText().isEmpty()) {
             try {
-                AstralMekanism.packetHandler()
-                        .sendToServer(new PacketGuiSetLong(0, Long.parseLong(field.getText()), tile.getBlockPos()));
+                AstralMekanism.packetHandler().sendToServer(new PacketGuiSetLong(0, Long.parseLong(field.getText()), tile.getBlockPos()));
             } catch (NumberFormatException ignored) {
             }
             field.setText("");

@@ -1,0 +1,9 @@
+{
+  "type": "mekanism:enriching",
+  "input": {
+    "item": "minecraft:nether_star"
+  },
+  "output": {
+    "id": "astral_mekanism:enriched_nether_star"
+  }
+}

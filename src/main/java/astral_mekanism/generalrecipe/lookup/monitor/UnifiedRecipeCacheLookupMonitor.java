@@ -8,7 +8,6 @@ import astral_mekanism.generalrecipe.cachedrecipe.ICachedRecipe;
 import astral_mekanism.generalrecipe.lookup.handler.IUnifiedRecipeLookUpHandler;
 import mekanism.api.IContentsListener;
 import mekanism.api.energy.IEnergyContainer;
-import mekanism.api.math.FloatingLong;
 import mekanism.common.CommonWorldTickHandler;
 import net.minecraft.world.item.crafting.Recipe;
 
@@ -43,12 +42,12 @@ public class UnifiedRecipeCacheLookupMonitor<RECIPE extends Recipe<?>>
         hasNoRecipe = false;
     }
 
-    public FloatingLong updateAndProcess(IEnergyContainer energyContainer) {
-        FloatingLong prev = energyContainer.getEnergy().copy();
+    public long updateAndProcess(IEnergyContainer energyContainer) {
+        long previousEnergy = energyContainer.getEnergy();
         if (updateAndProcess()) {
-            return prev.minusEqual(energyContainer.getEnergy());
+            return Math.max(0, previousEnergy - energyContainer.getEnergy());
         }
-        return FloatingLong.ZERO;
+        return 0;
     }
 
     public boolean updateAndProcess() {

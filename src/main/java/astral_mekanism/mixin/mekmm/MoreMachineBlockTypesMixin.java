@@ -38,7 +38,7 @@ public class MoreMachineBlockTypesMixin {
                 AMEUpgrade.WATER_SUPPLY.getValue(), AMEUpgrade.RADIOACTIVE_SEALING.getValue());
         for (FactoryTier tier : EnumUtils.FACTORY_TIERS) {
             for (MoreMachineFactoryType type : MoreMachineEnumUtils.MM_FACTORY_TYPES) {
-                if (type == MoreMachineFactoryType.PLANTING || type == MoreMachineFactoryType.REPLICATING) {
+                if (type == MoreMachineFactoryType.PLANTING_STATION || type == MoreMachineFactoryType.REPLICATING) {
                     astral_mekanism$addSupportedUpgrade(MoreMachineBlockTypes.getMoreMachineFactory(tier, type),
                             AMEUpgrade.COBBLESTONE_SUPPLY.getValue(), AMEUpgrade.RADIOACTIVE_SEALING.getValue(),
                                             AMEUpgrade.AIR_INTAKE.getValue());

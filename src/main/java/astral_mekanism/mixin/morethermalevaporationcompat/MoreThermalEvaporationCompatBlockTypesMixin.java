@@ -11,6 +11,8 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
+import com.mojang.logging.LogUtils;
+
 import astral_mekanism.enums.AMEUpgrade;
 import mekanism.api.Upgrade;
 import mekanism.common.block.attribute.AttributeUpgradeSupport;
@@ -44,14 +46,12 @@ public class MoreThermalEvaporationCompatBlockTypesMixin {
             Object[] tiers = tierClass.getEnumConstants();
 
             for (Object tier : tiers) {
-                BlockTypeTile<?> tile = (BlockTypeTile<?>) getCompactBlockType.invoke(null, tier);
-
-                astral_mekanism$addSupportedUpgrade(
-                        tile,
-                        AMEUpgrade.WATER_SUPPLY.getValue());
+                if (getCompactBlockType.invoke(null, tier) instanceof BlockTypeTile<?> tile) {
+                    astral_mekanism$addSupportedUpgrade(tile, AMEUpgrade.WATER_SUPPLY.getValue());
+                }
             }
-
-        } catch (Throwable t) {
+        } catch (ReflectiveOperationException e) {
+            LogUtils.getLogger().warn("Could not add the water supply upgrade to More Thermal Evaporation Compat", e);
         }
     }
 

@@ -1,0 +1,29 @@
+{
+    "type": "astral_mekanism:mekanical_transform",
+    "itemInputA": {
+        "item": "astral_mekanism:utility_dust"
+    },
+    "itemInputB": {
+        "item": "astral_mekanism:utility_dust"
+    },
+    "itemInputC": {
+        "item": "astral_mekanism:utility_dust"
+    },
+    "fluidInputA": {
+        "fluid": "mekanism:ethene",
+        "amount": 50
+    },
+    "fluidInputB": {
+        "fluid": "mekanism:oxygen",
+        "amount": 10
+    },
+    "outputItem": {
+        "id": "mekanism:hdpe_pellet",
+        "count": 1
+    },
+    "itemAIsCatalyst": true,
+    "itemBIsCatalyst": true,
+    "itemCIsCatalyst": true,
+    "fluidAIsCatalyst": false,
+    "fluidBIsCatalyst": false
+}

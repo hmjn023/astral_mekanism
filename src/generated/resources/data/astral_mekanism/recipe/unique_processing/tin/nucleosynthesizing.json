@@ -1,0 +1,25 @@
+{
+  "type": "mekanism:nucleosynthesizing",
+  "chemical_input": {
+    "amount": 5,
+    "chemical": "mekanism:antimatter"
+  },
+  "duration": 2,
+  "item_input": {
+    "type": "neoforge:compound",
+    "children": [
+      {
+        "tag": "astral_mekanism:feedstocks/tin"
+      },
+      {
+        "tag": "astral_mekanism:reconstructed_ores/tin"
+      }
+    ],
+    "count": 1
+  },
+  "output": {
+    "count": 25,
+    "id": "astral_mekanism:enriched_tin_ore"
+  },
+  "per_tick_usage": true
+}

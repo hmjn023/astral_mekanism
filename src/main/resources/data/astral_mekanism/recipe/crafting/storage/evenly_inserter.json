@@ -1,0 +1,23 @@
+{
+    "type": "minecraft:crafting_shaped",
+    "key": {
+        "A": {
+            "item": "minecraft:chest"
+        },
+        "B": {
+            "item": "astral_mekanism:alloy_elastic"
+        },
+        "C": {
+            "tag": "c:ingots/bronze"
+        }
+    },
+    "pattern": [
+        "CBC",
+        "BAB",
+        "CBC"
+    ],
+    "result": {
+        "id": "astral_mekanism:evenly_inserter",
+        "count": 1
+    }
+}

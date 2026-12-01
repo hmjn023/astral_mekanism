@@ -8,16 +8,17 @@ import org.jetbrains.annotations.Nullable;
 import astral_mekanism.block.blockentity.basemachine.BEAMEMetallurgicInfuser;
 import mekanism.api.AutomationType;
 import mekanism.api.IContentsListener;
-import mekanism.api.chemical.ChemicalTankBuilder;
-import mekanism.api.chemical.infuse.IInfusionTank;
-import mekanism.api.chemical.infuse.InfuseType;
-import mekanism.api.providers.IBlockProvider;
+import mekanism.api.chemical.BasicChemicalTank;
+import mekanism.api.chemical.ChemicalStack;
+import mekanism.api.chemical.IChemicalTank;
+import net.minecraft.core.Holder;
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 
 public class BEAstralMetallurgicInfuser extends BEAMEMetallurgicInfuser {
 
-    public BEAstralMetallurgicInfuser(IBlockProvider blockProvider, BlockPos pos, BlockState state) {
+    public BEAstralMetallurgicInfuser(Holder<Block> blockProvider, BlockPos pos, BlockState state) {
         super(blockProvider, pos, state);
     }
 
@@ -27,9 +28,9 @@ public class BEAstralMetallurgicInfuser extends BEAMEMetallurgicInfuser {
     }
 
     @Override
-    protected IInfusionTank createInfusionTank(BiPredicate<InfuseType, AutomationType> canExtract,
-            BiPredicate<InfuseType, AutomationType> canInsert, Predicate<InfuseType> validator,
+    protected IChemicalTank createInfusionTank(BiPredicate<ChemicalStack, AutomationType> canExtract,
+            BiPredicate<ChemicalStack, AutomationType> canInsert, Predicate<ChemicalStack> validator,
             @Nullable IContentsListener listener) {
-        return ChemicalTankBuilder.INFUSION.create(Long.MAX_VALUE, validator, validator, validator, listener);
+        return BasicChemicalTank.createModern(Long.MAX_VALUE, validator, validator, validator, listener);
     }
 }

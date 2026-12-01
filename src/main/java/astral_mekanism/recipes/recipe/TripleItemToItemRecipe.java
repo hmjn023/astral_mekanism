@@ -5,12 +5,12 @@ import java.util.List;
 
 import mekanism.api.recipes.MekanismRecipe;
 import mekanism.api.recipes.ingredients.ItemStackIngredient;
-import net.minecraft.network.FriendlyByteBuf;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.common.util.TriPredicate;
+import net.minecraft.world.item.crafting.RecipeInput;
+import net.minecraft.world.level.Level;
+import net.neoforged.neoforge.common.util.TriPredicate;
 
-public abstract class TripleItemToItemRecipe extends MekanismRecipe
+public abstract class TripleItemToItemRecipe extends MekanismRecipe<RecipeInput>
         implements TriPredicate<ItemStack, ItemStack, ItemStack> {
 
     private final ItemStackIngredient inputItemA;
@@ -19,12 +19,10 @@ public abstract class TripleItemToItemRecipe extends MekanismRecipe
     private final ItemStack output;
 
     protected TripleItemToItemRecipe(
-            ResourceLocation id,
             ItemStackIngredient inputItemA,
             ItemStackIngredient inputItemB,
             ItemStackIngredient inputItemC,
             ItemStack output) {
-        super(id);
         this.inputItemA = inputItemA;
         this.inputItemB = inputItemB;
         this.inputItemC = inputItemC;
@@ -33,6 +31,11 @@ public abstract class TripleItemToItemRecipe extends MekanismRecipe
 
     public ItemStack getOutput(ItemStack a, ItemStack b, ItemStack c) {
         return output.copy();
+    }
+
+    @Override
+    public boolean matches(RecipeInput input, Level level) {
+        return input.size() == 3 && test(input.getItem(0), input.getItem(1), input.getItem(2));
     }
 
     @Override
@@ -51,14 +54,6 @@ public abstract class TripleItemToItemRecipe extends MekanismRecipe
         inputItemA.logMissingTags();
         inputItemB.logMissingTags();
         inputItemC.logMissingTags();
-    }
-
-    @Override
-    public void write(FriendlyByteBuf buffer) {
-        inputItemA.write(buffer);
-        inputItemB.write(buffer);
-        inputItemC.write(buffer);
-        buffer.writeItem(output);
     }
 
     public ItemStackIngredient getInputItemA() {

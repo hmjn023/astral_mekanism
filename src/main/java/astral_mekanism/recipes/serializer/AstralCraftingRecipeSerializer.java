@@ -1,85 +1,99 @@
 package astral_mekanism.recipes.serializer;
 
-import org.jetbrains.annotations.Nullable;
+import java.util.List;
 
-import com.google.gson.JsonObject;
+import com.mojang.serialization.MapCodec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
 
 import astral_mekanism.recipes.recipe.AstralCraftingRecipe;
-import mekanism.api.recipes.ingredients.ChemicalStackIngredient.GasStackIngredient;
-import mekanism.api.recipes.ingredients.creator.IngredientCreatorAccess;
-import mekanism.api.SerializerHelper;
+import mekanism.api.recipes.ingredients.ChemicalStackIngredient;
 import mekanism.api.recipes.ingredients.FluidStackIngredient;
 import mekanism.api.recipes.ingredients.ItemStackIngredient;
-import net.minecraft.network.FriendlyByteBuf;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.util.GsonHelper;
+import mekanism.api.recipes.ingredients.creator.IngredientCreatorAccess;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.RecipeSerializer;
 
 public class AstralCraftingRecipeSerializer<RECIPE extends AstralCraftingRecipe> implements RecipeSerializer<RECIPE> {
 
-    private final IFactory<RECIPE> factory;
+    private static final int ROW_SIZE = 5;
+    private static final StreamCodec<RegistryFriendlyByteBuf, ItemStackIngredient[]> ITEM_INPUTS = StreamCodec.of(
+            (buffer, inputs) -> {
+                for (ItemStackIngredient input : inputs) {
+                    ItemStackIngredient.STREAM_CODEC.encode(buffer, input);
+                }
+            },
+            buffer -> {
+                ItemStackIngredient[] inputs = new ItemStackIngredient[AstralCraftingRecipe.SLOT_COUNT];
+                for (int index = 0; index < inputs.length; index++) {
+                    inputs[index] = ItemStackIngredient.STREAM_CODEC.decode(buffer);
+                }
+                return inputs;
+            });
 
-    private static final String[] INPUT_ITEM_KEYS = new String[] {
-            "itemInputA1", "itemInputA2", "itemInputA3", "itemInputA4", "itemInputA5",
-            "itemInputB1", "itemInputB2", "itemInputB3", "itemInputB4", "itemInputB5",
-            "itemInputC1", "itemInputC2", "itemInputC3", "itemInputC4", "itemInputC5",
-            "itemInputD1", "itemInputD2", "itemInputD3", "itemInputD4", "itemInputD5",
-            "itemInputE1", "itemInputE2", "itemInputE3", "itemInputE4", "itemInputE5"
-    };
-    private static final String INPUT_FLUID_KEY = "fluidInput";
-    private static final String INPUT_GAS_KEY = "gasInput";
-    private static final String OUTPUT_KEY = "output";
+    private final MapCodec<RECIPE> codec;
+    private final StreamCodec<RegistryFriendlyByteBuf, RECIPE> streamCodec;
 
     public AstralCraftingRecipeSerializer(IFactory<RECIPE> factory) {
-        this.factory = factory;
+        var chemicalIngredient = IngredientCreatorAccess.chemicalStack();
+        codec = RecordCodecBuilder.mapCodec(instance -> instance.group(
+                rowCodec('A').forGetter(recipe -> row(recipe, 0)),
+                rowCodec('B').forGetter(recipe -> row(recipe, 1)),
+                rowCodec('C').forGetter(recipe -> row(recipe, 2)),
+                rowCodec('D').forGetter(recipe -> row(recipe, 3)),
+                rowCodec('E').forGetter(recipe -> row(recipe, 4)),
+                FluidStackIngredient.CODEC.fieldOf("fluidInput").forGetter(AstralCraftingRecipe::getInputFluid),
+                chemicalIngredient.codec().fieldOf("gasInput").forGetter(AstralCraftingRecipe::getInputGas),
+                ItemStack.CODEC.fieldOf("output").forGetter(AstralCraftingRecipe::getOutput)
+        ).apply(instance, (rowA, rowB, rowC, rowD, rowE, fluid, chemical, output) -> {
+            ItemStackIngredient[] inputs = new ItemStackIngredient[AstralCraftingRecipe.SLOT_COUNT];
+            int index = 0;
+            for (List<ItemStackIngredient> row : List.of(rowA, rowB, rowC, rowD, rowE)) {
+                for (ItemStackIngredient ingredient : row) {
+                    inputs[index++] = ingredient;
+                }
+            }
+            return factory.create(inputs, fluid, chemical, output);
+        }));
+        streamCodec = StreamCodec.composite(
+                ITEM_INPUTS, AstralCraftingRecipe::getInputItems,
+                FluidStackIngredient.STREAM_CODEC, AstralCraftingRecipe::getInputFluid,
+                chemicalIngredient.streamCodec(), AstralCraftingRecipe::getInputGas,
+                ItemStack.STREAM_CODEC, AstralCraftingRecipe::getOutput,
+                factory::create);
+    }
+
+    private static MapCodec<List<ItemStackIngredient>> rowCodec(char row) {
+        String prefix = "itemInput" + row;
+        return RecordCodecBuilder.mapCodec(instance -> instance.group(
+                ItemStackIngredient.CODEC.fieldOf(prefix + "1").forGetter(items -> items.get(0)),
+                ItemStackIngredient.CODEC.fieldOf(prefix + "2").forGetter(items -> items.get(1)),
+                ItemStackIngredient.CODEC.fieldOf(prefix + "3").forGetter(items -> items.get(2)),
+                ItemStackIngredient.CODEC.fieldOf(prefix + "4").forGetter(items -> items.get(3)),
+                ItemStackIngredient.CODEC.fieldOf(prefix + "5").forGetter(items -> items.get(4))
+        ).apply(instance, List::of));
+    }
+
+    private static List<ItemStackIngredient> row(AstralCraftingRecipe recipe, int row) {
+        int offset = row * ROW_SIZE;
+        return List.of(recipe.getInputItem(offset), recipe.getInputItem(offset + 1), recipe.getInputItem(offset + 2),
+                recipe.getInputItem(offset + 3), recipe.getInputItem(offset + 4));
     }
 
     @Override
-    public RECIPE fromJson(ResourceLocation id, JsonObject json) {
-        ItemStackIngredient[] inputItems = new ItemStackIngredient[25];
-        for (int i = 0; i < 25; i++) {
-            inputItems[i] = IngredientCreatorAccess.item().deserialize(
-                    GsonHelper.isArrayNode(json, INPUT_ITEM_KEYS[i])
-                            ? GsonHelper.getAsJsonArray(json, INPUT_ITEM_KEYS[i])
-                            : GsonHelper.getAsJsonObject(json, INPUT_ITEM_KEYS[i]));
-        }
-        return factory.create(id, inputItems,
-                IngredientCreatorAccess.fluid().deserialize(
-                        GsonHelper.isArrayNode(json, INPUT_FLUID_KEY)
-                                ? GsonHelper.getAsJsonArray(json, INPUT_FLUID_KEY)
-                                : GsonHelper.getAsJsonObject(json, INPUT_FLUID_KEY)),
-                IngredientCreatorAccess.gas().deserialize(
-                        GsonHelper.isArrayNode(json, INPUT_GAS_KEY)
-                                ? GsonHelper.getAsJsonArray(json, INPUT_GAS_KEY)
-                                : GsonHelper.getAsJsonObject(json, INPUT_GAS_KEY)),
-                SerializerHelper.getItemStack(json, OUTPUT_KEY));
+    public MapCodec<RECIPE> codec() {
+        return codec;
     }
 
     @Override
-    public @Nullable RECIPE fromNetwork(ResourceLocation id, FriendlyByteBuf buffer) {
-        ItemStackIngredient[] inputItems = new ItemStackIngredient[25];
-        for (int i = 0; i < 25; i++) {
-            inputItems[i] = IngredientCreatorAccess.item().read(buffer);
-        }
-        FluidStackIngredient inputFluid = IngredientCreatorAccess.fluid().read(buffer);
-        GasStackIngredient inputGas = IngredientCreatorAccess.gas().read(buffer);
-        ItemStack output = buffer.readItem();
-        return factory.create(id, inputItems, inputFluid, inputGas, output);
-    }
-
-    @Override
-    public void toNetwork(FriendlyByteBuf buffer, RECIPE recipe) {
-        recipe.write(buffer);
+    public StreamCodec<RegistryFriendlyByteBuf, RECIPE> streamCodec() {
+        return streamCodec;
     }
 
     @FunctionalInterface
     public interface IFactory<RECIPE extends AstralCraftingRecipe> {
-        RECIPE create(ResourceLocation id,
-                ItemStackIngredient[] inputItems,
-                FluidStackIngredient inputFluid,
-                GasStackIngredient inputGas,
-                ItemStack output);
+        RECIPE create(ItemStackIngredient[] inputItems, FluidStackIngredient inputFluid,
+                ChemicalStackIngredient inputGas, ItemStack output);
     }
-
 }

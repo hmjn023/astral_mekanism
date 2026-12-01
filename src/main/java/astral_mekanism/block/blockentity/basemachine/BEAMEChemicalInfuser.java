@@ -1,20 +1,20 @@
 package astral_mekanism.block.blockentity.basemachine;
 
+import java.util.Set;
 import java.util.List;
 import java.util.function.Predicate;
 
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
+import astral_mekanism.util.AMESideConfig;
 import mekanism.api.IContentsListener;
 import mekanism.api.RelativeSide;
-import mekanism.api.chemical.ChemicalTankBuilder;
-import mekanism.api.chemical.gas.Gas;
-import mekanism.api.chemical.gas.GasStack;
-import mekanism.api.chemical.gas.IGasTank;
-import mekanism.api.math.FloatingLong;
-import mekanism.api.providers.IBlockProvider;
-import mekanism.api.recipes.ChemicalInfuserRecipe;
+import mekanism.api.chemical.BasicChemicalTank;
+import mekanism.api.chemical.ChemicalStack;
+import mekanism.api.chemical.IChemicalTank;
+import net.minecraft.core.Holder;
+import mekanism.api.recipes.ChemicalChemicalToChemicalRecipe;
 import mekanism.api.recipes.cache.CachedRecipe;
 import mekanism.api.recipes.cache.CachedRecipe.OperationTracker.RecipeError;
 import mekanism.api.recipes.cache.ChemicalChemicalToChemicalCachedRecipe;
@@ -37,27 +37,27 @@ import mekanism.common.integration.computer.computercraft.ComputerConstants;
 import mekanism.common.inventory.container.MekanismContainer;
 import mekanism.common.inventory.container.slot.ContainerSlotType;
 import mekanism.common.inventory.container.slot.SlotOverlay;
-import mekanism.common.inventory.container.sync.SyncableFloatingLong;
+import mekanism.common.inventory.container.sync.SyncableLong;
 import mekanism.common.inventory.slot.EnergyInventorySlot;
-import mekanism.common.inventory.slot.chemical.GasInventorySlot;
+import mekanism.common.inventory.slot.chemical.ChemicalInventorySlot;
 import mekanism.common.lib.transmitter.TransmissionType;
 import mekanism.common.recipe.IMekanismRecipeTypeProvider;
 import mekanism.common.recipe.MekanismRecipeType;
 import mekanism.common.recipe.lookup.IEitherSideRecipeLookupHandler.EitherSideChemicalRecipeLookupHandler;
 import mekanism.common.recipe.lookup.cache.InputRecipeCache.EitherSideChemical;
-import mekanism.common.tile.component.TileComponentConfig;
 import mekanism.common.tile.component.TileComponentEjector;
 import mekanism.common.tile.component.config.ConfigInfo;
 import mekanism.common.tile.component.config.DataType;
-import mekanism.common.tile.component.config.slot.ChemicalSlotInfo.GasSlotInfo;
+import mekanism.common.tile.component.config.slot.ChemicalSlotInfo;
 import mekanism.common.tile.component.config.slot.InventorySlotInfo;
 import mekanism.common.tile.prefab.TileEntityRecipeMachine;
-import mekanism.common.util.MekanismUtils;
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
+import mekanism.api.recipes.vanilla_input.BiChemicalRecipeInput;
 
-public abstract class BEAMEChemicalInfuser extends TileEntityRecipeMachine<ChemicalInfuserRecipe>
-        implements EitherSideChemicalRecipeLookupHandler<Gas, GasStack, ChemicalInfuserRecipe> {
+public abstract class BEAMEChemicalInfuser extends TileEntityRecipeMachine<ChemicalChemicalToChemicalRecipe>
+        implements EitherSideChemicalRecipeLookupHandler<ChemicalChemicalToChemicalRecipe> {
 
     private static final List<RecipeError> TRACKED_ERROR_TYPES = List.of(
             RecipeError.NOT_ENOUGH_ENERGY,
@@ -71,36 +71,35 @@ public abstract class BEAMEChemicalInfuser extends TileEntityRecipeMachine<Chemi
     @WrappingComputerMethod(wrapper = ComputerChemicalTankWrapper.class, methodNames = { "getLeftInput",
             "getLeftInputCapacity", "getLeftInputNeeded",
             "getLeftInputFilledPercentage" }, docPlaceholder = "left input tank")
-    public IGasTank leftTank;
+    public IChemicalTank leftTank;
     @WrappingComputerMethod(wrapper = ComputerChemicalTankWrapper.class, methodNames = { "getRightInput",
             "getRightInputCapacity", "getRightInputNeeded",
             "getRightInputFilledPercentage" }, docPlaceholder = "right input tank")
-    public IGasTank rightTank;
+    public IChemicalTank rightTank;
     @WrappingComputerMethod(wrapper = ComputerChemicalTankWrapper.class, methodNames = { "getOutput",
             "getOutputCapacity", "getOutputNeeded",
             "getOutputFilledPercentage" }, docPlaceholder = "output (center) tank")
-    public IGasTank centerTank;
+    public IChemicalTank centerTank;
 
-    private FloatingLong clientEnergyUsed = FloatingLong.ZERO;
+    private long clientEnergyUsed = 0L;
 
-    private final IOutputHandler<@NotNull GasStack> outputHandler;
-    private final IInputHandler<@NotNull GasStack> leftInputHandler;
-    private final IInputHandler<@NotNull GasStack> rightInputHandler;
+    private final IOutputHandler<@NotNull ChemicalStack> outputHandler;
+    private final IInputHandler<@NotNull ChemicalStack> leftInputHandler;
+    private final IInputHandler<@NotNull ChemicalStack> rightInputHandler;
 
     private MachineEnergyContainer<BEAMEChemicalInfuser> energyContainer;
     @WrappingComputerMethod(wrapper = ComputerIInventorySlotWrapper.class, methodNames = "getLeftInputItem", docPlaceholder = "left input item slot")
-    GasInventorySlot leftInputSlot;
+    ChemicalInventorySlot leftInputSlot;
     @WrappingComputerMethod(wrapper = ComputerIInventorySlotWrapper.class, methodNames = "getOutputItem", docPlaceholder = "output item slot")
-    GasInventorySlot outputSlot;
+    ChemicalInventorySlot outputSlot;
     @WrappingComputerMethod(wrapper = ComputerIInventorySlotWrapper.class, methodNames = "getRightInputItem", docPlaceholder = "right input item slot")
-    GasInventorySlot rightInputSlot;
+    ChemicalInventorySlot rightInputSlot;
     @WrappingComputerMethod(wrapper = ComputerIInventorySlotWrapper.class, methodNames = "getEnergyItem", docPlaceholder = "energy slot")
     EnergyInventorySlot energySlot;
 
-    protected BEAMEChemicalInfuser(IBlockProvider blockProvider, BlockPos pos, BlockState state) {
+    protected BEAMEChemicalInfuser(Holder<Block> blockProvider, BlockPos pos, BlockState state) {
         super(blockProvider, pos, state, TRACKED_ERROR_TYPES);
-        configComponent = new TileComponentConfig(this, TransmissionType.ITEM, TransmissionType.GAS,
-                TransmissionType.ENERGY);
+
 
         ConfigInfo itemConfig = configComponent.getConfig(TransmissionType.ITEM);
         if (itemConfig != null) {
@@ -117,22 +116,22 @@ public abstract class BEAMEChemicalInfuser extends TileEntityRecipeMachine<Chemi
             itemConfig.setDataType(DataType.ENERGY, RelativeSide.BACK);
         }
 
-        ConfigInfo gasConfig = configComponent.getConfig(TransmissionType.GAS);
+        ConfigInfo gasConfig = configComponent.getConfig(TransmissionType.CHEMICAL);
         if (gasConfig != null) {
-            gasConfig.addSlotInfo(DataType.INPUT_1, new GasSlotInfo(true, false, leftTank));
-            gasConfig.addSlotInfo(DataType.INPUT_2, new GasSlotInfo(true, false, rightTank));
-            gasConfig.addSlotInfo(DataType.OUTPUT, new GasSlotInfo(false, true, centerTank));
-            gasConfig.addSlotInfo(DataType.INPUT_OUTPUT, new GasSlotInfo(true, true, leftTank, rightTank, centerTank));
+            gasConfig.addSlotInfo(DataType.INPUT_1, new ChemicalSlotInfo(true, false, leftTank));
+            gasConfig.addSlotInfo(DataType.INPUT_2, new ChemicalSlotInfo(true, false, rightTank));
+            gasConfig.addSlotInfo(DataType.OUTPUT, new ChemicalSlotInfo(false, true, centerTank));
+            gasConfig.addSlotInfo(DataType.INPUT_OUTPUT, new ChemicalSlotInfo(true, true, leftTank, rightTank, centerTank));
             gasConfig.setDataType(DataType.INPUT_1, RelativeSide.LEFT);
             gasConfig.setDataType(DataType.INPUT_2, RelativeSide.RIGHT);
             gasConfig.setDataType(DataType.OUTPUT, RelativeSide.FRONT);
             gasConfig.setEjecting(true);
         }
 
-        configComponent.setupInputConfig(TransmissionType.ENERGY, energyContainer);
+        AMESideConfig.setupInputConfig(configComponent, TransmissionType.ENERGY, energyContainer);
 
         ejectorComponent = new TileComponentEjector(this, () -> 0x7fffffffffffffffl);
-        ejectorComponent.setOutputData(configComponent, TransmissionType.ITEM, TransmissionType.GAS)
+        ejectorComponent.setOutputData(configComponent, TransmissionType.ITEM, TransmissionType.CHEMICAL)
                 .setCanTankEject(tank -> tank == centerTank);
 
         leftInputHandler = InputHelper.getInputHandler(leftTank, RecipeError.NOT_ENOUGH_LEFT_INPUT);
@@ -142,38 +141,38 @@ public abstract class BEAMEChemicalInfuser extends TileEntityRecipeMachine<Chemi
 
     @NotNull
     @Override
-    public IChemicalTankHolder<Gas, GasStack, IGasTank> getInitialGasTanks(IContentsListener listener,
-            IContentsListener recipeCacheListener) {
-        ChemicalTankHelper<Gas, GasStack, IGasTank> builder = ChemicalTankHelper
-                .forSideGasWithConfig(this::getDirection, this::getConfig);
+    public IChemicalTankHolder getInitialChemicalTanks(IContentsListener listener,
+            IContentsListener recipeCacheListener, IContentsListener recipeCacheUnpauseListener) {
+        ChemicalTankHelper builder = ChemicalTankHelper
+                .forSideWithConfig(this);
         builder.addTank(leftTank = createGasTank(gas -> containsRecipe(gas, rightTank.getStack()), this::containsRecipe,
                 recipeCacheListener));
         builder.addTank(rightTank = createGasTank(gas -> containsRecipe(gas, leftTank.getStack()), this::containsRecipe,
                 recipeCacheListener));
-        builder.addTank(centerTank = ChemicalTankBuilder.GAS.output(MAX_GAS, listener));
+        builder.addTank(centerTank = BasicChemicalTank.output(MAX_GAS, recipeCacheUnpauseListener));
         return builder.build();
     }
 
-    protected abstract IGasTank createGasTank(Predicate<Gas> canInsert, Predicate<Gas> validator,
+    protected abstract IChemicalTank createGasTank(Predicate<ChemicalStack> canInsert, Predicate<ChemicalStack> validator,
             IContentsListener recipeCacheListener);
 
     @NotNull
     @Override
     protected IEnergyContainerHolder getInitialEnergyContainers(IContentsListener listener,
-            IContentsListener recipeCacheListener) {
-        EnergyContainerHelper builder = EnergyContainerHelper.forSideWithConfig(this::getDirection, this::getConfig);
-        builder.addContainer(energyContainer = MachineEnergyContainer.input(this, listener));
+            IContentsListener recipeCacheListener, IContentsListener recipeCacheUnpauseListener) {
+        EnergyContainerHelper builder = EnergyContainerHelper.forSideWithConfig(this);
+        builder.addContainer(energyContainer = MachineEnergyContainer.input(this, recipeCacheUnpauseListener));
         return builder.build();
     }
 
     @NotNull
     @Override
     protected IInventorySlotHolder getInitialInventory(IContentsListener listener,
-            IContentsListener recipeCacheListener) {
-        InventorySlotHelper builder = InventorySlotHelper.forSideWithConfig(this::getDirection, this::getConfig);
-        builder.addSlot(leftInputSlot = GasInventorySlot.fill(leftTank, listener, 6, 56));
-        builder.addSlot(rightInputSlot = GasInventorySlot.fill(rightTank, listener, 154, 56));
-        builder.addSlot(outputSlot = GasInventorySlot.drain(centerTank, listener, 80, 65));
+            IContentsListener recipeCacheListener, IContentsListener recipeCacheUnpauseListener) {
+        InventorySlotHelper builder = InventorySlotHelper.forSideWithConfig(this);
+        builder.addSlot(leftInputSlot = ChemicalInventorySlot.fill(leftTank, listener, 6, 56));
+        builder.addSlot(rightInputSlot = ChemicalInventorySlot.fill(rightTank, listener, 154, 56));
+        builder.addSlot(outputSlot = ChemicalInventorySlot.drain(centerTank, listener, 80, 65));
         builder.addSlot(
                 energySlot = EnergyInventorySlot.fillOrConvert(energyContainer, this::getLevel, listener, 154, 14));
         leftInputSlot.setSlotType(ContainerSlotType.INPUT);
@@ -186,41 +185,42 @@ public abstract class BEAMEChemicalInfuser extends TileEntityRecipeMachine<Chemi
     }
 
     @Override
-    protected void onUpdateServer() {
-        super.onUpdateServer();
+    protected boolean onUpdateServer() {
+        boolean sendUpdate = super.onUpdateServer();
         energySlot.fillContainerOrConvert();
         leftInputSlot.fillTank();
         rightInputSlot.fillTank();
         outputSlot.drainTank();
         clientEnergyUsed = recipeCacheLookupMonitor.updateAndProcess(energyContainer);
+        return sendUpdate;
     }
 
     @NotNull
     @ComputerMethod(nameOverride = "getEnergyUsage", methodDescription = ComputerConstants.DESCRIPTION_GET_ENERGY_USAGE)
-    public FloatingLong getEnergyUsed() {
+    public long getEnergyUsed() {
         return clientEnergyUsed;
     }
 
     @NotNull
     @Override
-    public IMekanismRecipeTypeProvider<ChemicalInfuserRecipe, EitherSideChemical<Gas, GasStack, ChemicalInfuserRecipe>> getRecipeType() {
+    public IMekanismRecipeTypeProvider<BiChemicalRecipeInput, ChemicalChemicalToChemicalRecipe, EitherSideChemical<ChemicalChemicalToChemicalRecipe>> getRecipeType() {
         return MekanismRecipeType.CHEMICAL_INFUSING;
     }
 
     @Nullable
     @Override
-    public ChemicalInfuserRecipe getRecipe(int cacheIndex) {
+    public ChemicalChemicalToChemicalRecipe getRecipe(int cacheIndex) {
         return findFirstRecipe(leftInputHandler, rightInputHandler);
     }
 
     @NotNull
     @Override
-    public CachedRecipe<ChemicalInfuserRecipe> createNewCachedRecipe(@NotNull ChemicalInfuserRecipe recipe,
+    public CachedRecipe<ChemicalChemicalToChemicalRecipe> createNewCachedRecipe(@NotNull ChemicalChemicalToChemicalRecipe recipe,
             int cacheIndex) {
         return new ChemicalChemicalToChemicalCachedRecipe<>(recipe, recheckAllRecipeErrors, leftInputHandler,
                 rightInputHandler, outputHandler)
                 .setErrorsChanged(this::onErrorsChanged)
-                .setCanHolderFunction(() -> MekanismUtils.canFunction(this))
+                .setCanHolderFunction(this::canFunction)
                 .setActive(this::setActive)
                 .setEnergyRequirements(energyContainer::getEnergyPerTick, energyContainer)
                 .setBaselineMaxOperations(this::getBaselineMaxOperations)
@@ -234,7 +234,7 @@ public abstract class BEAMEChemicalInfuser extends TileEntityRecipeMachine<Chemi
     @Override
     public void addContainerTrackers(MekanismContainer container) {
         super.addContainerTrackers(container);
-        container.track(SyncableFloatingLong.create(this::getEnergyUsed, value -> clientEnergyUsed = value));
+        container.track(SyncableLong.create(this::getEnergyUsed, value -> clientEnergyUsed = value));
     }
 
     protected abstract int getBaselineMaxOperations();

@@ -1,0 +1,19 @@
+{
+    "type": "evolvedmekanism:alloying",
+    "extra_input": {
+        "item": "mekanism_extras:alloy_spectrum",
+        "count": 8
+    },
+    "second_extra_input": {
+        "item": "evolvedmekanism:alloy_exoversal",
+        "count": 8
+    },
+    "main_input": {
+        "item": "astral_mekanism:alloy_enchanted",
+        "count": 16
+    },
+    "output": {
+        "id": "astral_mekanism:alloy_infuse",
+        "count": 1
+    }
+}

@@ -5,21 +5,22 @@ import java.util.function.Predicate;
 
 import org.jetbrains.annotations.Nullable;
 
-import com.jerry.mekanism_extras.api.ExtraUpgrade;
+import com.jerry.mekextras.api.ExtraUpgrade;
 
 import astral_mekanism.block.blockentity.basemachine.BEAMEMetallurgicInfuser;
 import astral_mekanism.integration.AMEEmpowered;
 import mekanism.api.AutomationType;
 import mekanism.api.IContentsListener;
 import mekanism.api.Upgrade;
-import mekanism.api.chemical.infuse.IInfusionTank;
-import mekanism.api.chemical.infuse.InfuseType;
-import mekanism.api.providers.IBlockProvider;
-import mekanism.common.capabilities.chemical.variable.VariableCapacityChemicalTankBuilder;
+import mekanism.api.chemical.ChemicalStack;
+import mekanism.api.chemical.IChemicalTank;
+import net.minecraft.core.Holder;
+import mekanism.common.capabilities.chemical.VariableCapacityChemicalTank;
 import mekanism.common.inventory.container.MekanismContainer;
 import mekanism.common.inventory.container.sync.SyncableInt;
 import mekanism.common.inventory.container.sync.SyncableLong;
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 
 public class BEEnchantedMetallurgicInfuser extends BEAMEMetallurgicInfuser {
@@ -27,7 +28,7 @@ public class BEEnchantedMetallurgicInfuser extends BEAMEMetallurgicInfuser {
     private int baselineMaxOperations = 1;
     private long tankCapacity = 1 * 10000000;
 
-    public BEEnchantedMetallurgicInfuser(IBlockProvider blockProvider, BlockPos pos, BlockState state) {
+    public BEEnchantedMetallurgicInfuser(Holder<Block> blockProvider, BlockPos pos, BlockState state) {
         super(blockProvider, pos, state);
     }
 
@@ -63,10 +64,10 @@ public class BEEnchantedMetallurgicInfuser extends BEAMEMetallurgicInfuser {
     }
 
     @Override
-    protected IInfusionTank createInfusionTank(BiPredicate<InfuseType, AutomationType> canExtract,
-            BiPredicate<InfuseType, AutomationType> canInsert, Predicate<InfuseType> validator,
+    protected IChemicalTank createInfusionTank(BiPredicate<ChemicalStack, AutomationType> canExtract,
+            BiPredicate<ChemicalStack, AutomationType> canInsert, Predicate<ChemicalStack> validator,
             @Nullable IContentsListener listener) {
-        return VariableCapacityChemicalTankBuilder.INFUSION.create(this::getTankCapacity, canExtract, canInsert,
+        return VariableCapacityChemicalTank.create(this::getTankCapacity, canExtract, canInsert,
                 validator, listener);
     }
 

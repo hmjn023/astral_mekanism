@@ -1,45 +1,34 @@
 package astral_mekanism.network.to_server;
 
+import astral_mekanism.AMEConstants;
 import astral_mekanism.block.blockentity.interf.IPacketReceiverSetLong;
+import astral_mekanism.network.MachineGuiAccess;
 import mekanism.common.network.IMekanismPacket;
-import mekanism.common.util.WorldUtils;
+import io.netty.buffer.ByteBuf;
 import net.minecraft.core.BlockPos;
-import net.minecraft.network.FriendlyByteBuf;
-import net.minecraft.world.entity.player.Player;
-import net.minecraftforge.network.NetworkEvent.Context;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.neoforged.neoforge.network.handling.IPayloadContext;
 
-public class PacketGuiSetLong implements IMekanismPacket {
+public record PacketGuiSetLong(int num, long value, BlockPos pos) implements IMekanismPacket {
+    public static final CustomPacketPayload.Type<PacketGuiSetLong> TYPE =
+            new CustomPacketPayload.Type<>(AMEConstants.rl("set_long"));
+    public static final StreamCodec<ByteBuf, PacketGuiSetLong> STREAM_CODEC = StreamCodec.composite(
+            ByteBufCodecs.INT, PacketGuiSetLong::num,
+            ByteBufCodecs.VAR_LONG, PacketGuiSetLong::value,
+            BlockPos.STREAM_CODEC, PacketGuiSetLong::pos,
+            PacketGuiSetLong::new);
 
-    private final int num;
-    private final long value;
-    private final BlockPos pos;
-
-    public PacketGuiSetLong(int num, long value, BlockPos pos) {
-        this.num = num;
-        this.value = value;
-        this.pos = pos;
+    @Override
+    public CustomPacketPayload.Type<PacketGuiSetLong> type() {
+        return TYPE;
     }
 
     @Override
-    public void handle(Context context) {
-        Player player = context.getSender();
-        if (player == null) {
-            return;
-        }
-        if (WorldUtils.getTileEntity(player.level(), pos) instanceof IPacketReceiverSetLong be) {
+    public void handle(IPayloadContext context) {
+        if (MachineGuiAccess.getTarget(context.player(), pos) instanceof IPacketReceiverSetLong be) {
             be.receive(num, value);
         }
     }
-
-    @Override
-    public void encode(FriendlyByteBuf buffer) {
-        buffer.writeInt(num);
-        buffer.writeLong(value);
-        buffer.writeBlockPos(pos);
-    }
-
-    public static PacketGuiSetLong decode(FriendlyByteBuf buffer) {
-        return new PacketGuiSetLong(buffer.readInt(), buffer.readLong(), buffer.readBlockPos());
-    }
-
 }

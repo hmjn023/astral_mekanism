@@ -1,0 +1,24 @@
+{
+    "type": "mekanism:reaction",
+    "duration": 400,
+    "energy_required": 200,
+    "fluid_input": {
+        "amount": 10000,
+        "fluid": "astral_mekanism:mixed_lava"
+    },
+    "chemical_input": {
+        "amount": 1000,
+        "chemical": "astral_mekanism:astral_ether"
+    },
+    "chemical_output": {
+        "amount": 1000,
+        "id": "astral_mekanism:netherite_ether"
+    },
+    "item_input": {
+        "tag": "c:dusts/netherite"
+    },
+    "item_output": {
+        "count": 64,
+        "id": "minecraft:blaze_powder"
+    }
+}

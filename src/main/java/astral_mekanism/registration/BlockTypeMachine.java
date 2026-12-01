@@ -86,7 +86,7 @@ public class BlockTypeMachine<TILE extends TileEntityMekanism> extends BlockType
             if (AMEEmpowered.empoweredIsLoaded()) {
                 upgrades = AMEEmpowered.getEmpoweredUpgrades(upgrades);
             }
-            this.withSupportedUpgrades(upgrades);
+            this.with(new AttributeUpgradeSupport(upgrades));
             return this;
         }
     }

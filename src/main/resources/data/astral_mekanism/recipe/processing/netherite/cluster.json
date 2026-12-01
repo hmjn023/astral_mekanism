@@ -1,0 +1,10 @@
+{
+  "type": "mekanism:crystallizing",
+  "input": {
+    "amount": 1000,
+    "chemical": "astral_mekanism:netherite_ether"
+  },
+  "output": {
+    "id": "astral_mekanism:netherite_cluster"
+  }
+}

@@ -9,9 +9,9 @@ import astral_mekanism.block.blockentity.interf.IMekanicalInscriber;
 import astral_mekanism.generalrecipe.cachedrecipe.ICachedRecipe;
 import astral_mekanism.generalrecipe.cachedrecipe.MekanicalInscribeCachedRecipe;
 import astral_mekanism.recipes.output.IncomparableItemOutputHandler;
+import astral_mekanism.util.AMESideConfig;
 import mekanism.api.IContentsListener;
-import mekanism.api.math.FloatingLong;
-import mekanism.api.providers.IBlockProvider;
+import net.minecraft.core.Holder;
 import mekanism.api.recipes.cache.CachedRecipe.OperationTracker.RecipeError;
 import mekanism.api.recipes.inputs.IInputHandler;
 import mekanism.api.recipes.inputs.InputHelper;
@@ -24,19 +24,18 @@ import mekanism.common.capabilities.holder.slot.InventorySlotHelper;
 import mekanism.common.integration.computer.annotation.ComputerMethod;
 import mekanism.common.integration.computer.computercraft.ComputerConstants;
 import mekanism.common.inventory.container.MekanismContainer;
-import mekanism.common.inventory.container.sync.SyncableFloatingLong;
+import mekanism.common.inventory.container.sync.SyncableLong;
 import mekanism.common.inventory.slot.EnergyInventorySlot;
 import mekanism.common.inventory.slot.InputInventorySlot;
 import mekanism.common.inventory.slot.OutputInventorySlot;
 import mekanism.common.lib.transmitter.TransmissionType;
-import mekanism.common.tile.component.TileComponentConfig;
 import mekanism.common.tile.component.TileComponentEjector;
 import mekanism.common.tile.component.config.ConfigInfo;
 import mekanism.common.tile.component.config.DataType;
 import mekanism.common.tile.component.config.slot.InventorySlotInfo;
-import mekanism.common.util.MekanismUtils;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 
 public abstract class BETickWorkMekanicalInscriber extends BlockEntityRecipeMachine<InscriberRecipe>
@@ -53,11 +52,11 @@ public abstract class BETickWorkMekanicalInscriber extends BlockEntityRecipeMach
     private final IInputHandler<ItemStack> middleHandler;
     private final IInputHandler<ItemStack> bottomHandler;
     private final IOutputHandler<ItemStack> outputHandler;
-    private FloatingLong lastEnergyUsage = FloatingLong.ZERO;
+    private long lastEnergyUsage = 0L;
 
-    public BETickWorkMekanicalInscriber(IBlockProvider blockProvider, BlockPos pos, BlockState state) {
+    public BETickWorkMekanicalInscriber(Holder<Block> blockProvider, BlockPos pos, BlockState state) {
         super(blockProvider, pos, state, TRACKED_ERROR_TYPES);
-        configComponent = new TileComponentConfig(this, TransmissionType.ITEM, TransmissionType.ENERGY);
+
         ConfigInfo itemConfig = configComponent.getConfig(TransmissionType.ITEM);
         itemConfig.addSlotInfo(DataType.INPUT_1, new InventorySlotInfo(true, false, middleSlot));
         itemConfig.addSlotInfo(DataType.INPUT_2, new InventorySlotInfo(true, false, topSlot, bottomSlot));
@@ -65,9 +64,9 @@ public abstract class BETickWorkMekanicalInscriber extends BlockEntityRecipeMach
         itemConfig.addSlotInfo(DataType.OUTPUT, new InventorySlotInfo(false, true, outputSlot));
         itemConfig.addSlotInfo(DataType.INPUT_OUTPUT,
                 new InventorySlotInfo(true, true, topSlot, middleSlot, bottomSlot, outputSlot));
-        itemConfig.setDefaults();
+        AMESideConfig.setItemDefaults(itemConfig);
         itemConfig.setCanEject(true);
-        configComponent.setupInputConfig(TransmissionType.ENERGY, energyContainer);
+        AMESideConfig.setupInputConfig(configComponent, TransmissionType.ENERGY, energyContainer);
         ejectorComponent = new TileComponentEjector(this);
         ejectorComponent.setOutputData(configComponent, TransmissionType.ITEM);
         topHandler = InputHelper.getInputHandler(topSlot, NOT_ENOUGH_TOP_INPUT);
@@ -80,7 +79,7 @@ public abstract class BETickWorkMekanicalInscriber extends BlockEntityRecipeMach
     @Override
     protected IEnergyContainerHolder getInitialEnergyContainers(IContentsListener listener,
             IContentsListener recipeCacheListener) {
-        EnergyContainerHelper builder = EnergyContainerHelper.forSideWithConfig(this::getDirection, this::getConfig);
+        EnergyContainerHelper builder = EnergyContainerHelper.forSideWithConfig(this);
         builder.addContainer(energyContainer = MachineEnergyContainer.input(this, listener));
         return builder.build();
     }
@@ -88,8 +87,7 @@ public abstract class BETickWorkMekanicalInscriber extends BlockEntityRecipeMach
     @Override
     protected IInventorySlotHolder getInitialInventory(IContentsListener listener,
             IContentsListener recipeCacheListener) {
-        InventorySlotHelper builder = InventorySlotHelper.forSideWithConfig(this::getDirection,
-                this::getConfig);
+        InventorySlotHelper builder = InventorySlotHelper.forSideWithConfig(this);
         builder.addSlot(topSlot = InputInventorySlot.at(
                 stack -> containsInputTMB(stack, middleSlot.getStack(), bottomSlot.getStack()),
                 this::containsInputT, recipeCacheListener, 46, 17));
@@ -106,10 +104,11 @@ public abstract class BETickWorkMekanicalInscriber extends BlockEntityRecipeMach
     }
 
     @Override
-    protected void onUpdateServer() {
-        super.onUpdateServer();
+    protected boolean onUpdateServer() {
+        boolean sendUpdate = super.onUpdateServer();
         energySlot.fillContainerOrConvert();
         lastEnergyUsage= recipeCacheLookupMonitor.updateAndProcess(energyContainer);
+        return sendUpdate;
     }
 
     @Override
@@ -123,7 +122,7 @@ public abstract class BETickWorkMekanicalInscriber extends BlockEntityRecipeMach
         return new MekanicalInscribeCachedRecipe(recipe, recheckAllRecipeErrors, topHandler, middleHandler,
                 bottomHandler, outputHandler)
                 .setErrorsChanged(this::onErrorsChanged)
-                .setCanHolderFunction(() -> MekanismUtils.canFunction(this))
+                .setCanHolderFunction(this::canFunction)
                 .setActive(this::setActive)
                 .setEnergyRequirements(energyContainer::getEnergyPerTick, energyContainer)
                 .setOnFinish(this::markForSave)
@@ -144,13 +143,13 @@ public abstract class BETickWorkMekanicalInscriber extends BlockEntityRecipeMach
 
     @ComputerMethod(methodDescription = ComputerConstants.DESCRIPTION_GET_ENERGY_USAGE)
     public
-    FloatingLong getEnergyUsage() {
-        return getActive() ? lastEnergyUsage : FloatingLong.ZERO;
+    long getEnergyUsage() {
+        return getActive() ? lastEnergyUsage : 0L;
     }
 
     @Override
     public void addContainerTrackers(MekanismContainer container) {
         super.addContainerTrackers(container);
-        container.track(SyncableFloatingLong.create(this::getEnergyUsage, v -> lastEnergyUsage = v));
+        container.track(SyncableLong.create(this::getEnergyUsage, v -> lastEnergyUsage = v));
     }
 }

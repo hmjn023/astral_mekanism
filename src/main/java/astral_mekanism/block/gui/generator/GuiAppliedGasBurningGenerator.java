@@ -37,7 +37,7 @@ public class GuiAppliedGasBurningGenerator
         addRenderableWidget(new GuiMEKeySlot(this, 115, 34, tile::getMeStorage, () -> tile.energyKey));
         addRenderableWidget(new GuiUpArrow(this, 68, 38));
         addRenderableWidget(new GuiProgress(tile::getActive, ProgressType.BAR, this, 86, 38))
-                .jeiCategories(AMEJEIRecipeType.GAS_BURNING);
+                .recipeViewerCategories(AMEJEIRecipeType.GAS_BURNING);
         addRenderableWidget(new GuiInnerScreen(this, 81, 53, 34, 12));
         field = addRenderableWidget(new GuiTextField(this, 81, 53, 34, 12));
         field.setMaxLength(19);
@@ -47,16 +47,15 @@ public class GuiAppliedGasBurningGenerator
 
     @Override
     protected void drawForegroundText(@NotNull GuiGraphics guiGraphics, int mouseX, int mouseY) {
-        drawString(guiGraphics, title, titleLabelX, titleLabelY, titleTextColor());
-        drawString(guiGraphics, playerInventoryTitle, inventoryLabelX, inventoryLabelY, titleTextColor());
+        guiGraphics.drawString(font(), title, titleLabelX, titleLabelY, titleTextColor(), false);
+        renderInventoryText(guiGraphics);
         super.drawForegroundText(guiGraphics, mouseX, mouseY);
     }
 
     private void setEfficiency() {
         if (!field.getText().isEmpty()) {
             try {
-                AstralMekanism.packetHandler()
-                        .sendToServer(new PacketGuiSetLong(0, Long.parseLong(field.getText()), tile.getBlockPos()));
+                AstralMekanism.packetHandler().sendToServer(new PacketGuiSetLong(0, Long.parseLong(field.getText()), tile.getBlockPos()));
             } catch (NumberFormatException ignored) {
             }
             field.setText("");

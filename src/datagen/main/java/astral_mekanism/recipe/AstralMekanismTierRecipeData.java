@@ -1,6 +1,6 @@
 package astral_mekanism.recipe;
 
-import com.jerry.mekanism_extras.common.registries.ExtraItems;
+import com.jerry.mekextras.common.registries.ExtraItems;
 
 import appeng.core.definitions.AEItems;
 import astral_mekanism.AMETier;

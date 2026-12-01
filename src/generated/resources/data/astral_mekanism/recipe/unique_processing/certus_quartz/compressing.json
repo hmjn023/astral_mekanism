@@ -1,0 +1,24 @@
+{
+  "type": "mekanism:compressing",
+  "chemical_input": {
+    "amount": 5,
+    "chemical": "astral_mekanism:sparkling_singularity_rivulet"
+  },
+  "item_input": {
+    "type": "neoforge:compound",
+    "children": [
+      {
+        "tag": "astral_mekanism:feedstocks/certus_quartz"
+      },
+      {
+        "tag": "astral_mekanism:enriched_ores/certus_quartz"
+      }
+    ],
+    "count": 1
+  },
+  "output": {
+    "count": 20,
+    "id": "astral_mekanism:sparkling_certus_quartz_ore"
+  },
+  "per_tick_usage": true
+}

@@ -1,0 +1,10 @@
+{
+  "type": "mekanism:chemical_conversion",
+  "input": {
+    "item": "astral_mekanism:xp_crystal"
+  },
+  "output": {
+    "id": "astral_mekanism:xp",
+    "amount": 128000
+  }
+}

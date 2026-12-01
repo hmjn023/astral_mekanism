@@ -2,7 +2,7 @@ package astral_mekanism.tag;
 
 import java.util.concurrent.CompletableFuture;
 
-import org.jetbrains.annotations.Nullable;
+import javax.annotation.Nullable;
 
 import astral_mekanism.AMEConstants;
 import astral_mekanism.AMEProcessingData;
@@ -15,7 +15,7 @@ import net.minecraft.data.PackOutput;
 import net.minecraft.data.tags.ItemTagsProvider;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.level.block.Block;
-import net.minecraftforge.common.data.ExistingFileHelper;
+import net.neoforged.neoforge.common.data.ExistingFileHelper;
 
 public class AstralMekanismItemTags extends ItemTagsProvider {
 

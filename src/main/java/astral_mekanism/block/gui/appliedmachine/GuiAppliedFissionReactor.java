@@ -17,7 +17,7 @@ import mekanism.common.inventory.container.tile.MekanismTileContainer;
 import mekanism.common.util.MekanismUtils;
 import mekanism.common.util.UnitDisplayUtils.TemperatureUnit;
 import mekanism.common.util.text.InputValidator;
-import mekanism.generators.client.jei.GeneratorsJEIRecipeType;
+import mekanism.generators.client.recipe_viewer.GeneratorsRVRecipeType;
 import mekanism.generators.common.GeneratorsLang;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
@@ -37,7 +37,7 @@ public class GuiAppliedFissionReactor
         super.addGuiElements();
         addRenderableWidget(new GuiInnerScreen(this, 25, 4, 126, 30, () -> {
             return List.of(this.title, GeneratorsLang.GAS_BURN_RATE.translate(this.tile.getEfficiency()));
-        }).clearFormat()).jeiCategories(GeneratorsJEIRecipeType.FISSION);
+        }).clearFormat()).recipeViewerCategories(GeneratorsRVRecipeType.FISSION);
         addRenderableWidget(new GuiHeatTab(this, () -> {
             Component temp = MekanismUtils.getTemperatureDisplay(tile.getHeatCapacitor().getTemperature(),
                     TemperatureUnit.KELVIN, true);
@@ -81,8 +81,7 @@ public class GuiAppliedFissionReactor
     private void setEfficiency() {
         if (!field.getText().isEmpty()) {
             try {
-                AstralMekanism.packetHandler()
-                        .sendToServer(new PacketGuiSetLong(0, Long.parseLong(field.getText()), tile.getBlockPos()));
+                AstralMekanism.packetHandler().sendToServer(new PacketGuiSetLong(0, Long.parseLong(field.getText()), tile.getBlockPos()));
             } catch (NumberFormatException ignored) {
             }
             field.setText("");

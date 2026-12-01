@@ -1,0 +1,11 @@
+{
+  "type": "astral_mekanism:ame_gas_conversion",
+  "output": {
+    "amount": 1,
+    "id": "astral_mekanism:aqua_regia"
+  },
+  "input": {
+    "amount": 1,
+    "chemical": "mekanismelements:aqua_regia"
+  }
+}

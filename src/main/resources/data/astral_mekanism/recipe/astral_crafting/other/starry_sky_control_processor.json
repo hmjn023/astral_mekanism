@@ -1,0 +1,104 @@
+{
+    "type": "astral_mekanism:astral_crafting",
+    "itemInputA1": {
+        "item": "astral_mekanism:starry_sky_alloy_ingot",
+        "count": 2
+    },
+    "itemInputA2": {
+        "item": "mekanismelements:pellet_neutron_source",
+        "count": 8
+    },
+    "itemInputA3": {
+        "item": "megacells:bulk_cell_component",
+        "count": 2
+    },
+    "itemInputA4": {
+        "item": "mekanismelements:pellet_neutron_source",
+        "count": 8
+    },
+    "itemInputA5": {
+        "item": "astral_mekanism:starry_sky_alloy_ingot",
+        "count": 2
+    },
+    "itemInputB1": {
+        "item": "astral_mekanism:crystal_antimatter_charged"
+    },
+    "itemInputB2": {
+        "item": "evolvedmekanism:qio_drive_black_hole"
+    },
+    "itemInputB3": {
+        "item": "megacells:cell_component_256m",
+        "count": 2
+    },
+    "itemInputB4": {
+        "item": "mekanism_extras:qio_drive_singularity"
+    },
+    "itemInputB5": {
+        "item": "astral_mekanism:crystal_antimatter_charged"
+    },
+    "itemInputC1": {
+        "item": "astral_mekanism:polonium_containing_utility_dust",
+        "count": 16
+    },
+    "itemInputC2": {
+        "item": "astral_mekanism:firmament_processor"
+    },
+    "itemInputC3": {
+        "item": "minecraft:end_crystal",
+        "count": 16
+    },
+    "itemInputC4": {
+        "item": "astral_mekanism:illusion_control_circuit"
+    },
+    "itemInputC5": {
+        "item": "astral_mekanism:polonium_containing_utility_dust",
+        "count": 16
+    },
+    "itemInputD1": {
+        "item": "astral_mekanism:crystal_antimatter_charged"
+    },
+    "itemInputD2": {
+        "item": "mekanism_extras:qio_drive_singularity"
+    },
+    "itemInputD3": {
+        "item": "advanced_ae:quantum_storage_component",
+        "count": 2
+    },
+    "itemInputD4": {
+        "item": "evolvedmekanism:qio_drive_black_hole"
+    },
+    "itemInputD5": {
+        "item": "astral_mekanism:crystal_antimatter_charged"
+    },
+    "itemInputE1": {
+        "item": "astral_mekanism:starry_sky_alloy_ingot",
+        "count": 2
+    },
+    "itemInputE2": {
+        "item": "minecraft:nether_star",
+        "count": 8
+    },
+    "itemInputE3": {
+        "item": "advanced_ae:quantum_alloy_plate",
+        "count": 2
+    },
+    "itemInputE4": {
+        "item": "minecraft:nether_star",
+        "count": 8
+    },
+    "itemInputE5": {
+        "item": "astral_mekanism:starry_sky_alloy_ingot",
+        "count": 2
+    },
+    "fluidInput": {
+        "fluid": "astral_mekanism:mixed_lava",
+        "amount": 10000
+    },
+    "gasInput": {
+        "chemical": "astral_mekanism:sparkling_singularity_rivulet",
+        "amount": 10000
+    },
+    "output": {
+        "id": "astral_mekanism:starry_sky_control_processor"
+    }
+}

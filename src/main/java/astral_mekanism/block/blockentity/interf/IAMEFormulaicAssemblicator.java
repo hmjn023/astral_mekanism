@@ -1,17 +1,19 @@
 package astral_mekanism.block.blockentity.interf;
 
-import mekanism.api.math.FloatingLong;
+import org.jetbrains.annotations.Nullable;
+
 import mekanism.common.capabilities.energy.MachineEnergyContainer;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.crafting.CraftingRecipe;
 
 public interface IAMEFormulaicAssemblicator {
     MachineEnergyContainer<?> getEnergyContainer();
 
-    void setSavedRecipe(CraftingRecipe recipe);
+    void setSavedRecipe(@Nullable ResourceLocation recipeId);
 
     CraftingRecipe getSavedRecipe();
 
     double getScaledProgress();
 
-    FloatingLong getEnergyUsage();
+    long getEnergyUsage();
 }

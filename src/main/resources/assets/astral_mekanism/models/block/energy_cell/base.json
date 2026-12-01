@@ -3,8 +3,8 @@
 	"credit": "Made with Blockbench",
 	"parent": "block/block",
 	"textures": {
-		"particle": "ae2:block/energy_cell",
-		"base": "ae2:block/energy_cell",
+		"particle": "ae2:block/energy_cell_0",
+		"base": "ae2:block/energy_cell_0",
 		"frame": "astral_mekanism:block/energy_cell/logic_frame"
 	},
 	"elements": [

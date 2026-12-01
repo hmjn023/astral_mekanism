@@ -12,14 +12,14 @@ import astral_mekanism.recipes.inputRecipeCache.AstralCraftingRecipeCache;
 import astral_mekanism.recipes.lookup.AstralCraftingRecipeLookUpHandler;
 import astral_mekanism.recipes.recipe.AstralCraftingRecipe;
 import astral_mekanism.registries.AMERecipeTypes;
+import astral_mekanism.util.AMESideConfig;
 import mekanism.api.IContentsListener;
-import mekanism.api.chemical.ChemicalTankBuilder;
-import mekanism.api.chemical.gas.Gas;
-import mekanism.api.chemical.gas.GasStack;
-import mekanism.api.chemical.gas.IGasTank;
+import mekanism.api.chemical.BasicChemicalTank;
+import mekanism.api.chemical.Chemical;
+import mekanism.api.chemical.ChemicalStack;
+import mekanism.api.chemical.IChemicalTank;
 import mekanism.api.inventory.IInventorySlot;
-import mekanism.api.math.FloatingLong;
-import mekanism.api.providers.IBlockProvider;
+import net.minecraft.core.Holder;
 import mekanism.api.recipes.cache.CachedRecipe;
 import mekanism.api.recipes.cache.CachedRecipe.OperationTracker.RecipeError;
 import mekanism.api.recipes.inputs.IInputHandler;
@@ -41,18 +41,17 @@ import mekanism.common.inventory.slot.EnergyInventorySlot;
 import mekanism.common.inventory.slot.FluidInventorySlot;
 import mekanism.common.inventory.slot.InputInventorySlot;
 import mekanism.common.inventory.slot.OutputInventorySlot;
-import mekanism.common.inventory.slot.chemical.GasInventorySlot;
+import mekanism.common.inventory.slot.chemical.ChemicalInventorySlot;
 import mekanism.common.inventory.warning.WarningTracker.WarningType;
 import mekanism.common.lib.transmitter.TransmissionType;
 import mekanism.common.recipe.IMekanismRecipeTypeProvider;
-import mekanism.common.tile.component.TileComponentConfig;
 import mekanism.common.tile.component.TileComponentEjector;
 import mekanism.common.tile.prefab.TileEntityProgressMachine;
-import mekanism.common.util.MekanismUtils;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraftforge.fluids.FluidStack;
+import net.neoforged.neoforge.fluids.FluidStack;
 
 public class BEAstralCrafter extends TileEntityProgressMachine<AstralCraftingRecipe>
         implements AstralCraftingRecipeLookUpHandler {
@@ -104,27 +103,27 @@ public class BEAstralCrafter extends TileEntityProgressMachine<AstralCraftingRec
             RecipeError.NOT_ENOUGH_OUTPUT_SPACE);
     private InputInventorySlot[] inputSlots;
     private BasicFluidTank fluidTank;
-    private IGasTank gasTank;
+    private IChemicalTank gasTank;
     private OutputInventorySlot outputSlot;
     private MachineEnergyContainer<BEAstralCrafter> energyContainer;
     private FluidInventorySlot fluidSlot;
-    private GasInventorySlot gasSlot;
+    private ChemicalInventorySlot gasSlot;
     private EnergyInventorySlot energySlot;
     private final IInputHandler<ItemStack>[] itemInputHandlers;
     private final IInputHandler<FluidStack> fluidInputHandler;
-    private final IInputHandler<GasStack> gasInputHandler;
+    private final IInputHandler<ChemicalStack> gasInputHandler;
     private final IOutputHandler<ItemStack> outputHandler;
 
     @SuppressWarnings("unchecked")
-    public BEAstralCrafter(IBlockProvider blockProvider, BlockPos pos, BlockState state) {
+    public BEAstralCrafter(Holder<Block> blockProvider, BlockPos pos, BlockState state) {
         super(blockProvider, pos, state, TRACKED_ERROR_TYPES, 100);
-        configComponent = new TileComponentConfig(this, TransmissionType.ENERGY, TransmissionType.ITEM,
-                TransmissionType.FLUID, TransmissionType.GAS);
-        configComponent.setupInputConfig(TransmissionType.ENERGY, energyContainer);
-        configComponent.setupItemIOConfig(List.<IInventorySlot>of(inputSlots), List.<IInventorySlot>of(outputSlot),
+
+        AMESideConfig.setupInputConfig(configComponent, TransmissionType.ENERGY, energyContainer);
+        AMESideConfig.setupItemIOConfig(configComponent, List.<IInventorySlot>of(inputSlots),
+                List.<IInventorySlot>of(outputSlot),
                 energySlot, false);
-        configComponent.setupInputConfig(TransmissionType.FLUID, fluidTank);
-        configComponent.setupInputConfig(TransmissionType.GAS, gasTank);
+        AMESideConfig.setupInputConfig(configComponent, TransmissionType.FLUID, fluidTank);
+        AMESideConfig.setupInputConfig(configComponent, TransmissionType.CHEMICAL, gasTank);
         ejectorComponent = new TileComponentEjector(this);
         ejectorComponent.setOutputData(configComponent, TransmissionType.ITEM);
         this.itemInputHandlers = new IInputHandler[25];
@@ -139,12 +138,11 @@ public class BEAstralCrafter extends TileEntityProgressMachine<AstralCraftingRec
     @NotNull
     @Override
     protected IInventorySlotHolder getInitialInventory(IContentsListener listener,
-            IContentsListener recipeCacheListener) {
-        InventorySlotHelper builder = InventorySlotHelper.forSideWithConfig(this::getDirection,
-                this::getConfig);
+            IContentsListener recipeCacheListener, IContentsListener recipeCacheUnpauseListener) {
+        InventorySlotHelper builder = InventorySlotHelper.forSideWithConfig(this);
         builder.addSlot(fluidSlot = FluidInventorySlot.fill(fluidTank, recipeCacheListener, 8, 90))
                 .setSlotOverlay(SlotOverlay.MINUS);
-        builder.addSlot(gasSlot = GasInventorySlot.fill(gasTank, recipeCacheListener, 26, 90))
+        builder.addSlot(gasSlot = ChemicalInventorySlot.fill(gasTank, recipeCacheListener, 26, 90))
                 .setSlotOverlay(SlotOverlay.MINUS);
         builder.addSlot(energySlot = EnergyInventorySlot.fill(energyContainer, recipeCacheListener, 170, 18));
         inputSlots = new InputInventorySlot[25];
@@ -168,8 +166,8 @@ public class BEAstralCrafter extends TileEntityProgressMachine<AstralCraftingRec
     @NotNull
     @Override
     protected IFluidTankHolder getInitialFluidTanks(IContentsListener listener,
-            IContentsListener recipeCacheListener) {
-        FluidTankHelper builder = FluidTankHelper.forSideWithConfig(this::getDirection, this::getConfig);
+            IContentsListener recipeCacheListener, IContentsListener recipeCacheUnpauseListener) {
+        FluidTankHelper builder = FluidTankHelper.forSideWithConfig(this);
         builder.addTank(fluidTank = BasicFluidTank.input(10000,
                 stack -> containsInputFluidOther(stack,
                         Arrays.stream(inputSlots).map(IInventorySlot::getStack).toArray(ItemStack[]::new),
@@ -180,11 +178,11 @@ public class BEAstralCrafter extends TileEntityProgressMachine<AstralCraftingRec
 
     @NotNull
     @Override
-    protected IChemicalTankHolder<Gas, GasStack, IGasTank> getInitialGasTanks(IContentsListener listener,
-            IContentsListener recipeCacheListener) {
-        ChemicalTankHelper<Gas, GasStack, IGasTank> builder = ChemicalTankHelper
-                .forSideGasWithConfig(this::getDirection, this::getConfig);
-        builder.addTank(gasTank = ChemicalTankBuilder.GAS.input(10000,
+    protected IChemicalTankHolder getInitialChemicalTanks(IContentsListener listener,
+            IContentsListener recipeCacheListener, IContentsListener recipeCacheUnpauseListener) {
+        ChemicalTankHelper builder = ChemicalTankHelper
+                .forSideWithConfig(this);
+        builder.addTank(gasTank = BasicChemicalTank.input(10000,
                 gas -> containsInputGasOther(gas,
                         Arrays.stream(inputSlots).map(IInventorySlot::getStack).toArray(ItemStack[]::new),
                         fluidTank.getFluid()),
@@ -195,20 +193,20 @@ public class BEAstralCrafter extends TileEntityProgressMachine<AstralCraftingRec
     @NotNull
     @Override
     protected IEnergyContainerHolder getInitialEnergyContainers(IContentsListener listener,
-            IContentsListener recipeCacheListener) {
-        EnergyContainerHelper builder = EnergyContainerHelper.forSideWithConfig(this::getDirection,
-                this::getConfig);
-        builder.addContainer(energyContainer = MachineEnergyContainer.input(this, listener));
+            IContentsListener recipeCacheListener, IContentsListener recipeCacheUnpauseListener) {
+        EnergyContainerHelper builder = EnergyContainerHelper.forSideWithConfig(this);
+        builder.addContainer(energyContainer = MachineEnergyContainer.input(this, recipeCacheUnpauseListener));
         return builder.build();
     }
 
     @Override
-    protected void onUpdateServer() {
-        super.onUpdateServer();
+    protected boolean onUpdateServer() {
+        boolean sendUpdate = super.onUpdateServer();
         energySlot.fillContainerOrConvert();
         fluidSlot.fillTank();
         gasSlot.fillTankOrConvert();
         recipeCacheLookupMonitor.updateAndProcess();
+        return sendUpdate;
     }
 
     @Override
@@ -217,7 +215,7 @@ public class BEAstralCrafter extends TileEntityProgressMachine<AstralCraftingRec
         return new AstralCraftingCachedRecipe(recipe, recheckAllRecipeErrors, itemInputHandlers, fluidInputHandler,
                 gasInputHandler, outputHandler)
                 .setErrorsChanged(this::onErrorsChanged)
-                .setCanHolderFunction(() -> MekanismUtils.canFunction(this))
+                .setCanHolderFunction(this::canFunction)
                 .setActive(this::setActive)
                 .setEnergyRequirements(energyContainer::getEnergyPerTick, energyContainer)
                 .setRequiredTicks(this::getTicksRequired)
@@ -231,7 +229,7 @@ public class BEAstralCrafter extends TileEntityProgressMachine<AstralCraftingRec
     }
 
     @Override
-    public @NotNull IMekanismRecipeTypeProvider<AstralCraftingRecipe, AstralCraftingRecipeCache> getRecipeType() {
+    public @NotNull IMekanismRecipeTypeProvider<AstralCraftingRecipe.Input, AstralCraftingRecipe, AstralCraftingRecipeCache> getRecipeType() {
         return AMERecipeTypes.ASTRAL_CRAFTING;
     }
 
@@ -243,12 +241,12 @@ public class BEAstralCrafter extends TileEntityProgressMachine<AstralCraftingRec
         return fluidTank;
     }
 
-    public IGasTank getGasTank() {
+    public IChemicalTank getGasTank() {
         return gasTank;
     }
 
-    public FloatingLong getEnergyUsage() {
-        return getActive() ? energyContainer.getEnergyPerTick() : FloatingLong.ZERO;
+    public long getEnergyUsage() {
+        return getActive() ? energyContainer.getEnergyPerTick() : 0L;
     }
 
 }

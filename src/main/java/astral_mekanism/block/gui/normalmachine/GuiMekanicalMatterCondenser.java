@@ -11,8 +11,9 @@ import mekanism.client.gui.element.gauge.GaugeType;
 import mekanism.client.gui.element.gauge.GuiFluidGauge;
 import mekanism.client.gui.element.progress.GuiProgress;
 import mekanism.client.gui.element.progress.ProgressType;
-import mekanism.common.Mekanism;
+import mekanism.client.gui.tooltip.TooltipUtils;
 import mekanism.common.inventory.container.tile.MekanismTileContainer;
+import mekanism.common.network.PacketUtils;
 import mekanism.common.network.to_server.PacketGuiInteract;
 import mekanism.common.network.to_server.PacketGuiInteract.GuiInteraction;
 import net.minecraft.client.gui.GuiGraphics;
@@ -32,7 +33,7 @@ public class GuiMekanicalMatterCondenser
     protected void addGuiElements() {
         super.addGuiElements();
         addRenderableWidget(new GuiProgress(tile::getScaledProgress, ProgressType.BAR, this, 86, 38))
-                .jeiCategories(AMEJEIRecipeType.MATTER_CONDENSER);
+                .recipeViewerCategories(AMEJEIRecipeType.MATTER_CONDENSER);
         addRenderableWidget(new GuiFluidGauge(tile::getInputTank, () -> tile.getFluidTanks(null),
                 GaugeType.STANDARD, this, 27, 12));
         addRenderableWidget(new CondenserToggleButton(this));
@@ -41,7 +42,7 @@ public class GuiMekanicalMatterCondenser
     @Override
     protected void drawForegroundText(@NotNull GuiGraphics guiGraphics, int mouseX, int mouseY) {
         renderTitleText(guiGraphics);
-        drawString(guiGraphics, playerInventoryTitle, inventoryLabelX, inventoryLabelY, titleTextColor());
+        renderInventoryText(guiGraphics);
         super.drawForegroundText(guiGraphics, mouseX, mouseY);
     }
 
@@ -51,23 +52,19 @@ public class GuiMekanicalMatterCondenser
 
         public CondenserToggleButton(GuiMekanicalMatterCondenser gui) {
             super(gui, 135, 34, 18, 18, Component.empty(),
-                    () -> Mekanism.packetHandler()
-                            .sendToServer(new PacketGuiInteract(GuiInteraction.NEXT_MODE, gui.tile)),
-                    () -> Mekanism.packetHandler()
-                            .sendToServer(new PacketGuiInteract(GuiInteraction.PREVIOUS_MODE, gui.tile)),
-                    gui.getOnHover(() -> {
-                        CondenserOutput t = gui.tile.getMode();
-                        if (t == CondenserOutput.MATTER_BALLS) {
-                            return Component.translatable("gui.tooltips.ae2.MatterBalls",
-                                    CondenserOutput.MATTER_BALLS.requiredPower);
-                        }
-                        if (t == CondenserOutput.SINGULARITY) {
-                            return Component.translatable("gui.tooltips.ae2.Singularity",
-                                    CondenserOutput.SINGULARITY.requiredPower);
-                        }
-                        return Component.translatable("gui.tooltips.ae2.Trash");
-                    }));
+                    (element, mouseX, mouseY) -> PacketUtils.sendToServer(new PacketGuiInteract(GuiInteraction.NEXT_MODE, gui.tile)),
+                    (element, mouseX, mouseY) -> PacketUtils.sendToServer(new PacketGuiInteract(GuiInteraction.PREVIOUS_MODE, gui.tile)));
             this.gui = gui;
+        }
+
+        @Override
+        public void updateTooltip(int mouseX, int mouseY) {
+            Component tooltip = switch (gui.tile.getMode()) {
+                case MATTER_BALLS -> Component.translatable("gui.tooltips.ae2.MatterBalls", CondenserOutput.MATTER_BALLS.requiredPower);
+                case SINGULARITY -> Component.translatable("gui.tooltips.ae2.Singularity", CondenserOutput.SINGULARITY.requiredPower);
+                default -> Component.translatable("gui.tooltips.ae2.Trash");
+            };
+            setTooltip(TooltipUtils.create(tooltip));
         }
 
         @Override

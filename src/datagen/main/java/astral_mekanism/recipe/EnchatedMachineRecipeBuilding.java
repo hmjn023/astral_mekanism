@@ -2,12 +2,12 @@ package astral_mekanism.recipe;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.function.Consumer;
 import java.util.function.Function;
 
 import fixdol.mekanismelements.common.registries.MSBlocks;
 import fixdol.mekanismelements.common.registries.MSItems;
-import com.jerry.mekanism_extras.common.registries.ExtraItems;
+import com.jerry.mekextras.common.registries.ExtraItems;
+import com.jerry.mekextras.common.resource.ExtraResource;
 
 import astral_mekanism.AMEConstants;
 import astral_mekanism.registries.AMEItems;
@@ -17,18 +17,19 @@ import fr.iglee42.evolvedmekanism.registries.EMItems;
 import mekanism.api.providers.IBlockProvider;
 import mekanism.common.registries.MekanismBlocks;
 import mekanism.common.registries.MekanismItems;
-import net.minecraft.advancements.CriterionTriggerInstance;
-import net.minecraft.data.recipes.FinishedRecipe;
+import mekanism.common.resource.ResourceType;
+import net.minecraft.advancements.Criterion;
+import net.minecraft.data.recipes.RecipeOutput;
 import net.minecraft.data.recipes.RecipeCategory;
 import net.minecraft.data.recipes.ShapedRecipeBuilder;
 import net.minecraft.world.level.ItemLike;
 import net.minecraft.world.level.material.Fluids;
-import net.minecraftforge.fluids.FluidStack;
+import net.neoforged.neoforge.fluids.FluidStack;
 import net.pedroksl.advanced_ae.recipes.ReactionChamberRecipeBuilder;
 
 public class EnchatedMachineRecipeBuilding {
 
-    public static void build(Consumer<FinishedRecipe> consumer, Function<ItemLike, CriterionTriggerInstance> function) {
+    public static void build(RecipeOutput consumer, Function<ItemLike, Criterion<?>> function) {
         for (EnchantedAndNormal enchantedAndNormal : LIST_NORMAL) {
             ShapedRecipeBuilder.shaped(RecipeCategory.REDSTONE, enchantedAndNormal.enchanted)
                     .pattern("ACA")
@@ -61,7 +62,7 @@ public class EnchatedMachineRecipeBuilding {
                 .input(AMEMachines.COMPACT_APT, 1)
                 .input(EMItems.DENSE_CONTROL_CIRCUIT, 2)
                 .input(EMItems.SINGULAR_ALLOY, 4)
-                .input(ExtraItems.INGOT_NAQUADAH, 8)
+                .input(ExtraItems.PROCESSED_RESOURCES.get(ResourceType.INGOT, ExtraResource.NAQUADAH), 8)
                 .input(MSItems.NEUTRON_SOURCE_PELLET, 16)
                 .input(AMEItems.ENHANCED_CONTROL_CIRCUIT, 32)
                 .input(AMEItems.ENCHANTED_ALLOY, 64)

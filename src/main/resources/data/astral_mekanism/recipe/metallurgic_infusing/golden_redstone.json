@@ -1,0 +1,15 @@
+{
+  "type": "mekanism:metallurgic_infusing",
+  "item_input": {
+    "item": "minecraft:redstone",
+    "amount": 1
+  },
+  "chemical_input": {
+    "chemical": "mekanism:gold",
+    "amount": 80
+  },
+  "output": {
+    "id": "astral_mekanism:golden_redstone"
+  },
+  "per_tick_usage": false
+}

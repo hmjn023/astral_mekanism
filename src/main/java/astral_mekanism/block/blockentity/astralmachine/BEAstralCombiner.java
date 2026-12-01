@@ -4,7 +4,7 @@ import org.jetbrains.annotations.NotNull;
 
 import astral_mekanism.block.blockentity.prefab.BEDoubleItemToItemRecipeMachine;
 import mekanism.api.inventory.IInventorySlot;
-import mekanism.api.providers.IBlockProvider;
+import net.minecraft.core.Holder;
 import mekanism.api.recipes.CombinerRecipe;
 import mekanism.api.recipes.cache.CachedRecipe.OperationTracker.RecipeError;
 import mekanism.api.recipes.inputs.IInputHandler;
@@ -14,16 +14,18 @@ import mekanism.common.recipe.MekanismRecipeType;
 import mekanism.common.recipe.lookup.cache.InputRecipeCache.DoubleItem;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.item.crafting.RecipeInput;
 
 public class BEAstralCombiner extends BEDoubleItemToItemRecipeMachine {
 
-    public BEAstralCombiner(IBlockProvider blockProvider, BlockPos pos, BlockState state) {
+    public BEAstralCombiner(Holder<Block> blockProvider, BlockPos pos, BlockState state) {
         super(blockProvider, pos, state);
     }
 
     @Override
-    public @NotNull IMekanismRecipeTypeProvider<CombinerRecipe, DoubleItem<CombinerRecipe>> getRecipeType() {
+    public @NotNull IMekanismRecipeTypeProvider<RecipeInput, CombinerRecipe, DoubleItem<CombinerRecipe>> getRecipeType() {
         return MekanismRecipeType.COMBINING;
     }
 

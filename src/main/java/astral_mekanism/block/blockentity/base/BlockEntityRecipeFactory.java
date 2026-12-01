@@ -14,20 +14,7 @@ import astral_mekanism.generalrecipe.cachedrecipe.ICachedRecipe;
 import astral_mekanism.generalrecipe.lookup.handler.IUnifiedRecipeLookUpHandler;
 import astral_mekanism.generalrecipe.lookup.monitor.UnifiedRecipeCacheLookupMonitor;
 import mekanism.api.IContentsListener;
-import mekanism.api.chemical.gas.Gas;
-import mekanism.api.chemical.gas.GasStack;
-import mekanism.api.chemical.gas.IGasTank;
-import mekanism.api.chemical.infuse.IInfusionTank;
-import mekanism.api.chemical.infuse.InfuseType;
-import mekanism.api.chemical.infuse.InfusionStack;
-import mekanism.api.chemical.pigment.IPigmentTank;
-import mekanism.api.chemical.pigment.Pigment;
-import mekanism.api.chemical.pigment.PigmentStack;
-import mekanism.api.chemical.slurry.ISlurryTank;
-import mekanism.api.chemical.slurry.Slurry;
-import mekanism.api.chemical.slurry.SlurryStack;
-import mekanism.api.math.FloatingLong;
-import mekanism.api.providers.IBlockProvider;
+import net.minecraft.core.Holder;
 import mekanism.api.recipes.cache.CachedRecipe.OperationTracker.RecipeError;
 import mekanism.common.block.attribute.Attribute;
 import mekanism.common.capabilities.energy.MachineEnergyContainer;
@@ -40,12 +27,13 @@ import mekanism.common.capabilities.holder.fluid.IFluidTankHolder;
 import mekanism.common.capabilities.holder.slot.IInventorySlotHolder;
 import mekanism.common.capabilities.holder.slot.InventorySlotHelper;
 import mekanism.common.inventory.container.MekanismContainer;
-import mekanism.common.inventory.container.sync.SyncableFloatingLong;
+import mekanism.common.inventory.container.sync.SyncableLong;
 import mekanism.common.inventory.slot.EnergyInventorySlot;
 import mekanism.common.tile.prefab.TileEntityConfigurableMachine;
 import mekanism.common.tile.prefab.TileEntityRecipeMachine;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.item.crafting.Recipe;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 
 public abstract class BlockEntityRecipeFactory<RECIPE extends Recipe<?>, BE extends BlockEntityRecipeFactory<RECIPE, BE>>
@@ -57,11 +45,11 @@ public abstract class BlockEntityRecipeFactory<RECIPE extends Recipe<?>, BE exte
     protected BooleanSupplier[] recheckAllRecipeErrors;
     protected final ErrorTracker errorTracker;
     private final boolean[] activeStates;
-    private FloatingLong lastUsage = FloatingLong.ZERO;
+    private long lastUsage;
     protected MachineEnergyContainer<BE> energyContainer;
     protected EnergyInventorySlot energySlot;
 
-    protected BlockEntityRecipeFactory(IBlockProvider blockProvider, BlockPos pos, BlockState state,
+    protected BlockEntityRecipeFactory(Holder<Block> blockProvider, BlockPos pos, BlockState state,
             List<RecipeError> errorTypes, Set<RecipeError> globalErrorTypes) {
         super(blockProvider, pos, state);
         this.activeStates = new boolean[tier.processes];
@@ -91,7 +79,7 @@ public abstract class BlockEntityRecipeFactory<RECIPE extends Recipe<?>, BE exte
     @Override
     protected void presetVariables() {
         super.presetVariables();
-        tier = Attribute.getTier(getBlockType(), AMETier.class);
+        tier = Attribute.getTier(getBlockHolder().value(), AMETier.class);
         recipeCacheLookupMonitors = new UnifiedRecipeCacheLookupMonitor[tier.processes];
         for (int i = 0; i < recipeCacheLookupMonitors.length; i++) {
             recipeCacheLookupMonitors[i] = createRecipeCacheLookupMonitor(i);
@@ -123,7 +111,7 @@ public abstract class BlockEntityRecipeFactory<RECIPE extends Recipe<?>, BE exte
     @NotNull
     @Override
     protected IEnergyContainerHolder getInitialEnergyContainers(IContentsListener listener) {
-        EnergyContainerHelper builder = EnergyContainerHelper.forSideWithConfig(this::getDirection, this::getConfig);
+        EnergyContainerHelper builder = EnergyContainerHelper.forSideWithConfig(this);
         builder.addContainer(energyContainer = MachineEnergyContainer.input(getSelf(), listener));
         return builder.build();
     }
@@ -136,7 +124,7 @@ public abstract class BlockEntityRecipeFactory<RECIPE extends Recipe<?>, BE exte
     @Override
     protected IInventorySlotHolder getInitialInventory(IContentsListener listener) {
         InventorySlotHelper builder = addSlots(
-                InventorySlotHelper.forSideWithConfig(this::getDirection, this::getConfig), listener,
+                InventorySlotHelper.forSideWithConfig(this), listener,
                 getSecondLister(listener));
         builder.addSlot(
                 energySlot = EnergyInventorySlot.fillOrConvert(energyContainer, this::getLevel, listener, 3, 18));
@@ -151,7 +139,7 @@ public abstract class BlockEntityRecipeFactory<RECIPE extends Recipe<?>, BE exte
     @NotNull
     @Override
     protected IFluidTankHolder getInitialFluidTanks(IContentsListener listener) {
-        return addFluidTanks(FluidTankHelper.forSideWithConfig(this::getDirection, this::getConfig), listener,
+        return addFluidTanks(FluidTankHelper.forSideWithConfig(this), listener,
                 getSecondLister(listener)).build();
     }
 
@@ -162,64 +150,21 @@ public abstract class BlockEntityRecipeFactory<RECIPE extends Recipe<?>, BE exte
 
     @NotNull
     @Override
-    public IChemicalTankHolder<Gas, GasStack, IGasTank> getInitialGasTanks(IContentsListener listener) {
-        return addGasTanks(ChemicalTankHelper.forSideGasWithConfig(this::getDirection, this::getConfig), listener,
-                getSecondLister(listener)).build();
+    public IChemicalTankHolder getInitialChemicalTanks(IContentsListener listener) {
+        return addChemicalTanks(ChemicalTankHelper.forSideWithConfig(this), listener, getSecondLister(listener))
+                .build();
     }
 
-    protected ChemicalTankHelper<Gas, GasStack, IGasTank> addGasTanks(
-            ChemicalTankHelper<Gas, GasStack, IGasTank> builder, IContentsListener listener,
-            IContentsListener updateSortingListener) {
-        return builder;
-    }
-
-    @NotNull
-    @Override
-    public IChemicalTankHolder<InfuseType, InfusionStack, IInfusionTank> getInitialInfusionTanks(
-            IContentsListener listener) {
-        return addInfusionTanks(ChemicalTankHelper.forSideInfusionWithConfig(this::getDirection, this::getConfig),
-                listener,
-                getSecondLister(listener)).build();
-    }
-
-    protected ChemicalTankHelper<InfuseType, InfusionStack, IInfusionTank> addInfusionTanks(
-            ChemicalTankHelper<InfuseType, InfusionStack, IInfusionTank> builder, IContentsListener listener,
-            IContentsListener updateSortingListener) {
-        return builder;
-    }
-
-    @NotNull
-    @Override
-    public IChemicalTankHolder<Pigment, PigmentStack, IPigmentTank> getInitialPigmentTanks(IContentsListener listener) {
-        return addPigmentTanks(ChemicalTankHelper.forSidePigmentWithConfig(this::getDirection, this::getConfig),
-                listener,
-                getSecondLister(listener)).build();
-    }
-
-    protected ChemicalTankHelper<Pigment, PigmentStack, IPigmentTank> addPigmentTanks(
-            ChemicalTankHelper<Pigment, PigmentStack, IPigmentTank> builder, IContentsListener listener,
-            IContentsListener updateSortingListener) {
-        return builder;
-    }
-
-    @NotNull
-    @Override
-    public IChemicalTankHolder<Slurry, SlurryStack, ISlurryTank> getInitialSlurryTanks(IContentsListener listener) {
-        return addSlurryTanks(ChemicalTankHelper.forSideSlurryWithConfig(this::getDirection, this::getConfig), listener,
-                getSecondLister(listener)).build();
-    }
-
-    protected ChemicalTankHelper<Slurry, SlurryStack, ISlurryTank> addSlurryTanks(
-            ChemicalTankHelper<Slurry, SlurryStack, ISlurryTank> builder, IContentsListener listener,
+    protected ChemicalTankHelper addChemicalTanks(ChemicalTankHelper builder, IContentsListener listener,
             IContentsListener updateSortingListener) {
         return builder;
     }
 
     @Override
-    protected void onUpdateServer() {
-        super.onUpdateServer();
+    protected boolean onUpdateServer() {
+        boolean sendUpdate = super.onUpdateServer();
         energySlot.fillContainerOrConvert();
-        FloatingLong prev = energyContainer.getEnergy().copy();
+        long previousEnergy = energyContainer.getEnergy();
         for (int i = 0; i < recipeCacheLookupMonitors.length; i++) {
             if (!recipeCacheLookupMonitors[i].updateAndProcess()) {
                 activeStates[i] = false;
@@ -233,10 +178,11 @@ public abstract class BlockEntityRecipeFactory<RECIPE extends Recipe<?>, BE exte
             }
         }
         setActive(isActive);
-        lastUsage = isActive ? prev.minusEqual(energyContainer.getEnergy()) : FloatingLong.ZERO;
+        lastUsage = isActive ? Math.max(0, previousEnergy - energyContainer.getEnergy()) : 0;
+        return sendUpdate;
     }
 
-    public FloatingLong getEnergyUsage() {
+    public long getEnergyUsage() {
         return lastUsage;
     }
 
@@ -244,7 +190,7 @@ public abstract class BlockEntityRecipeFactory<RECIPE extends Recipe<?>, BE exte
     public void addContainerTrackers(MekanismContainer container) {
         super.addContainerTrackers(container);
         errorTracker.track(container);
-        container.track(SyncableFloatingLong.create(this::getEnergyUsage, value -> lastUsage = value));
+        container.track(SyncableLong.create(this::getEnergyUsage, value -> lastUsage = value));
     }
 
     @Override

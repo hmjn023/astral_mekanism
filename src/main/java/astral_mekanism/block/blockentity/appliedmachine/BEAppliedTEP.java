@@ -1,5 +1,6 @@
 package astral_mekanism.block.blockentity.appliedmachine;
 
+import java.util.Set;
 import org.jetbrains.annotations.NotNull;
 
 import appeng.api.config.Actionable;
@@ -10,9 +11,10 @@ import appeng.api.storage.MEStorage;
 import astral_mekanism.block.blockentity.base.BENetworkConfigurableMachine;
 import astral_mekanism.block.blockentity.interf.applied.IAppliedSingleToSingleMachine;
 import astral_mekanism.item.recipecard.FluidIngredientCardItem;
+import astral_mekanism.util.AMESideConfig;
 import mekanism.api.IContentsListener;
 import mekanism.api.heat.HeatAPI;
-import mekanism.api.providers.IBlockProvider;
+import net.minecraft.core.Holder;
 import mekanism.common.CommonWorldTickHandler;
 import mekanism.common.capabilities.heat.BasicHeatCapacitor;
 import mekanism.common.capabilities.heat.CachedAmbientTemperature;
@@ -29,11 +31,12 @@ import mekanism.common.lib.transmitter.TransmissionType;
 import mekanism.common.recipe.MekanismRecipeType;
 import mekanism.common.tile.component.TileComponentConfig;
 import mekanism.common.tile.component.TileComponentEjector;
-import mekanism.common.util.MekanismUtils;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.RecipeHolder;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraftforge.fluids.FluidStack;
+import net.neoforged.neoforge.fluids.FluidStack;
 
 public class BEAppliedTEP extends BENetworkConfigurableMachine implements IAppliedSingleToSingleMachine {
 
@@ -46,10 +49,10 @@ public class BEAppliedTEP extends BENetworkConfigurableMachine implements IAppli
     private double lastEnvironmentLoss;
     private double lastTransferLoss;
 
-    public BEAppliedTEP(IBlockProvider blockProvider, BlockPos pos, BlockState state) {
+    public BEAppliedTEP(Holder<Block> blockProvider, BlockPos pos, BlockState state) {
         super(blockProvider, pos, state);
-        configComponent = new TileComponentConfig(this, TransmissionType.HEAT);
-        configComponent.setupOutputConfig(TransmissionType.HEAT, heatCapacitor);
+        configComponent = new TileComponentConfig(this, Set.of(TransmissionType.HEAT));
+        AMESideConfig.setupOutputConfig(configComponent, TransmissionType.HEAT, heatCapacitor);
         ejectorComponent = new TileComponentEjector(this);
         lastEnvironmentLoss = 0d;
         lastTransferLoss = 0d;
@@ -58,7 +61,7 @@ public class BEAppliedTEP extends BENetworkConfigurableMachine implements IAppli
     @NotNull
     @Override
     protected IInventorySlotHolder getInitialInventory(IContentsListener listener) {
-        InventorySlotHelper builder = InventorySlotHelper.forSideWithConfig(this::getDirection, this::getConfig);
+        InventorySlotHelper builder = InventorySlotHelper.forSideWithConfig(this);
         builder.addSlot(
                 cardSlot = InputInventorySlot.at(stack -> stack.getItem() instanceof FluidIngredientCardItem, () -> {
                     listener.onContentsChanged();
@@ -74,6 +77,12 @@ public class BEAppliedTEP extends BENetworkConfigurableMachine implements IAppli
         outputAmount = 0;
     }
 
+    @Override
+    public void onReady() {
+        super.onReady();
+        recalculateRecipeInfo();
+    }
+
     private void recalculateRecipeInfo() {
         if (cardSlot.isEmpty()) {
             removeRecipeInfo();
@@ -85,7 +94,7 @@ public class BEAppliedTEP extends BENetworkConfigurableMachine implements IAppli
             if (key != null && hasLevel()) {
                 FluidStack keyStack = key.toStack(0x7fffffff);
                 level.getRecipeManager().getAllRecipesFor(MekanismRecipeType.EVAPORATING.get())
-                        .stream()
+                        .stream().map(RecipeHolder::value)
                         .filter(r -> r.test(keyStack))
                         .findFirst()
                         .ifPresentOrElse(r -> {
@@ -112,13 +121,13 @@ public class BEAppliedTEP extends BENetworkConfigurableMachine implements IAppli
         return builder.build();
     }
 
-    protected void onUpdateServer() {
-        super.onUpdateServer();
+    protected boolean onUpdateServer() {
+        boolean sendUpdate = super.onUpdateServer();
         if (CommonWorldTickHandler.flushTagAndRecipeCaches) {
             recalculateRecipeInfo();
         }
         MEStorage storage = getMeStorage();
-        if (MekanismUtils.canFunction(this) && inputKey != null && storage != null) {
+        if (canFunction() && inputKey != null && storage != null) {
             IActionSource source = IActionSource.ofMachine(this);
             long operations = Math.min(
                     storage.extract(inputKey, Long.MAX_VALUE, Actionable.SIMULATE, source) / inputAmount,
@@ -129,10 +138,11 @@ public class BEAppliedTEP extends BENetworkConfigurableMachine implements IAppli
                 storage.extract(inputKey, operations * inputAmount, Actionable.MODULATE, source);
                 storage.insert(outputKey, operations * outputAmount, Actionable.MODULATE, source);
                 setActive(true);
-                return;
+                return sendUpdate;
             }
         }
         setActive(false);
+        return sendUpdate;
     }
 
     public AEKey getInputKey() {

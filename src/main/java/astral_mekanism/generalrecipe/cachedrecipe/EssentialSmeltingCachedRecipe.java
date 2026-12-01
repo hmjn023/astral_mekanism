@@ -7,13 +7,14 @@ import org.jetbrains.annotations.Nullable;
 
 import astral_mekanism.recipes.output.ItemInfuseOutput;
 import astral_mekanism.registries.AMEInfuseTypes;
-import mekanism.api.chemical.infuse.InfusionStack;
+import mekanism.api.chemical.ChemicalStack;
 import mekanism.api.recipes.cache.CachedRecipe.OperationTracker;
 import mekanism.api.recipes.ingredients.ItemStackIngredient;
 import mekanism.api.recipes.ingredients.creator.IItemStackIngredientCreator;
 import mekanism.api.recipes.ingredients.creator.IngredientCreatorAccess;
 import mekanism.api.recipes.inputs.IInputHandler;
 import mekanism.api.recipes.outputs.IOutputHandler;
+import net.minecraft.core.RegistryAccess;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.SmeltingRecipe;
 
@@ -35,10 +36,7 @@ public class EssentialSmeltingCachedRecipe extends GeneralCachedRecipe<SmeltingR
         this.inputHandler = inputHandler;
         this.outputHandler = outputHandler;
         IItemStackIngredientCreator creator = IngredientCreatorAccess.item();
-        this.inputIngredient = creator.createMulti(
-                recipe.getIngredients().stream()
-                        .map(creator::from)
-                        .toArray(ItemStackIngredient[]::new));
+        this.inputIngredient = creator.from(recipe.getIngredients().getFirst());
         this.xpUpgrade = xpUpgrade;
     }
 
@@ -52,8 +50,8 @@ public class EssentialSmeltingCachedRecipe extends GeneralCachedRecipe<SmeltingR
             } else {
                 long xp = (long) (recipe.getExperience() * 100 * (1l << xpUpgrade.getAsInt() * 2));
                 recipeInput = inputHandler.getRecipeInput(inputIngredient);
-                recipeOutput = new ItemInfuseOutput(recipe.getResultItem(null),
-                        xp <= 0 ? InfusionStack.EMPTY : AMEInfuseTypes.XP.getStack(xp));
+                recipeOutput = new ItemInfuseOutput(recipe.getResultItem(RegistryAccess.EMPTY),
+                        xp <= 0 ? ChemicalStack.EMPTY : AMEInfuseTypes.XP.asStack(xp));
                 if (recipeInput.isEmpty() || recipeOutput.itemStack().isEmpty()) {
                     tracker.mismatchedRecipe();
                     return;
@@ -79,7 +77,7 @@ public class EssentialSmeltingCachedRecipe extends GeneralCachedRecipe<SmeltingR
     }
 
     public static IOutputHandler<ItemInfuseOutput> merge(IOutputHandler<ItemStack> itemOutputHandler,
-            IOutputHandler<InfusionStack> infusionOutputHandler) {
+            IOutputHandler<ChemicalStack> infusionOutputHandler) {
         return new IOutputHandler<ItemInfuseOutput>() {
 
             @Override

@@ -20,50 +20,49 @@ import astral_mekanism.recipes.serializer.FluidFluidToFluidRecipeSerializer;
 import astral_mekanism.recipes.serializer.GasInfusionToFluidRecipeSerializer;
 import astral_mekanism.recipes.serializer.MekanicalTransformRecipeSerializer;
 import astral_mekanism.recipes.serializer.ReconstructionRecipeSerializer;
-import mekanism.api.recipes.GasToGasRecipe;
-import mekanism.api.recipes.ItemStackToItemStackRecipe;
-import mekanism.common.recipe.serializer.GasToGasRecipeSerializer;
-import mekanism.common.recipe.serializer.ItemStackToItemStackRecipeSerializer;
-import mekanism.common.registration.impl.RecipeSerializerDeferredRegister;
-import mekanism.common.registration.impl.RecipeSerializerRegistryObject;
+import mekanism.common.recipe.serializer.MekanismRecipeSerializer;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.world.item.crafting.RecipeSerializer;
+import net.neoforged.neoforge.registries.DeferredHolder;
+import net.neoforged.neoforge.registries.DeferredRegister;
 
 public class AMERecipeSerializers {
 
     private AMERecipeSerializers() {
     }
 
-    public static final RecipeSerializerDeferredRegister RECIPE_SERIALIZERS = new RecipeSerializerDeferredRegister(
-            AMEConstants.MODID);
+    public static final DeferredRegister<RecipeSerializer<?>> RECIPE_SERIALIZERS = DeferredRegister.create(
+            Registries.RECIPE_SERIALIZER, AMEConstants.MODID);
 
-    public static final RecipeSerializerRegistryObject<FluidFluidToFluidRecipe> FLUID_INFUSER_RECIPE = RECIPE_SERIALIZERS
+    public static final DeferredHolder<RecipeSerializer<?>, RecipeSerializer<FluidFluidToFluidRecipe>> FLUID_INFUSER_RECIPE = RECIPE_SERIALIZERS
             .register("fluid_infuser",
                     () -> new FluidFluidToFluidRecipeSerializer<>(FluidInfuserIRecipe::new));
 
-    public static final RecipeSerializerRegistryObject<GasToGasRecipe> SPS_RECIPE = RECIPE_SERIALIZERS
-            .register("sps", () -> new GasToGasRecipeSerializer<>(SPSIRecipe::new));
+    public static final DeferredHolder<RecipeSerializer<?>, RecipeSerializer<SPSIRecipe>> SPS_RECIPE = RECIPE_SERIALIZERS
+            .register("sps", () -> MekanismRecipeSerializer.chemicalToChemical(SPSIRecipe::new));
 
-    public static final RecipeSerializerRegistryObject<AstralCraftingRecipe> ASTRAL_CRAFTING = RECIPE_SERIALIZERS
+    public static final DeferredHolder<RecipeSerializer<?>, RecipeSerializer<AstralCraftingRecipe>> ASTRAL_CRAFTING = RECIPE_SERIALIZERS
             .register("astral_crafting", () -> new AstralCraftingRecipeSerializer<>(AstralCraftingIRecipe::new));
 
-    public static final RecipeSerializerRegistryObject<MekanicalTransformRecipe> MEKANICAL_TRANSFORM = RECIPE_SERIALIZERS
+    public static final DeferredHolder<RecipeSerializer<?>, RecipeSerializer<MekanicalTransformRecipe>> MEKANICAL_TRANSFORM = RECIPE_SERIALIZERS
             .register("mekanical_transform",
                     () -> new MekanicalTransformRecipeSerializer<>(MekanicalTransformIRecipe::new));
 
-    public static final RecipeSerializerRegistryObject<ItemStackToItemStackRecipe> ITEM_COMPRESSING = RECIPE_SERIALIZERS
+    public static final DeferredHolder<RecipeSerializer<?>, RecipeSerializer<ItemCompressingIRecipe>> ITEM_COMPRESSING = RECIPE_SERIALIZERS
             .register("item_compressing",
-                    () -> new ItemStackToItemStackRecipeSerializer<>(ItemCompressingIRecipe::new));
+                    () -> MekanismRecipeSerializer.itemToItem(ItemCompressingIRecipe::new));
 
-    public static final RecipeSerializerRegistryObject<ItemStackToItemStackRecipe> ITEM_UNZIPPING = RECIPE_SERIALIZERS
+    public static final DeferredHolder<RecipeSerializer<?>, RecipeSerializer<ItemUnzippingIRecipe>> ITEM_UNZIPPING = RECIPE_SERIALIZERS
             .register("item_unzipping",
-                    () -> new ItemStackToItemStackRecipeSerializer<>(ItemUnzippingIRecipe::new));
+                    () -> MekanismRecipeSerializer.itemToItem(ItemUnzippingIRecipe::new));
 
-    public static final RecipeSerializerRegistryObject<GasInfusionToFluidRecipe> INFUSING_CONDENSE = RECIPE_SERIALIZERS
+    public static final DeferredHolder<RecipeSerializer<?>, RecipeSerializer<GasInfusionToFluidRecipe>> INFUSING_CONDENSE = RECIPE_SERIALIZERS
             .register("infusing_condense",
                     () -> new GasInfusionToFluidRecipeSerializer<>(InfusingCondenseIRecipe::new));
 
-    public static final RecipeSerializerRegistryObject<GasToGasRecipe> GAS_CONVERSION = RECIPE_SERIALIZERS
-            .register("ame_gas_conversion", () -> new GasToGasRecipeSerializer<>(AMEGasConversionIRecipe::new));
+    public static final DeferredHolder<RecipeSerializer<?>, RecipeSerializer<AMEGasConversionIRecipe>> GAS_CONVERSION = RECIPE_SERIALIZERS
+            .register("ame_gas_conversion", () -> MekanismRecipeSerializer.chemicalToChemical(AMEGasConversionIRecipe::new));
 
-    public static final RecipeSerializerRegistryObject<ReconstructionRecipe> RECONSTRUCTION = RECIPE_SERIALIZERS
+    public static final DeferredHolder<RecipeSerializer<?>, RecipeSerializer<ReconstructionRecipe>> RECONSTRUCTION = RECIPE_SERIALIZERS
             .register("reconstruction", () -> new ReconstructionRecipeSerializer<>(ReconstructionIRecipe::new));
 }

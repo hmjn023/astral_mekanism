@@ -58,7 +58,7 @@ public class AEItemKeySlot extends AEKeySlot<AEItemKey> {
             @Override
             public void calculateOperationsCanSupport(LongOperationTracker tracker, ItemStack recipeInput,
                     int usageMultiplier) {
-                if (!ItemStack.isSameItemSameTags(getInput(), recipeInput)) {
+                if (!ItemStack.isSameItemSameComponents(getInput(), recipeInput)) {
                     tracker.mismatchedRecipe();
                     return;
                 }

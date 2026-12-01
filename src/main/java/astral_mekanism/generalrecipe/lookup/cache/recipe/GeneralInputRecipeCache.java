@@ -12,11 +12,10 @@ import astral_mekanism.generalrecipe.IUnifiedRecipeType;
 import astral_mekanism.generalrecipe.lookup.cache.type.IUnifiedInputCache;
 import mekanism.api.recipes.ingredients.InputIngredient;
 import mekanism.common.recipe.lookup.cache.IInputRecipeCache;
-import net.minecraft.world.Container;
 import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.level.Level;
 
-public abstract class GeneralInputRecipeCache<C extends Container, RECIPE extends Recipe<C>>
+public abstract class GeneralInputRecipeCache<RECIPE extends Recipe<?>>
         implements IInputRecipeCache {
 
     protected final IUnifiedRecipeType<RECIPE, ?> recipeType;
@@ -32,9 +31,10 @@ public abstract class GeneralInputRecipeCache<C extends Container, RECIPE extend
     }
 
     protected void initCacheIfNeeded(@Nullable Level world) {
-        if (!initialized && !recipeType.getRecipes(world).isEmpty()) {
+        List<RECIPE> recipes = recipeType.getRecipes(world);
+        if (!initialized && !recipes.isEmpty()) {
             initialized = true;
-            initCache(recipeType.getRecipes(world));
+            initCache(recipes);
         }
     }
 

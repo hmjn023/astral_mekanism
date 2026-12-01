@@ -15,14 +15,13 @@ import astral_mekanism.block.gui.element.PagedGuiTextField;
 import astral_mekanism.block.gui.element.PagedGuiVerticalPowerBar;
 import astral_mekanism.block.gui.prefab.GuiPagedMachine;
 import astral_mekanism.network.to_server.PacketGuiCompactTEP;
-import mekanism.api.math.FloatingLong;
 import mekanism.api.recipes.cache.CachedRecipe.OperationTracker.RecipeError;
 import mekanism.client.gui.element.bar.GuiBar.IBarInfoHandler;
 import mekanism.client.gui.element.gauge.GaugeType;
 import mekanism.client.gui.element.tab.GuiEnergyTab;
 import mekanism.client.gui.element.tab.GuiHeatTab;
 import mekanism.client.gui.element.text.GuiTextField;
-import mekanism.client.jei.MekanismJEIRecipeType;
+import mekanism.client.recipe_viewer.type.RecipeViewerRecipeType;
 import mekanism.common.MekanismLang;
 import mekanism.common.content.evaporation.EvaporationMultiblockData;
 import mekanism.common.inventory.warning.WarningTracker.WarningType;
@@ -56,7 +55,7 @@ public class GuiCompactTEP extends GuiPagedMachine<BECompactTEP> {
                             tile.heatCapacitor.getTemperature(), TemperatureUnit.KELVIN,
                             true)),
                     MekanismLang.FLUID_PRODUCTION.translate((int) (tile.getTempMultipleier())));
-        }, 0)).spacing(1).jeiCategories(MekanismJEIRecipeType.EVAPORATING);
+        }, 0)).spacing(1).recipeViewerCategories(RecipeViewerRecipeType.EVAPORATING);
         addRenderableWidget(new PagedGuiHorizontalRateBar(this, new IBarInfoHandler() {
             @Override
             public Component getTooltip() {
@@ -93,7 +92,7 @@ public class GuiCompactTEP extends GuiPagedMachine<BECompactTEP> {
                         .translate(EnergyDisplay.of(tile.getEnergyContainer().getEnergyPerTick()))),
                 1)).clearFormat();
         energyUsageField = addRenderableWidget(new PagedGuiTextField(this, 50, 51, 76, 12, 1));
-        energyUsageField.setMaxLength(40);
+        energyUsageField.setMaxLength(19);
         energyUsageField.setInputValidator(InputValidator.DIGIT)
                 .configureDigitalInput(this::setEnergyUsage);
     }
@@ -101,22 +100,23 @@ public class GuiCompactTEP extends GuiPagedMachine<BECompactTEP> {
     @Override
     protected void drawForegroundText(@NotNull GuiGraphics guiGraphics, int mouseX, int mouseY) {
         renderTitleText(guiGraphics);
-        drawString(guiGraphics, playerInventoryTitle, inventoryLabelX, inventoryLabelY, titleTextColor());
+        renderInventoryText(guiGraphics);
         super.drawForegroundText(guiGraphics, mouseX, mouseY);
     }
 
     private void setEnergyUsage() {
         if (!energyUsageField.getText().isEmpty()) {
-            FloatingLong toSet = null;
-            try {
-                toSet = MekanismUtils.convertToJoules(FloatingLong.parseFloatingLong(energyUsageField.getText()));
-            } catch (Exception e) {
-                toSet = null;
-            }
-            if (toSet != null) {
-                AstralMekanism.packetHandler().sendToServer(new PacketGuiCompactTEP(tile.getBlockPos(), toSet));
-            }
+            String input = energyUsageField.getText();
             energyUsageField.setText("");
+            try {
+                long energyUsage = Long.parseLong(input);
+                if (energyUsage >= 0) {
+                    AstralMekanism.packetHandler().sendToServer(new PacketGuiCompactTEP(tile.getBlockPos(),
+                            MekanismUtils.convertToJoules(energyUsage)));
+                }
+            } catch (NumberFormatException ignored) {
+                // The digit filter permits 19 digits, some of which exceed Long.MAX_VALUE.
+            }
         }
     }
 

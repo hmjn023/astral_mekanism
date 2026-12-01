@@ -1,5 +1,6 @@
 package astral_mekanism.block.gui.prefab;
 
+import astral_mekanism.block.gui.element.GuiRecipeCategories;
 import org.jetbrains.annotations.NotNull;
 
 import astral_mekanism.block.blockentity.interf.ITripleItemToItemMachine;
@@ -10,7 +11,6 @@ import mekanism.client.gui.element.bar.GuiHorizontalPowerBar;
 import mekanism.client.gui.element.progress.GuiProgress;
 import mekanism.client.gui.element.progress.ProgressType;
 import mekanism.client.gui.element.tab.GuiEnergyTab;
-import mekanism.client.jei.MekanismJEIRecipeType;
 import mekanism.common.inventory.container.tile.MekanismTileContainer;
 import mekanism.common.inventory.warning.WarningTracker.WarningType;
 import mekanism.common.tile.prefab.TileEntityRecipeMachine;
@@ -34,8 +34,8 @@ public class GuiTripleItemToItemMachine<BE extends TileEntityRecipeMachine<Tripl
                 .warning(WarningType.NOT_ENOUGH_ENERGY, tile.getWarningCheck(RecipeError.NOT_ENOUGH_ENERGY))
                 .warning(WarningType.NOT_ENOUGH_ENERGY_REDUCED_RATE,
                         tile.getWarningCheck(RecipeError.NOT_ENOUGH_ENERGY_REDUCED_RATE));
-        addRenderableWidget(new GuiProgress(tile::getProgressScaled, ProgressType.LARGE_RIGHT, this, 82, 39)
-                .jeiCategories(MekanismJEIRecipeType.findType(new ResourceLocation(tile.getJEI()))))
+        addRenderableWidget(GuiRecipeCategories.attach(new GuiProgress(tile::getProgressScaled, ProgressType.LARGE_RIGHT, this, 82, 39),
+                ResourceLocation.parse(tile.getJEI())))
                 .warning(WarningType.INPUT_DOESNT_PRODUCE_OUTPUT,
                         tile.getWarningCheck(RecipeError.INPUT_DOESNT_PRODUCE_OUTPUT));
         addRenderableWidget(new GuiEnergyTab(this, tile.getEnergyContainer(), tile::getEnergyUsage));
@@ -44,7 +44,7 @@ public class GuiTripleItemToItemMachine<BE extends TileEntityRecipeMachine<Tripl
     @Override
     protected void drawForegroundText(@NotNull GuiGraphics guiGraphics, int mouseX, int mouseY) {
         renderTitleText(guiGraphics);
-        drawString(guiGraphics, playerInventoryTitle, inventoryLabelX, inventoryLabelY, titleTextColor());
+        renderInventoryText(guiGraphics);
         super.drawForegroundText(guiGraphics, mouseX, mouseY);
     }
 

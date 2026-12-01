@@ -1,6 +1,7 @@
 package astral_mekanism.block.blockentity.elements.aekey;
 
 import java.util.Objects;
+import java.util.function.BiFunction;
 import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
@@ -11,6 +12,7 @@ import appeng.api.stacks.AEKey;
 import appeng.api.storage.MEStorage;
 import mekanism.api.IContentsListener;
 import mekanism.common.inventory.container.MekanismContainer;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 
 public abstract class AEKeySlot<AEKEY extends AEKey> {
@@ -21,14 +23,15 @@ public abstract class AEKeySlot<AEKEY extends AEKey> {
     public final Supplier<MEStorage> storageSupplier;
     private final Predicate<? super AEKEY> keyPredicate;
     protected final IContentsListener listener;
-    private final Function<CompoundTag, AEKEY> reader;
-    private final Function<AEKEY, CompoundTag> saver;
+    private final BiFunction<HolderLookup.Provider, CompoundTag, AEKEY> reader;
+    private final BiFunction<AEKEY, HolderLookup.Provider, CompoundTag> saver;
     private final Function<AEKey, AEKEY> caster;
     public final int slotIndex;
 
     public AEKeySlot(Supplier<MEStorage> storageSupplier, Predicate<? super AEKEY> keyPredicate,
             IContentsListener listener,
-            Function<CompoundTag, AEKEY> reader, Function<AEKEY, CompoundTag> saver, Function<AEKey, AEKEY> caster, int slotIndex) {
+            BiFunction<HolderLookup.Provider, CompoundTag, AEKEY> reader,
+            BiFunction<AEKEY, HolderLookup.Provider, CompoundTag> saver, Function<AEKey, AEKEY> caster, int slotIndex) {
         this.storageSupplier = storageSupplier;
         this.keyPredicate = keyPredicate;
         this.listener = listener;
@@ -56,17 +59,17 @@ public abstract class AEKeySlot<AEKEY extends AEKey> {
         return key != null ? keyPredicate.test(key) : false;
     }
 
-    public CompoundTag saveToTag() {
+    public CompoundTag saveToTag(HolderLookup.Provider registries) {
         CompoundTag tag = new CompoundTag();
         if (key != null) {
-            tag.put(KEY_SLOT, saver.apply(key));
+            tag.put(KEY_SLOT, saver.apply(key, registries));
         }
         return tag;
     }
 
-    public void readFromTag(CompoundTag tag) {
+    public void readFromTag(HolderLookup.Provider registries, CompoundTag tag) {
         try {
-            setKey(reader.apply(tag.getCompound(KEY_SLOT)));
+            setKey(reader.apply(registries, tag.getCompound(KEY_SLOT)));
         } catch (Exception e) {
             key = null;
         }

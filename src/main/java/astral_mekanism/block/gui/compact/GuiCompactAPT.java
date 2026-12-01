@@ -1,9 +1,9 @@
 package astral_mekanism.block.gui.compact;
 
+import mekanism.client.recipe_viewer.type.IRecipeViewerRecipeType;
 import astral_mekanism.block.blockentity.interf.IItemGasToItemMachine;
 import astral_mekanism.block.gui.prefab.GuiItemGasToItemMachine;
-import fr.iglee42.evolvedmekanism.jei.EMJEI;
-import mekanism.client.jei.MekanismJEIRecipeType;
+import fr.iglee42.evolvedmekanism.jei.JEIRecipeTypes;
 import mekanism.common.inventory.container.tile.MekanismTileContainer;
 import mekanism.common.tile.prefab.TileEntityConfigurableMachine;
 import net.minecraft.network.chat.Component;
@@ -16,8 +16,8 @@ public class GuiCompactAPT<BE extends TileEntityConfigurableMachine & IItemGasTo
     }
 
     @Override
-    public MekanismJEIRecipeType<?> jei() {
-        return EMJEI.APT;
+    public IRecipeViewerRecipeType<?> jei() {
+        return JEIRecipeTypes.APT;
     }
     
 }

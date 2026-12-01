@@ -1,0 +1,17 @@
+{
+    "type": "evolvedmekanism:chemixing",
+    "extra_input": {
+        "item": "astral_mekanism:starry_sky_alloy_ingot",
+        "count": 16
+    },
+    "chemical_input": {
+        "amount": 200000000,
+        "chemical": "astral_mekanism:interstellar_antimatter"
+    },
+    "main_input": {
+        "item": "astral_mekanism:eternal_starlight"
+    },
+    "output": {
+        "id": "astral_mekanism:coodinate_alloy"
+    }
+}

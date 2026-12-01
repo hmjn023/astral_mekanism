@@ -1,0 +1,15 @@
+{
+    "type": "mekanism:nucleosynthesizing",
+    "duration": 200,
+    "chemical_input": {
+        "amount": 4,
+        "chemical": "mekanism:antimatter"
+    },
+    "item_input": {
+        "item": "astral_mekanism:hyper_upgrade_base"
+    },
+    "output": {
+        "id": "astral_mekanism:hyper_speed_upgrade"
+    },
+    "per_tick_usage": true
+}

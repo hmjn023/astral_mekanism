@@ -8,19 +8,20 @@ import org.jetbrains.annotations.Nullable;
 import astral_mekanism.block.blockentity.basemachine.BEAMEPressurizedReactionChamber;
 import mekanism.api.AutomationType;
 import mekanism.api.IContentsListener;
-import mekanism.api.chemical.ChemicalTankBuilder;
+import mekanism.api.chemical.BasicChemicalTank;
 import mekanism.api.chemical.attribute.ChemicalAttributeValidator;
-import mekanism.api.chemical.gas.Gas;
-import mekanism.api.chemical.gas.IGasTank;
-import mekanism.api.providers.IBlockProvider;
+import mekanism.api.chemical.ChemicalStack;
+import mekanism.api.chemical.IChemicalTank;
+import net.minecraft.core.Holder;
 import mekanism.common.capabilities.fluid.BasicFluidTank;
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraftforge.fluids.FluidStack;
+import net.neoforged.neoforge.fluids.FluidStack;
 
 public class BEAstralPRC extends BEAMEPressurizedReactionChamber {
 
-    public BEAstralPRC(IBlockProvider blockProvider, BlockPos pos, BlockState state) {
+    public BEAstralPRC(Holder<Block> blockProvider, BlockPos pos, BlockState state) {
         super(blockProvider, pos, state);
     }
 
@@ -30,10 +31,10 @@ public class BEAstralPRC extends BEAMEPressurizedReactionChamber {
     }
 
     @Override
-    protected IGasTank createInputGasTank(BiPredicate<Gas, AutomationType> canExtract,
-            BiPredicate<Gas, AutomationType> canInsert, Predicate<Gas> validator,
+    protected IChemicalTank createInputGasTank(BiPredicate<ChemicalStack, AutomationType> canExtract,
+            BiPredicate<ChemicalStack, AutomationType> canInsert, Predicate<ChemicalStack> validator,
             @Nullable ChemicalAttributeValidator attributeValidator, @Nullable IContentsListener listener) {
-        return ChemicalTankBuilder.GAS.create(Long.MAX_VALUE, validator, validator, validator, attributeValidator,
+        return BasicChemicalTank.createModern(Long.MAX_VALUE, validator, validator, validator, attributeValidator,
                 listener);
     }
 

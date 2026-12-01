@@ -1,14 +1,15 @@
 package astral_mekanism.block.blockentity.astralmachine;
 
 import mekanism.api.IContentsListener;
-import mekanism.api.chemical.ChemicalTankBuilder;
-import mekanism.api.chemical.slurry.ISlurryTank;
-import mekanism.api.chemical.slurry.Slurry;
-import mekanism.api.providers.IBlockProvider;
+import mekanism.api.chemical.BasicChemicalTank;
+import mekanism.api.chemical.ChemicalStack;
+import mekanism.api.chemical.IChemicalTank;
+import net.minecraft.core.Holder;
 import mekanism.common.capabilities.fluid.BasicFluidTank;
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraftforge.fluids.FluidStack;
+import net.neoforged.neoforge.fluids.FluidStack;
 
 import java.util.function.Predicate;
 
@@ -18,7 +19,7 @@ import astral_mekanism.block.blockentity.basemachine.BEAMEChemicalWasher;
 
 public class BEAstralChemicalWasher extends BEAMEChemicalWasher {
 
-    public BEAstralChemicalWasher(IBlockProvider blockProvider, BlockPos pos, BlockState state) {
+    public BEAstralChemicalWasher(Holder<Block> blockProvider, BlockPos pos, BlockState state) {
         super(blockProvider, pos, state);
     }
 
@@ -28,9 +29,9 @@ public class BEAstralChemicalWasher extends BEAMEChemicalWasher {
     }
 
     @Override
-    protected ISlurryTank createInputTank(Predicate<Slurry> canInsert, Predicate<Slurry> validator,
+    protected IChemicalTank createInputTank(Predicate<ChemicalStack> canInsert, Predicate<ChemicalStack> validator,
             @Nullable IContentsListener listener) {
-        return ChemicalTankBuilder.SLURRY.input(Long.MAX_VALUE, canInsert, validator, listener);
+        return BasicChemicalTank.inputModern(Long.MAX_VALUE, canInsert, validator, listener);
     }
 
     @Override

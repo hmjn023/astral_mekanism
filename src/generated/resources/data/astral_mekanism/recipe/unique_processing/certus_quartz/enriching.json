@@ -1,0 +1,11 @@
+{
+  "type": "mekanism:enriching",
+  "input": {
+    "count": 1,
+    "tag": "astral_mekanism:shining_dusts/certus_quartz"
+  },
+  "output": {
+    "count": 6,
+    "id": "ae2:certus_quartz_dust"
+  }
+}

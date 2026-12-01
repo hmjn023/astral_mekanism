@@ -1,0 +1,24 @@
+{
+    "type": "astral_mekanism:reconstruction",
+    "duration": 256,
+    "energyRequired": 1000000000000,
+    "itemNotConsumed": true,
+    "fluidInput": {
+        "amount": 1000000,
+        "fluid": "astral_mekanism:wisdom_rivulet"
+    },
+    "gasInput": {
+        "amount": 100000000,
+        "chemical": "mekanismgenerators:fusion_fuel"
+    },
+    "gasOutput": {
+        "amount": 1000000,
+        "id": "mekanism:lithium"
+    },
+    "itemInput": {
+        "item": "astral_mekanism:sparkling_nova"
+    },
+    "itemOutput": {
+        "id": "minecraft:nether_star"
+    }
+}

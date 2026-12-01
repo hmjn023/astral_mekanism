@@ -1,0 +1,25 @@
+{
+    "type": "astral_mekanism:reconstruction",
+    "duration": 256,
+    "energyRequired": 10000000000000,
+    "itemNotConsumed": false,
+    "fluidInput": {
+        "amount": 1000000,
+        "fluid": "astral_mekanism:wisdom_rivulet"
+    },
+    "gasInput": {
+        "amount": 100000000,
+        "chemical": "astral_mekanism:interstellar_antimatter"
+    },
+    "gasOutput": {
+        "amount": 1000000000,
+        "id": "mekanism:lithium"
+    },
+    "itemInput": {
+        "item": "astral_mekanism:coodinate_alloy",
+        "count": 4
+    },
+    "itemOutput": {
+        "id": "evolvedmekanism:alloy_creative"
+    }
+}

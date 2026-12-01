@@ -1,29 +1,29 @@
 package astral_mekanism.block.blockentity.compact;
 
+import java.util.function.LongSupplier;
 import org.jetbrains.annotations.NotNull;
 
 import astral_mekanism.AMETier;
 import astral_mekanism.block.blockentity.elements.ExtendedComponentEjector;
 import astral_mekanism.block.blockentity.interf.IPacketReceiverSetLong;
 import astral_mekanism.enumexpansion.AMEDataType;
+import astral_mekanism.util.AMESideConfig;
 import mekanism.api.Action;
 import mekanism.api.AutomationType;
 import mekanism.api.IContentsListener;
-import mekanism.api.NBTConstants;
+import mekanism.api.SerializationConstants;
 import mekanism.api.RelativeSide;
-import mekanism.api.chemical.ChemicalTankBuilder;
+import mekanism.api.chemical.BasicChemicalTank;
 import mekanism.api.chemical.attribute.ChemicalAttributeValidator;
-import mekanism.api.chemical.gas.Gas;
-import mekanism.api.chemical.gas.GasStack;
-import mekanism.api.chemical.gas.IGasTank;
+import mekanism.api.chemical.Chemical;
+import mekanism.api.chemical.ChemicalStack;
+import mekanism.api.chemical.IChemicalTank;
 import mekanism.api.fluid.IExtendedFluidTank;
 import mekanism.api.heat.IHeatCapacitor;
 import mekanism.api.heat.HeatAPI;
 import mekanism.api.heat.HeatAPI.HeatTransfer;
-import mekanism.api.math.FloatingLong;
 import mekanism.api.math.MathUtils;
-import mekanism.api.providers.IBlockProvider;
-import mekanism.api.providers.IGasProvider;
+import net.minecraft.core.Holder;
 import mekanism.common.block.attribute.Attribute;
 import mekanism.common.capabilities.energy.BasicEnergyContainer;
 import mekanism.common.capabilities.fluid.BasicFluidTank;
@@ -39,25 +39,24 @@ import mekanism.common.capabilities.holder.fluid.IFluidTankHolder;
 import mekanism.common.capabilities.holder.heat.HeatCapacitorHelper;
 import mekanism.common.capabilities.holder.heat.IHeatCapacitorHolder;
 import mekanism.common.config.value.CachedDoubleValue;
-import mekanism.common.config.value.CachedFloatingLongValue;
 import mekanism.common.inventory.container.MekanismContainer;
 import mekanism.common.inventory.container.sync.SyncableDouble;
-import mekanism.common.inventory.container.sync.SyncableFloatingLong;
 import mekanism.common.inventory.container.sync.SyncableInt;
 import mekanism.common.inventory.container.sync.SyncableLong;
 import mekanism.common.lib.transmitter.TransmissionType;
-import mekanism.common.tags.MekanismTags;
-import mekanism.common.tile.component.TileComponentConfig;
 import mekanism.common.tile.component.config.ConfigInfo;
-import mekanism.common.tile.component.config.slot.ChemicalSlotInfo.GasSlotInfo;
+import mekanism.common.tile.component.config.slot.ChemicalSlotInfo;
 import mekanism.common.tile.prefab.TileEntityConfigurableMachine;
 import mekanism.common.util.HeatUtils;
 import mekanism.common.util.MekanismUtils;
 import mekanism.common.util.NBTUtils;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.tags.FluidTags;
 import net.minecraft.util.Mth;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 
 public abstract class BECompactMixingReactor extends TileEntityConfigurableMachine
@@ -72,11 +71,11 @@ public abstract class BECompactMixingReactor extends TileEntityConfigurableMachi
     private AMETier tier;
     private long injectionRate;
     public IHeatCapacitor heatCapacitor;
-    protected IGasTank leftFuelTank;
-    protected IGasTank mixedFuelTank;
-    protected IGasTank rightFuelTank;
+    protected IChemicalTank leftFuelTank;
+    protected IChemicalTank mixedFuelTank;
+    protected IChemicalTank rightFuelTank;
     protected BasicFluidTank waterTank;
-    protected IGasTank steamTank;
+    protected IChemicalTank steamTank;
     protected BasicEnergyContainer energyContainer;
     protected long lastBurnedFuel = 0;
 
@@ -85,41 +84,41 @@ public abstract class BECompactMixingReactor extends TileEntityConfigurableMachi
     private double lastEnvironmentLoss;
     private double lastTransferLoss;
     public double plasmaTemperature;
-    private double biomeAmbientTemp;
 
     private int maxWater;
-    public FloatingLong energyGeneration;
+    public long energyGeneration;
 
     private final CachedDoubleValue casingThermalConductivity;
     private final CachedDoubleValue thermocoupleEfficiency;
-    private final CachedFloatingLongValue energyPerFuel;
+    private final LongSupplier energyPerFuel;
     private final CachedDoubleValue waterHeatingRatio;
 
-    public BECompactMixingReactor(IBlockProvider blockProvider, BlockPos pos, BlockState state,
+    public BECompactMixingReactor(Holder<Block> blockProvider, BlockPos pos, BlockState state,
             CachedDoubleValue casingThermalConductivity, CachedDoubleValue thermocoupleEfficiency,
-            CachedFloatingLongValue energyPerFuel, CachedDoubleValue waterHeatingRatio) {
+            LongSupplier energyPerFuel, CachedDoubleValue waterHeatingRatio) {
         super(blockProvider, pos, state);
         this.casingThermalConductivity = casingThermalConductivity;
         this.thermocoupleEfficiency = thermocoupleEfficiency;
         this.energyPerFuel = energyPerFuel;
         this.waterHeatingRatio = waterHeatingRatio;
-        configComponent = new TileComponentConfig(this, TransmissionType.GAS, TransmissionType.FLUID,
-                TransmissionType.HEAT, TransmissionType.ENERGY);
-        ConfigInfo gasInfo = configComponent.getConfig(TransmissionType.GAS);
-        gasInfo.addSlotInfo(AMEDataType.LEFT_FUEL, new GasSlotInfo(true, false, leftFuelTank));
-        gasInfo.addSlotInfo(AMEDataType.MIXED_FUEL, new GasSlotInfo(true, false, mixedFuelTank));
-        gasInfo.addSlotInfo(AMEDataType.RIGHT_FUEL, new GasSlotInfo(true, false, rightFuelTank));
-        gasInfo.addSlotInfo(AMEDataType.STEAM, new GasSlotInfo(false, true, steamTank));
+
+        ConfigInfo gasInfo = configComponent.getConfig(TransmissionType.CHEMICAL);
+        gasInfo.addSlotInfo(AMEDataType.LEFT_FUEL, new ChemicalSlotInfo(true, false, leftFuelTank));
+        gasInfo.addSlotInfo(AMEDataType.MIXED_FUEL, new ChemicalSlotInfo(true, false, mixedFuelTank));
+        gasInfo.addSlotInfo(AMEDataType.RIGHT_FUEL, new ChemicalSlotInfo(true, false, rightFuelTank));
+        gasInfo.addSlotInfo(AMEDataType.STEAM, new ChemicalSlotInfo(false, true, steamTank));
         gasInfo.setCanEject(true);
-        gasInfo.setDataType(AMEDataType.MIXED_FUEL, RelativeSide.values());
+        for (RelativeSide side : RelativeSide.values()) {
+            gasInfo.setDataType(AMEDataType.MIXED_FUEL, side);
+        }
         gasInfo.setDataType(AMEDataType.STEAM, RelativeSide.RIGHT);
-        configComponent.setupInputConfig(TransmissionType.FLUID, waterTank);
-        configComponent.setupIOConfig(TransmissionType.HEAT, heatCapacitor, heatCapacitor,
+        AMESideConfig.setupInputConfig(configComponent, TransmissionType.FLUID, waterTank);
+        AMESideConfig.setupIOConfig(configComponent, TransmissionType.HEAT, heatCapacitor, heatCapacitor,
                 RelativeSide.RIGHT, true, true);
-        configComponent.setupOutputConfig(TransmissionType.ENERGY, energyContainer, RelativeSide.values());
+        AMESideConfig.setupOutputConfig(configComponent, TransmissionType.ENERGY, energyContainer, RelativeSide.values());
         ejectorComponent = new ExtendedComponentEjector(this, () -> Long.MAX_VALUE, () -> 0,
-                () -> FloatingLong.MAX_VALUE)
-                .setOutputData(configComponent, TransmissionType.GAS, TransmissionType.HEAT, TransmissionType.ENERGY)
+                () -> Long.MAX_VALUE)
+                .setOutputData(configComponent, TransmissionType.CHEMICAL, TransmissionType.HEAT, TransmissionType.ENERGY)
                 .setCanChemicalTankEject((tank, type) -> tank == steamTank && type == AMEDataType.STEAM);
         injectionRate = 0;
         lastEnvironmentLoss = 0d;
@@ -129,13 +128,13 @@ public abstract class BECompactMixingReactor extends TileEntityConfigurableMachi
     @Override
     protected void presetVariables() {
         super.presetVariables();
-        tier = Attribute.getTier(getBlockType(), AMETier.class);
+        tier = Attribute.getTier(getBlockHolder().value(), AMETier.class);
     }
 
     @NotNull
     @Override
     protected IEnergyContainerHolder getInitialEnergyContainers(IContentsListener listener) {
-        EnergyContainerHelper builder = EnergyContainerHelper.forSideWithConfig(this::getDirection, this::getConfig);
+        EnergyContainerHelper builder = EnergyContainerHelper.forSideWithConfig(this);
         builder.addContainer(energyContainer = BasicEnergyContainer.output(initEnergyCapacity(), listener));
         return builder.build();
     }
@@ -144,74 +143,70 @@ public abstract class BECompactMixingReactor extends TileEntityConfigurableMachi
     @Override
     protected IHeatCapacitorHolder getInitialHeatCapacitors(IContentsListener listener,
             CachedAmbientTemperature ambientTemperature) {
-        HeatCapacitorHelper builder = HeatCapacitorHelper.forSideWithConfig(this::getDirection, this::getConfig);
-        biomeAmbientTemp = HeatAPI.getAmbientTemp(getLevel(), getTilePos());
+        HeatCapacitorHelper builder = HeatCapacitorHelper.forSideWithConfig(this);
         builder.addCapacitor(
                 heatCapacitor = VariableHeatCapacitor.create(caseHeatCapacity, this::getInverseConductionCoefficient,
-                        () -> inverseInsulation, () -> biomeAmbientTemp, listener));
+                        () -> inverseInsulation, ambientTemperature, listener));
         return builder.build();
     }
 
     @Override
-    public IChemicalTankHolder<Gas, GasStack, IGasTank> getInitialGasTanks(IContentsListener listener) {
-        ChemicalTankHelper<Gas, GasStack, IGasTank> builder = ChemicalTankHelper
-                .forSideGasWithConfig(this::getDirection, this::getConfig);
-        builder.addTank(leftFuelTank = ChemicalTankBuilder.GAS.create(tier.longValue,
+    public IChemicalTankHolder getInitialChemicalTanks(IContentsListener listener) {
+        ChemicalTankHelper builder = ChemicalTankHelper
+                .forSideWithConfig(this);
+        builder.addTank(leftFuelTank = BasicChemicalTank.createModern(tier.longValue,
                 (gas, a) -> false,
                 (gas, a) -> isLeftFuel(gas),
                 this::isLeftFuel,
                 ChemicalAttributeValidator.ALWAYS_ALLOW, listener));
-        builder.addTank(mixedFuelTank = ChemicalTankBuilder.GAS.create(tier.longValue,
+        builder.addTank(mixedFuelTank = BasicChemicalTank.createModern(tier.longValue,
                 (gas, a) -> false,
                 (gas, a) -> isMixedFuel(gas),
                 this::isMixedFuel,
                 ChemicalAttributeValidator.ALWAYS_ALLOW, listener));
-        builder.addTank(rightFuelTank = ChemicalTankBuilder.GAS.create(tier.longValue,
+        builder.addTank(rightFuelTank = BasicChemicalTank.createModern(tier.longValue,
                 (gas, a) -> false,
                 (gas, a) -> isRightFuel(gas),
                 this::isRightFuel,
                 ChemicalAttributeValidator.ALWAYS_ALLOW, listener));
-        builder.addTank(steamTank = ChemicalTankBuilder.GAS.output(Math.max(tier.longValue, 0x7fffffff), listener));
+        builder.addTank(steamTank = BasicChemicalTank.output(Math.max(tier.longValue, 0x7fffffff), listener));
         return builder.build();
     }
 
     @Override
     public IFluidTankHolder getInitialFluidTanks(IContentsListener listener) {
-        FluidTankHelper builder = FluidTankHelper.forSideWithConfig(this::getDirection, this::getConfig);
+        FluidTankHelper builder = FluidTankHelper.forSideWithConfig(this);
         builder.addTank(waterTank = VariableCapacityFluidTank.input(this::getMaxWater,
-                fluid -> MekanismTags.Fluids.WATER_LOOKUP.contains(fluid.getFluid()), listener));
+                fluid -> fluid.is(FluidTags.WATER), listener));
         return builder.build();
     }
 
-    protected abstract FloatingLong initEnergyCapacity();
+    protected abstract long initEnergyCapacity();
 
-    protected abstract boolean isLeftFuel(Gas gas);
+    protected abstract boolean isLeftFuel(ChemicalStack gas);
 
-    protected abstract boolean isRightFuel(Gas gas);
+    protected abstract boolean isRightFuel(ChemicalStack gas);
 
-    protected abstract IGasProvider mixedFuel();
+    protected abstract Holder<Chemical> mixedFuel();
 
-    protected abstract boolean isMixedFuel(Gas gas);
+    protected abstract boolean isMixedFuel(ChemicalStack gas);
 
     protected abstract double initBurnTemperature();
 
     @Override
-    protected void onUpdateServer() {
-        super.onUpdateServer();
-        if (MekanismUtils.canFunction(this)) {
+    protected boolean onUpdateServer() {
+        boolean sendUpdate = super.onUpdateServer();
+        if (canFunction()) {
             mixFuel();
             burnFuel();
-            if (lastBurnedFuel < 1) {
-                setActive(false);
-            } else {
-                setActive(true);
-            }
         } else {
-            setActive(false);
+            lastBurnedFuel = 0;
         }
+        setActive(lastBurnedFuel > 0);
         transferHeat();
         updateHeatCapacitors(null);
         updateTemperatures();
+        return sendUpdate;
     }
 
     private void burnFuel() {
@@ -219,12 +214,13 @@ public abstract class BECompactMixingReactor extends TileEntityConfigurableMachi
                 .clampToLong(Mth.clamp((lastPlasmaTemperature - burnTemperature), 0, mixedFuelTank.getStored()));
         mixedFuelTank.shrinkStack(fuelBurned, Action.EXECUTE);
         setPlasmaTemp(
-                getPlasmaTemp() + energyPerFuel.get().multiply(fuelBurned).divide(plasmaHeatCapacity).doubleValue());
+                getPlasmaTemp() + energyPerFuel.getAsLong() * (double) fuelBurned / plasmaHeatCapacity);
         lastBurnedFuel = fuelBurned;
         return;
     }
 
     private void transferHeat() {
+        double biomeAmbientTemp = ambientTemperature.getAsDouble();
         double plasmaCaseHeat = plasmaCaseConductivity * (lastPlasmaTemperature - lastCaseTemperature);
         if (Math.abs(plasmaCaseHeat) > HeatAPI.EPSILON) {
             setPlasmaTemp(getPlasmaTemp() - plasmaCaseHeat / plasmaHeatCapacity);
@@ -237,9 +233,11 @@ public abstract class BECompactMixingReactor extends TileEntityConfigurableMachi
             waterToSteam = Math.min(waterToSteam,
                     Math.min(waterTank.getFluidAmount(), MathUtils.clampToInt(steamTank.getNeeded())));
             if (waterToSteam > 0) {
-                MekanismUtils.logMismatchedStackSize(waterTank.shrinkStack(waterToSteam, Action.EXECUTE), waterToSteam);
-                generateSteam(waterToSteam);
-                caseWaterHeat = waterToSteam * HeatUtils.getWaterThermalEnthalpy()
+                ChemicalStack steam = steamOutput(waterToSteam);
+                long generated = steam.getAmount() - steamTank.insert(steam, Action.EXECUTE, AutomationType.INTERNAL).getAmount();
+                int waterUsed = MathUtils.clampToInt(generated);
+                MekanismUtils.logMismatchedStackSize(waterTank.shrinkStack(waterUsed, Action.EXECUTE), waterUsed);
+                caseWaterHeat = waterUsed * HeatUtils.getWaterThermalEnthalpy()
                         / HeatUtils.getSteamEnergyEfficiency();
                 heatCapacitor.handleHeat(-caseWaterHeat);
             }
@@ -252,12 +250,15 @@ public abstract class BECompactMixingReactor extends TileEntityConfigurableMachi
         double caseAirHeat = casingThermalConductivity.get() * (lastCaseTemperature - biomeAmbientTemp);
         if (Math.abs(caseAirHeat) > HeatAPI.EPSILON) {
             heatCapacitor.handleHeat(-caseAirHeat);
-            energyContainer.insert(energyGeneration = FloatingLong.create(caseAirHeat * thermocoupleEfficiency.get()),
+            energyGeneration = MathUtils.clampToLong(Math.max(0, caseAirHeat * thermocoupleEfficiency.get()));
+            energyContainer.insert(energyGeneration,
                     Action.EXECUTE, AutomationType.INTERNAL);
+        } else {
+            energyGeneration = 0;
         }
     }
 
-    protected abstract void generateSteam(int waterToSteam);
+    protected abstract ChemicalStack steamOutput(int waterToSteam);
 
     public void updateTemperatures() {
         lastPlasmaTemperature = getPlasmaTemp();
@@ -295,6 +296,7 @@ public abstract class BECompactMixingReactor extends TileEntityConfigurableMachi
     }
 
     public void setInjectionRate(long rate) {
+        rate = Math.max(0, rate);
         if (injectionRate != rate) {
             injectionRate = rate;
             maxWater = injectionRate > 2147 ? 0x7fffffff : (int) injectionRate * 1000000;
@@ -316,13 +318,18 @@ public abstract class BECompactMixingReactor extends TileEntityConfigurableMachi
         }
         long amount = Math.min(Math.min(injectionRate / 2, mixedFuelTank.getNeeded() / 2),
                 Math.min(leftFuelTank.getStored(), rightFuelTank.getStored()));
+        ChemicalStack fuel = new ChemicalStack(mixedFuel(), amount * 2);
+        if (!mixedFuelTank.insert(fuel, Action.SIMULATE, AutomationType.INTERNAL).isEmpty()) {
+            return;
+        }
         leftFuelTank.shrinkStack(amount, Action.EXECUTE);
         rightFuelTank.shrinkStack(amount, Action.EXECUTE);
-        mixedFuelTank.insert(mixedFuel().getStack(amount * 2), Action.EXECUTE, AutomationType.INTERNAL);
+        mixedFuelTank.insert(fuel, Action.EXECUTE, AutomationType.INTERNAL);
     }
 
     public void receive(int num, long value) {
         setInjectionRate(value);
+        markForSave();
     }
 
     public long getInjectionRate() {
@@ -346,40 +353,38 @@ public abstract class BECompactMixingReactor extends TileEntityConfigurableMachi
         container.track(SyncableInt.create(this::getMaxWater, v -> maxWater = v));
         container.track(SyncableLong.create(() -> lastBurnedFuel, v -> lastBurnedFuel = v));
         container.track(SyncableDouble.create(this::getLastPlasmaTemp, this::setLastPlasmaTemp));
-        container.track(SyncableFloatingLong.create(() -> energyGeneration, v -> energyGeneration = v));
+        container.track(SyncableLong.create(() -> energyGeneration, v -> energyGeneration = v));
         container.track(SyncableDouble.create(this::getPlasmaTemp, this::setPlasmaTemp));
     }
 
     @Override
-    public void load(@NotNull CompoundTag nbt) {
-        try {
-            super.load(nbt);
-            NBTUtils.setLongIfPresent(nbt, "mixingRate", this::setInjectionRate);
-            NBTUtils.setDoubleIfPresent(nbt, NBTConstants.PLASMA_TEMP, this::setPlasmaTemp);
-        } catch (Exception e) {
-        }
+    public void loadAdditional(@NotNull CompoundTag nbt, HolderLookup.Provider registries) {
+        NBTUtils.setLongIfPresent(nbt, "mixingRate", this::setInjectionRate);
+        super.loadAdditional(nbt, registries);
+        NBTUtils.setDoubleIfPresent(nbt, SerializationConstants.PLASMA_TEMP, this::setPlasmaTemp);
+        updateTemperatures();
     }
 
     @Override
-    public void saveAdditional(@NotNull CompoundTag nbtTags) {
-        super.saveAdditional(nbtTags);
+    public void saveAdditional(@NotNull CompoundTag nbtTags, HolderLookup.Provider registries) {
+        super.saveAdditional(nbtTags, registries);
         nbtTags.putLong("mixingRate", injectionRate);
-        nbtTags.putDouble(NBTConstants.PLASMA_TEMP, getPlasmaTemp());
+        nbtTags.putDouble(SerializationConstants.PLASMA_TEMP, getPlasmaTemp());
     }
 
-    public IGasTank getLeftFuelTank() {
+    public IChemicalTank getLeftFuelTank() {
         return leftFuelTank;
     }
 
-    public IGasTank getMixedFuelTank() {
+    public IChemicalTank getMixedFuelTank() {
         return mixedFuelTank;
     }
 
-    public IGasTank getRightFuelTank() {
+    public IChemicalTank getRightFuelTank() {
         return rightFuelTank;
     }
 
-    public IGasTank getSteamTank() {
+    public IChemicalTank getSteamTank() {
         return steamTank;
     }
 

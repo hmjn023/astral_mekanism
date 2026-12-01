@@ -7,13 +7,13 @@ import org.jetbrains.annotations.Nullable;
 import astral_mekanism.block.blockentity.interf.IEnergizedMachine;
 import astral_mekanism.recipes.cachedRecipe.FormulizedItemGasToItemCachedRecipe;
 import astral_mekanism.recipes.output.IncomparableItemOutputHandler;
+import astral_mekanism.util.AMESideConfig;
 import mekanism.api.IContentsListener;
-import mekanism.api.chemical.gas.Gas;
-import mekanism.api.chemical.gas.GasStack;
-import mekanism.api.chemical.gas.IGasTank;
-import mekanism.api.math.FloatingLong;
-import mekanism.api.providers.IBlockProvider;
-import mekanism.api.recipes.ItemStackGasToItemStackRecipe;
+import mekanism.api.chemical.Chemical;
+import mekanism.api.chemical.ChemicalStack;
+import mekanism.api.chemical.IChemicalTank;
+import net.minecraft.core.Holder;
+import mekanism.api.recipes.ItemStackChemicalToItemStackRecipe;
 import mekanism.api.recipes.cache.CachedRecipe;
 import mekanism.api.recipes.cache.CachedRecipe.OperationTracker.RecipeError;
 import mekanism.api.recipes.inputs.IInputHandler;
@@ -28,25 +28,24 @@ import mekanism.common.capabilities.holder.energy.IEnergyContainerHolder;
 import mekanism.common.capabilities.holder.slot.IInventorySlotHolder;
 import mekanism.common.capabilities.holder.slot.InventorySlotHelper;
 import mekanism.common.inventory.container.MekanismContainer;
-import mekanism.common.inventory.container.sync.SyncableFloatingLong;
+import mekanism.common.inventory.container.sync.SyncableLong;
 import mekanism.common.inventory.slot.EnergyInventorySlot;
 import mekanism.common.inventory.slot.InputInventorySlot;
 import mekanism.common.inventory.slot.OutputInventorySlot;
-import mekanism.common.inventory.slot.chemical.GasInventorySlot;
+import mekanism.common.inventory.slot.chemical.ChemicalInventorySlot;
 import mekanism.common.inventory.warning.WarningTracker.WarningType;
 import mekanism.common.lib.transmitter.TransmissionType;
 import mekanism.common.recipe.lookup.IDoubleRecipeLookupHandler.ItemChemicalRecipeLookupHandler;
-import mekanism.common.tile.component.TileComponentConfig;
 import mekanism.common.tile.component.TileComponentEjector;
 import mekanism.common.tile.prefab.TileEntityRecipeMachine;
-import mekanism.common.util.MekanismUtils;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 
 public abstract class BEAMEAdvancedMachine
-        extends TileEntityRecipeMachine<ItemStackGasToItemStackRecipe>
-        implements ItemChemicalRecipeLookupHandler<Gas, GasStack, ItemStackGasToItemStackRecipe>, IEnergizedMachine {
+        extends TileEntityRecipeMachine<ItemStackChemicalToItemStackRecipe>
+        implements ItemChemicalRecipeLookupHandler<ItemStackChemicalToItemStackRecipe>, IEnergizedMachine {
 
     protected static final List<RecipeError> TRACKED_ERROR_TYPES = List.of(
             RecipeError.NOT_ENOUGH_ENERGY,
@@ -57,30 +56,28 @@ public abstract class BEAMEAdvancedMachine
 
     protected InputInventorySlot inputInventorySlot;
     protected OutputInventorySlot outputInventorySlot;
-    protected GasInventorySlot gasInventorySlot;
+    protected ChemicalInventorySlot gasInventorySlot;
     protected EnergyInventorySlot energyInventorySlot;
-    public IGasTank gasTank;
+    public IChemicalTank gasTank;
     protected MachineEnergyContainer<BEAMEAdvancedMachine> energyContainer;
 
     protected final IInputHandler<ItemStack> inputHandler;
     protected final IOutputHandler<ItemStack> outputHandler;
-    protected final ILongInputHandler<GasStack> gasInputHandler;
+    protected final ILongInputHandler<ChemicalStack> gasInputHandler;
 
     private final int multiply;
 
     private final String jeiRecipeType;
 
-    private FloatingLong lastEnergyUsage = FloatingLong.ZERO;
+    private long lastEnergyUsage = 0L;
 
-    protected BEAMEAdvancedMachine(IBlockProvider blockProvider, BlockPos pos, BlockState state,
+    protected BEAMEAdvancedMachine(Holder<Block> blockProvider, BlockPos pos, BlockState state,
             String jeiRecipeType, int multiply) {
         super(blockProvider, pos, state, TRACKED_ERROR_TYPES);
-        this.configComponent = new TileComponentConfig(this, TransmissionType.ITEM, TransmissionType.GAS,
-                TransmissionType.ENERGY);
-        this.configComponent.setupItemIOExtraConfig(inputInventorySlot, outputInventorySlot, gasInventorySlot,
+        AMESideConfig.setupItemIOExtraConfig(configComponent, inputInventorySlot, outputInventorySlot, gasInventorySlot,
                 energyInventorySlot);
-        this.configComponent.setupInputConfig(TransmissionType.GAS, gasTank);
-        configComponent.setupInputConfig(TransmissionType.ENERGY, energyContainer);
+        AMESideConfig.setupInputConfig(configComponent, TransmissionType.CHEMICAL, gasTank);
+        AMESideConfig.setupInputConfig(configComponent, TransmissionType.ENERGY, energyContainer);
         this.ejectorComponent = new TileComponentEjector(this);
         ejectorComponent.setOutputData(configComponent, TransmissionType.ITEM);
 
@@ -94,17 +91,16 @@ public abstract class BEAMEAdvancedMachine
     @NotNull
     @Override
     public IInventorySlotHolder getInitialInventory(IContentsListener listener,
-            IContentsListener recipeCacheListener) {
-        InventorySlotHelper builder = InventorySlotHelper.forSideWithConfig(this::getDirection,
-                this::getConfig);
+            IContentsListener recipeCacheListener, IContentsListener recipeCacheUnpauseListener) {
+        InventorySlotHelper builder = InventorySlotHelper.forSideWithConfig(this);
         builder.addSlot(inputInventorySlot = InputInventorySlot.at(
                 item -> containsRecipeAB(item, gasTank.getStack()),
                 this::containsRecipeA, recipeCacheListener, 64, 17))
                 .tracksWarnings(slot -> slot.warning(WarningType.NO_MATCHING_RECIPE,
                         getWarningCheck(RecipeError.NOT_ENOUGH_INPUT)));
-        builder.addSlot(gasInventorySlot = GasInventorySlot.fillOrConvert(gasTank, this::getLevel, listener, 64,
+        builder.addSlot(gasInventorySlot = ChemicalInventorySlot.fillOrConvert(gasTank, this::getLevel, listener, 64,
                 53));
-        builder.addSlot(outputInventorySlot = OutputInventorySlot.at(listener, 116, 35))
+        builder.addSlot(outputInventorySlot = OutputInventorySlot.at(recipeCacheUnpauseListener, 116, 35))
                 .tracksWarnings(slot -> slot.warning(WarningType.NO_SPACE_IN_OUTPUT,
                         getWarningCheck(RecipeError.NOT_ENOUGH_OUTPUT_SPACE)));
         builder.addSlot(energyInventorySlot = EnergyInventorySlot.fillOrConvert(energyContainer, this::getLevel,
@@ -114,42 +110,42 @@ public abstract class BEAMEAdvancedMachine
 
     @NotNull
     @Override
-    public IChemicalTankHolder<Gas, GasStack, IGasTank> getInitialGasTanks(IContentsListener listener,
-            IContentsListener recipeCacheListener) {
-        ChemicalTankHelper<Gas, GasStack, IGasTank> builder = ChemicalTankHelper
-                .forSideGasWithConfig(this::getDirection, this::getConfig);
+    public IChemicalTankHolder getInitialChemicalTanks(IContentsListener listener,
+            IContentsListener recipeCacheListener, IContentsListener recipeCacheUnpauseListener) {
+        ChemicalTankHelper builder = ChemicalTankHelper
+                .forSideWithConfig(this);
         builder.addTank(gasTank = createGasTank(recipeCacheListener));
         return builder.build();
     }
 
-    protected abstract IGasTank createGasTank(IContentsListener recipeCacheListener);
+    protected abstract IChemicalTank createGasTank(IContentsListener recipeCacheListener);
 
     @NotNull
     @Override
     protected IEnergyContainerHolder getInitialEnergyContainers(IContentsListener listener,
-            IContentsListener recipeCacheListener) {
-        EnergyContainerHelper builder = EnergyContainerHelper.forSideWithConfig(this::getDirection,
-                this::getConfig);
-        builder.addContainer(energyContainer = MachineEnergyContainer.input(this, listener));
+            IContentsListener recipeCacheListener, IContentsListener recipeCacheUnpauseListener) {
+        EnergyContainerHelper builder = EnergyContainerHelper.forSideWithConfig(this);
+        builder.addContainer(energyContainer = MachineEnergyContainer.input(this, recipeCacheUnpauseListener));
         return builder.build();
     }
 
     @Override
-    protected void onUpdateServer() {
-        super.onUpdateServer();
+    protected boolean onUpdateServer() {
+        boolean sendUpdate = super.onUpdateServer();
         this.energyInventorySlot.fillContainerOrConvert();
         this.gasInventorySlot.fillTankOrConvert();
         lastEnergyUsage = this.recipeCacheLookupMonitor.updateAndProcess(energyContainer);
+        return sendUpdate;
     }
 
     @Override
-    public CachedRecipe<ItemStackGasToItemStackRecipe> createNewCachedRecipe(
-            @NotNull ItemStackGasToItemStackRecipe recipe, int index) {
+    public CachedRecipe<ItemStackChemicalToItemStackRecipe> createNewCachedRecipe(
+            @NotNull ItemStackChemicalToItemStackRecipe recipe, int index) {
 
-        CachedRecipe<ItemStackGasToItemStackRecipe> cachedRecipe = new FormulizedItemGasToItemCachedRecipe(recipe,
+        CachedRecipe<ItemStackChemicalToItemStackRecipe> cachedRecipe = new FormulizedItemGasToItemCachedRecipe(recipe,
                 recheckAllRecipeErrors, inputHandler, gasInputHandler, outputHandler, multiply)
                 .setErrorsChanged(this::onErrorsChanged)
-                .setCanHolderFunction(() -> MekanismUtils.canFunction(this))
+                .setCanHolderFunction(this::canFunction)
                 .setActive(this::setActive)
                 .setEnergyRequirements(energyContainer::getEnergyPerTick, energyContainer)
                 .setRequiredTicks(() -> 1)
@@ -161,12 +157,12 @@ public abstract class BEAMEAdvancedMachine
     protected abstract int getBaselineMaxOperations();
 
     @Override
-    public @Nullable ItemStackGasToItemStackRecipe getRecipe(int arg0) {
-        return (ItemStackGasToItemStackRecipe) this.findFirstRecipe(inputHandler, gasInputHandler);
+    public @Nullable ItemStackChemicalToItemStackRecipe getRecipe(int arg0) {
+        return (ItemStackChemicalToItemStackRecipe) this.findFirstRecipe(inputHandler, gasInputHandler);
     }
 
-    public FloatingLong getEnergyUsage() {
-        return getActive() ? lastEnergyUsage : FloatingLong.ZERO;
+    public long getEnergyUsage() {
+        return getActive() ? lastEnergyUsage : 0L;
     }
 
     public String getJEI() {
@@ -180,7 +176,7 @@ public abstract class BEAMEAdvancedMachine
     @Override
     public void addContainerTrackers(MekanismContainer container) {
         super.addContainerTrackers(container);
-        container.track(SyncableFloatingLong.create(this::getEnergyUsage, v -> lastEnergyUsage = v));
+        container.track(SyncableLong.create(this::getEnergyUsage, v -> lastEnergyUsage = v));
     }
 
     @Override

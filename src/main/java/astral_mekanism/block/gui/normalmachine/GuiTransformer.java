@@ -2,7 +2,6 @@ package astral_mekanism.block.gui.normalmachine;
 
 import org.jetbrains.annotations.NotNull;
 
-import astral_mekanism.AstralMekanism;
 import astral_mekanism.block.blockentity.basemachine.BEAbstractTransformer;
 import astral_mekanism.block.container.normalmachine.ContainerTransformer;
 import astral_mekanism.jei.AMEJEIRecipeType;
@@ -18,6 +17,7 @@ import mekanism.client.gui.element.progress.GuiProgress;
 import mekanism.client.gui.element.progress.ProgressType;
 import mekanism.client.gui.element.tab.GuiEnergyTab;
 import mekanism.common.inventory.warning.WarningTracker.WarningType;
+import mekanism.common.network.PacketUtils;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -51,11 +51,12 @@ public class GuiTransformer<BE extends BEAbstractTransformer>
         addRenderableWidget(new GuiProgress(tile::getScaledProgress, ProgressType.BAR, this, 100, 38))
                 .warning(WarningType.INPUT_DOESNT_PRODUCE_OUTPUT,
                         tile.getWarningCheck(RecipeError.INPUT_DOESNT_PRODUCE_OUTPUT))
-                .jeiCategories(AMEJEIRecipeType.TRANSFORM, AMEJEIRecipeType.MEKANICAL_TRANSFORM);
+                .recipeViewerCategories(AMEJEIRecipeType.TRANSFORM, AMEJEIRecipeType.MEKANICAL_TRANSFORM);
         addRenderableWidget(new GuiVerticalPowerBar(this, tile.energyContainer, 200, 25))
                 .warning(WarningType.NOT_ENOUGH_ENERGY, tile.getWarningCheck(RecipeError.NOT_ENOUGH_ENERGY));
         addRenderableWidget(new MekanismImageButton(this, 100, 16, 18, 18, 16, 16,
-                new ResourceLocation("minecraft", "textures/block/lever.png"), this::onPush));
+                ResourceLocation.withDefaultNamespace("textures/block/lever.png"),
+                (element, mouseX, mouseY) -> PacketUtils.sendToServer(new PacketGuiTransformerMode(tile.getBlockPos()))));
         addRenderableWidget(new GuiDownArrow(this, 14, 39));
         addRenderableWidget(new GuiDownArrow(this, 86, 39));
         addRenderableWidget(new GuiDownArrow(this, 173, 39));
@@ -65,14 +66,10 @@ public class GuiTransformer<BE extends BEAbstractTransformer>
     @Override
     protected void drawForegroundText(@NotNull GuiGraphics guiGraphics, int mouseX, int mouseY) {
         renderTitleText(guiGraphics);
-        drawString(guiGraphics, playerInventoryTitle, inventoryLabelX, inventoryLabelY, titleTextColor());
-        drawString(guiGraphics, Component.literal("Mode:" + (tile.getMode() ? "Mekanical Transform" : "AE2 Transform")),
-                imageWidth / 2, inventoryLabelY, titleTextColor());
+        renderInventoryText(guiGraphics);
+        guiGraphics.drawString(font(), Component.literal("Mode:" + (tile.getMode() ? "Mekanical Transform" : "AE2 Transform")),
+                imageWidth / 2, inventoryLabelY, titleTextColor(), false);
         super.drawForegroundText(guiGraphics, mouseX, mouseY);
-    }
-
-    private void onPush() {
-        AstralMekanism.packetHandler().sendToServer(new PacketGuiTransformerMode(tile.getBlockPos()));
     }
 
 }

@@ -30,17 +30,12 @@ public class DataTypeMixin {
     @SuppressWarnings("target")
     static DataType[] $VALUES;
 
-    @Shadow
-    @Final
-    @Mutable
-    static DataType[] TYPES;
-
     @Invoker("<init>")
     private static DataType astral_mekanism$invokeNew(String name, int num, ILangEntry langEntry, EnumColor enumColor) {
         return null;
     };
 
-    @Inject(method = "<clinit>", at = @At("TAIL"))
+    @Inject(method = "<clinit>", at = @At(value = "INVOKE", target = "Lnet/minecraft/util/StringRepresentable;fromEnum(Ljava/util/function/Supplier;)Lnet/minecraft/util/StringRepresentable$EnumCodec;"))
     private static void astral_mekanism$clinitInject(CallbackInfo ci) {
         AMEDataType.INPUT_OUTPUT_astral = astral_mekanism$createNew("IOastral",
                 MekanismLang.SIDE_DATA_INPUT_OUTPUT,
@@ -78,10 +73,10 @@ public class DataTypeMixin {
         AMEDataType.INPUT_OUTPUT1 = astral_mekanism$createNew("INPUT_OUTPUT1",
                 AMELang.SIDE_DATA_INPUT_OUTPUT1,
                 EnumColor.BRIGHT_GREEN);
-        AMEDataType.INPUT_OUTPUT2 = astral_mekanism$createNew("INPUT_OUTPUT1",
+        AMEDataType.INPUT_OUTPUT2 = astral_mekanism$createNew("INPUT_OUTPUT2",
                 AMELang.SIDE_DATA_INPUT_OUTPUT2,
                 EnumColor.DARK_GREEN);
-        AMEDataType.INPUT_OUTPUTleft = astral_mekanism$createNew("INPUT_OUTPUT1",
+        AMEDataType.INPUT_OUTPUTleft = astral_mekanism$createNew("INPUT_OUTPUTleft",
                 AMELang.SIDE_DATA_INPUT_OUTPUTleft,
                 EnumColor.INDIGO);
 
@@ -129,7 +124,6 @@ public class DataTypeMixin {
         DataType[] newValues = Arrays.copyOf($VALUES, index + 1);
         newValues[index] = result;
         $VALUES = newValues;
-        TYPES = DataType.values();
         return result;
     }
 
@@ -150,6 +144,7 @@ public class DataTypeMixin {
                 || self == AMEDataType.INPUT2_OUTPUT2
                 || self == AMEDataType.INPUT3_OUTPUT
                 || self == AMEDataType.INPUT_OUTPUT1
+                || self == AMEDataType.INPUT_OUTPUT2
                 || self == AMEDataType.INPUT_OUTPUTleft
                 || self == AMEDataType.HEATED_FLUID_COOLANT
                 || self == AMEDataType.HEATED_GAS_COOLANT

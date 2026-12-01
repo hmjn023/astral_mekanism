@@ -6,14 +6,16 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import astral_mekanism.block.blockentity.elements.slot.DrainInfusionSlot;
+import astral_mekanism.util.AMESideConfig;
+import astral_mekanism.util.RecipeTypeUtils;
 import mekanism.api.IContentsListener;
 import mekanism.api.RelativeSide;
-import mekanism.api.chemical.ChemicalTankBuilder;
-import mekanism.api.chemical.infuse.IInfusionTank;
-import mekanism.api.chemical.infuse.InfuseType;
-import mekanism.api.chemical.infuse.InfusionStack;
-import mekanism.api.providers.IBlockProvider;
-import mekanism.api.recipes.ItemStackToInfuseTypeRecipe;
+import mekanism.api.chemical.BasicChemicalTank;
+import mekanism.api.chemical.IChemicalTank;
+import mekanism.api.chemical.Chemical;
+import mekanism.api.chemical.ChemicalStack;
+import net.minecraft.core.Holder;
+import mekanism.api.recipes.ItemStackToChemicalRecipe;
 import mekanism.api.recipes.cache.CachedRecipe;
 import mekanism.api.recipes.cache.CachedRecipe.OperationTracker.RecipeError;
 import mekanism.api.recipes.cache.OneInputCachedRecipe;
@@ -33,16 +35,16 @@ import mekanism.common.recipe.IMekanismRecipeTypeProvider;
 import mekanism.common.recipe.MekanismRecipeType;
 import mekanism.common.recipe.lookup.ISingleRecipeLookupHandler.ItemRecipeLookupHandler;
 import mekanism.common.recipe.lookup.cache.InputRecipeCache.SingleItem;
-import mekanism.common.tile.component.TileComponentConfig;
 import mekanism.common.tile.component.TileComponentEjector;
 import mekanism.common.tile.prefab.TileEntityRecipeMachine;
-import mekanism.common.util.MekanismUtils;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.item.crafting.SingleRecipeInput;
 
-public class BEInfuseSynthesizer extends TileEntityRecipeMachine<ItemStackToInfuseTypeRecipe>
-        implements ItemRecipeLookupHandler<ItemStackToInfuseTypeRecipe> {
+public class BEInfuseSynthesizer extends TileEntityRecipeMachine<ItemStackToChemicalRecipe>
+        implements ItemRecipeLookupHandler<ItemStackToChemicalRecipe> {
 
     private static final List<RecipeError> TRACKED_ERROR_TYPES = List.of(
             RecipeError.NOT_ENOUGH_ENERGY,
@@ -50,20 +52,20 @@ public class BEInfuseSynthesizer extends TileEntityRecipeMachine<ItemStackToInfu
             RecipeError.NOT_ENOUGH_OUTPUT_SPACE,
             RecipeError.INPUT_DOESNT_PRODUCE_OUTPUT);
 
-    private IInfusionTank infusionTank;
+    private IChemicalTank infusionTank;
     private InputInventorySlot inputSlot;
-    private ChemicalInventorySlot<InfuseType, InfusionStack> infusionSlot;
+    private ChemicalInventorySlot infusionSlot;
 
     private final IInputHandler<ItemStack> inputHandler;
-    private final IOutputHandler<InfusionStack> outputHandler;
+    private final IOutputHandler<ChemicalStack> outputHandler;
 
-    public BEInfuseSynthesizer(IBlockProvider blockProvider, BlockPos pos, BlockState state) {
+    public BEInfuseSynthesizer(Holder<Block> blockProvider, BlockPos pos, BlockState state) {
         super(blockProvider, pos, state, TRACKED_ERROR_TYPES);
-        configComponent = new TileComponentConfig(this, TransmissionType.ITEM, TransmissionType.INFUSION);
-        configComponent.setupInputConfig(TransmissionType.ITEM, inputSlot);
-        configComponent.setupOutputConfig(TransmissionType.INFUSION, infusionTank, RelativeSide.values());
+
+        AMESideConfig.setupInputConfig(configComponent, TransmissionType.ITEM, inputSlot);
+        AMESideConfig.setupOutputConfig(configComponent, TransmissionType.CHEMICAL, infusionTank, RelativeSide.values());
         ejectorComponent = new TileComponentEjector(this, () -> Long.MAX_VALUE);
-        ejectorComponent.setOutputData(configComponent, TransmissionType.INFUSION);
+        ejectorComponent.setOutputData(configComponent, TransmissionType.CHEMICAL);
         inputHandler = InputHelper.getInputHandler(inputSlot, RecipeError.NOT_ENOUGH_INPUT);
         outputHandler = OutputHelper.getOutputHandler(infusionTank, RecipeError.NOT_ENOUGH_OUTPUT_SPACE);
     }
@@ -71,8 +73,8 @@ public class BEInfuseSynthesizer extends TileEntityRecipeMachine<ItemStackToInfu
     @NotNull
     @Override
     public IInventorySlotHolder getInitialInventory(IContentsListener listener,
-            IContentsListener recipeCacheListener) {
-        InventorySlotHelper builder = InventorySlotHelper.forSideWithConfig(this::getDirection, this::getConfig);
+            IContentsListener recipeCacheListener, IContentsListener recipeCacheUnpauseListener) {
+        InventorySlotHelper builder = InventorySlotHelper.forSideWithConfig(this);
         builder.addSlot(inputSlot = InputInventorySlot.at(this::containsRecipe, recipeCacheListener, 26, 36));
         builder.addSlot(infusionSlot = new DrainInfusionSlot(infusionTank, listener, 112, 56));
         infusionSlot.setSlotOverlay(SlotOverlay.PLUS);
@@ -81,43 +83,49 @@ public class BEInfuseSynthesizer extends TileEntityRecipeMachine<ItemStackToInfu
 
     @NotNull
     @Override
-    public IChemicalTankHolder<InfuseType, InfusionStack, IInfusionTank> getInitialInfusionTanks(
-            IContentsListener listener, IContentsListener recipeCacheListener) {
-        ChemicalTankHelper<InfuseType, InfusionStack, IInfusionTank> builder = ChemicalTankHelper
-                .forSideInfusionWithConfig(this::getDirection, this::getConfig);
-        builder.addTank(infusionTank = ChemicalTankBuilder.INFUSION.output(Long.MAX_VALUE, listener));
+    public IChemicalTankHolder getInitialChemicalTanks(
+            IContentsListener listener, IContentsListener recipeCacheListener, IContentsListener recipeCacheUnpauseListener) {
+        ChemicalTankHelper builder = ChemicalTankHelper
+                .forSideWithConfig(this);
+        builder.addTank(infusionTank = BasicChemicalTank.output(Long.MAX_VALUE, recipeCacheUnpauseListener));
         return builder.build();
     }
 
     @Override
-    public @NotNull CachedRecipe<ItemStackToInfuseTypeRecipe> createNewCachedRecipe(
-            @NotNull ItemStackToInfuseTypeRecipe recipe, int cacheIndex) {
+    public @NotNull CachedRecipe<ItemStackToChemicalRecipe> createNewCachedRecipe(
+            @NotNull ItemStackToChemicalRecipe recipe, int cacheIndex) {
         return OneInputCachedRecipe.itemToChemical(recipe, recheckAllRecipeErrors, inputHandler, outputHandler)
                 .setErrorsChanged(this::onErrorsChanged)
-                .setCanHolderFunction(() -> MekanismUtils.canFunction(this))
+                .setCanHolderFunction(this::canFunction)
                 .setActive(this::setActive)
                 .setOnFinish(this::markForSave)
                 .setBaselineMaxOperations(() -> Integer.MAX_VALUE);
     }
 
     @Override
-    protected void onUpdateServer() {
-        super.onUpdateServer();
+    protected boolean onUpdateServer() {
+        boolean sendUpdate = super.onUpdateServer();
         infusionSlot.drainTank();
         recipeCacheLookupMonitor.updateAndProcess();
+        return sendUpdate;
     }
 
     @Override
-    public @NotNull IMekanismRecipeTypeProvider<ItemStackToInfuseTypeRecipe, SingleItem<ItemStackToInfuseTypeRecipe>> getRecipeType() {
-        return MekanismRecipeType.INFUSION_CONVERSION;
+    public @NotNull IMekanismRecipeTypeProvider<SingleRecipeInput, ItemStackToChemicalRecipe, SingleItem<ItemStackToChemicalRecipe>> getRecipeType() {
+        return MekanismRecipeType.CHEMICAL_CONVERSION;
     }
 
     @Override
-    public @Nullable ItemStackToInfuseTypeRecipe getRecipe(int arg0) {
-        return findFirstRecipe(inputHandler);
+    public @Nullable ItemStackToChemicalRecipe getRecipe(int cacheIndex) {
+        return RecipeTypeUtils.findChemicalConversion(getLevel(), inputHandler.getInput(), true, true);
     }
 
-    public IInfusionTank getInfusionTank() {
+    @Override
+    public boolean containsRecipe(ItemStack stack) {
+        return RecipeTypeUtils.findChemicalConversion(getLevel(), stack, true, false) != null;
+    }
+
+    public IChemicalTank getInfusionTank() {
         return infusionTank;
     }
 

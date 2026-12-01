@@ -1,0 +1,15 @@
+{
+    "type": "mekanism:chemical_infusing",
+    "left_input": {
+        "amount": 1,
+        "chemical": "mekanism:sulfuric_acid"
+    },
+    "output": {
+        "amount": 1,
+        "id": "astral_mekanism:oleum"
+    },
+    "right_input": {
+        "amount": 1,
+        "chemical": "mekanism:sulfur_trioxide"
+    }
+}

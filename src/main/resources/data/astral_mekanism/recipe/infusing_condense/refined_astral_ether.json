@@ -1,0 +1,15 @@
+{
+    "type": "astral_mekanism:infusing_condense",
+    "inputGas": {
+        "amount": 1,
+        "chemical": "astral_mekanism:astral_ether"
+    },
+    "inputInfusion": {
+        "chemical": "astral_mekanism:xp",
+        "amount": 100000
+    },
+    "output": {
+        "id": "astral_mekanism:refined_astral_ether",
+        "amount": 1
+    }
+}

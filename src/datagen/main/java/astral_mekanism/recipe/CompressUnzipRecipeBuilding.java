@@ -2,19 +2,18 @@ package astral_mekanism.recipe;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.function.Consumer;
 
 import astral_mekanism.AMEConstants;
 import astral_mekanism.recipe.builder.AstralMekanismRecipeBuilder;
 import mekanism.api.recipes.ingredients.creator.IItemStackIngredientCreator;
 import mekanism.api.recipes.ingredients.creator.IngredientCreatorAccess;
-import net.minecraft.data.recipes.FinishedRecipe;
+import net.minecraft.data.recipes.RecipeOutput;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
 public class CompressUnzipRecipeBuilding {
 
-    public static void buildRecipes(Consumer<FinishedRecipe> consumer) {
+    public static void buildRecipes(RecipeOutput consumer) {
         final IItemStackIngredientCreator creator = IngredientCreatorAccess.item();
         for (RecipeItems recipeItems : LIST) {
             new AstralMekanismRecipeBuilder.ItemCompressingRecipeBuilder(creator.from(recipeItems.unzipped),

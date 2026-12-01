@@ -9,9 +9,9 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-import com.jerry.mekanism_extras.common.integration.mekmm.registries.ExtraMoreMachineBlockTypes;
-import com.jerry.mekanism_extras.common.tier.ExtraFactoryTier;
-import com.jerry.mekanism_extras.common.util.ExtraEnumUtils;
+import com.jerry.mekextras.common.integration.mekmm.registries.ExtraMoreMachineBlockTypes;
+import com.jerry.mekextras.common.tier.ExtraFactoryTier;
+import com.jerry.mekextras.common.util.ExtraEnumUtils;
 import com.jerry.mekmm.common.content.blocktype.MoreMachineFactoryType;
 import astral_mekanism.enums.AMEUpgrade;
 import mekanism.api.Upgrade;
@@ -34,7 +34,7 @@ public class ExtraMoreMachineBlockTypesMixin {
                     ExtraMoreMachineBlockTypes.getExtraMoreMachineFactory(tier, MoreMachineFactoryType.CNC_STAMPING),
                     AMEUpgrade.COBBLESTONE_SUPPLY.getValue());
             astral_mekanism$addSupportedUpgrade(
-                    ExtraMoreMachineBlockTypes.getExtraMoreMachineFactory(tier, MoreMachineFactoryType.PLANTING),
+                    ExtraMoreMachineBlockTypes.getExtraMoreMachineFactory(tier, MoreMachineFactoryType.PLANTING_STATION),
                     AMEUpgrade.COBBLESTONE_SUPPLY.getValue(),
                     AMEUpgrade.AIR_INTAKE.getValue(), AMEUpgrade.RADIOACTIVE_SEALING.getValue());
             astral_mekanism$addSupportedUpgrade(

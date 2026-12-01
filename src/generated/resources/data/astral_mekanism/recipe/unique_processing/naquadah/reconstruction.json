@@ -1,0 +1,24 @@
+{
+  "type": "astral_mekanism:reconstruction",
+  "duration": 1,
+  "fluidInput": {
+    "amount": 1,
+    "fluid": "astral_mekanism:refined_astral_ether"
+  },
+  "gasInput": {
+    "amount": 1,
+    "chemical": "astral_mekanism:interstellar_antimatter"
+  },
+  "gasOutput": {
+    "amount": 1000000,
+    "id": "mekanismgenerators:fusion_fuel"
+  },
+  "itemInput": {
+    "count": 1,
+    "tag": "astral_mekanism:feedstocks/naquadah"
+  },
+  "itemOutput": {
+    "count": 50,
+    "id": "astral_mekanism:reconstructed_naquadah_ore"
+  }
+}

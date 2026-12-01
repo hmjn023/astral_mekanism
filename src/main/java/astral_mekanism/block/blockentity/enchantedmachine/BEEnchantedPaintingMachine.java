@@ -4,21 +4,22 @@ import java.util.function.Predicate;
 
 import org.jetbrains.annotations.Nullable;
 
-import com.jerry.mekanism_extras.api.ExtraUpgrade;
+import com.jerry.mekextras.api.ExtraUpgrade;
 
 import astral_mekanism.block.blockentity.basemachine.BEAMEPaintingMachine;
 import astral_mekanism.integration.AMEEmpowered;
 import mekanism.api.AutomationType;
 import mekanism.api.IContentsListener;
 import mekanism.api.Upgrade;
-import mekanism.api.chemical.pigment.IPigmentTank;
-import mekanism.api.chemical.pigment.Pigment;
-import mekanism.api.providers.IBlockProvider;
-import mekanism.common.capabilities.chemical.variable.VariableCapacityChemicalTankBuilder;
+import mekanism.api.chemical.ChemicalStack;
+import mekanism.api.chemical.IChemicalTank;
+import net.minecraft.core.Holder;
+import mekanism.common.capabilities.chemical.VariableCapacityChemicalTank;
 import mekanism.common.inventory.container.MekanismContainer;
 import mekanism.common.inventory.container.sync.SyncableInt;
 import mekanism.common.inventory.container.sync.SyncableLong;
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 
 public class BEEnchantedPaintingMachine extends BEAMEPaintingMachine {
@@ -26,7 +27,7 @@ public class BEEnchantedPaintingMachine extends BEAMEPaintingMachine {
     private int baselineMaxOperations = 1;
     private long pigmentTankCapacity = 1 * 5000;
 
-    public BEEnchantedPaintingMachine(IBlockProvider blockProvider, BlockPos pos, BlockState state) {
+    public BEEnchantedPaintingMachine(Holder<Block> blockProvider, BlockPos pos, BlockState state) {
         super(blockProvider, pos, state);
     }
 
@@ -62,9 +63,9 @@ public class BEEnchantedPaintingMachine extends BEAMEPaintingMachine {
     }
 
     @Override
-    protected IPigmentTank createPigmentTank(Predicate<Pigment> canInsert, Predicate<Pigment> validator,
+    protected IChemicalTank createPigmentTank(Predicate<ChemicalStack> canInsert, Predicate<ChemicalStack> validator,
             @Nullable IContentsListener listener) {
-        return VariableCapacityChemicalTankBuilder.PIGMENT.create(this::getPigmentTankCapacity,
+        return VariableCapacityChemicalTank.create(this::getPigmentTankCapacity,
                 (pigment, type) -> type == AutomationType.MANUAL,
                 (pigment, type) -> canInsert.test(pigment), validator, listener);
     }

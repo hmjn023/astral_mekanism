@@ -14,7 +14,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import astral_mekanism.enumexpansion.AstralMekanismBaseTier;
 import astral_mekanism.enumexpansion.AMCableTier;
-import mekanism.api.math.FloatingLong;
 import mekanism.api.tier.BaseTier;
 import mekanism.common.tier.CableTier;
 
@@ -27,12 +26,12 @@ public class CableTierMixin {
     static CableTier[] $VALUES;
 
     @Invoker("<init>")
-    private static CableTier astral_mekanism$invokeNew(String name, int num, BaseTier tier, FloatingLong capacity) {
+    private static CableTier astral_mekanism$invokeNew(String name, int num, BaseTier tier, long capacity) {
         return null;
     }
 
     @Unique
-    private static CableTier astral_mekanism$createNew(BaseTier tier, FloatingLong capacity) {
+    private static CableTier astral_mekanism$createNew(BaseTier tier, long capacity) {
         int index = $VALUES.length;
         CableTier result = astral_mekanism$invokeNew(tier.name(), index, tier, capacity);
         CableTier[] newValues = Arrays.copyOf($VALUES, index + 1);
@@ -41,8 +40,8 @@ public class CableTierMixin {
         return result;
     }
 
-    @Inject(method = "<clinit>", at = @At("TAIL"))
+    @Inject(method = "<clinit>", at = @At("TAIL"), order = 1100)
     private static void astral_mekanism$clinitInject(CallbackInfo ci) {
-        AMCableTier.ASTRAL = astral_mekanism$createNew(AstralMekanismBaseTier.ASTRAL, FloatingLong.MAX_VALUE);
+        AMCableTier.ASTRAL = astral_mekanism$createNew(AstralMekanismBaseTier.ASTRAL, Long.MAX_VALUE);
     }
 }

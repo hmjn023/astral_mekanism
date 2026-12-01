@@ -1,0 +1,23 @@
+{
+    "type": "mekanism:reaction",
+    "duration": 60,
+    "energy_required": 1000,
+    "fluid_input": {
+        "amount": 50,
+        "tag": "c:ethene"
+    },
+    "chemical_input": {
+        "amount": 50,
+        "chemical": "astral_mekanism:air"
+    },
+    "chemical_output": {
+        "amount": 40,
+        "id": "mekanismelements:nitrogen"
+    },
+    "item_input": {
+        "item": "mekanism:substrate"
+    },
+    "item_output": {
+        "id": "mekanism:hdpe_pellet"
+    }
+}

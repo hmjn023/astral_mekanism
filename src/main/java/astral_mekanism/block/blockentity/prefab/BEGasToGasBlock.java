@@ -5,15 +5,16 @@ import java.util.List;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
+import astral_mekanism.util.AMESideConfig;
 import mekanism.api.IContentsListener;
 import mekanism.api.RelativeSide;
-import mekanism.api.chemical.ChemicalTankBuilder;
+import mekanism.api.chemical.BasicChemicalTank;
 import mekanism.api.chemical.attribute.ChemicalAttributeValidator;
-import mekanism.api.chemical.gas.Gas;
-import mekanism.api.chemical.gas.GasStack;
-import mekanism.api.chemical.gas.IGasTank;
-import mekanism.api.providers.IBlockProvider;
-import mekanism.api.recipes.GasToGasRecipe;
+import mekanism.api.chemical.ChemicalStack;
+import mekanism.api.chemical.IChemicalTank;
+import mekanism.api.functions.ConstantPredicates;
+import net.minecraft.core.Holder;
+import mekanism.api.recipes.ChemicalToChemicalRecipe;
 import mekanism.api.recipes.cache.CachedRecipe;
 import mekanism.api.recipes.cache.CachedRecipe.OperationTracker.RecipeError;
 import mekanism.api.recipes.cache.OneInputCachedRecipe;
@@ -26,39 +27,38 @@ import mekanism.common.capabilities.holder.chemical.IChemicalTankHolder;
 import mekanism.common.capabilities.holder.slot.IInventorySlotHolder;
 import mekanism.common.capabilities.holder.slot.InventorySlotHelper;
 import mekanism.common.inventory.container.slot.SlotOverlay;
-import mekanism.common.inventory.slot.chemical.GasInventorySlot;
+import mekanism.common.inventory.slot.chemical.ChemicalInventorySlot;
 import mekanism.common.lib.transmitter.TransmissionType;
 import mekanism.common.recipe.lookup.ISingleRecipeLookupHandler.ChemicalRecipeLookupHandler;
-import mekanism.common.tile.base.SubstanceType;
-import mekanism.common.tile.component.TileComponentConfig;
+import mekanism.common.attachments.containers.ContainerType;
 import mekanism.common.tile.component.TileComponentEjector;
 import mekanism.common.tile.prefab.TileEntityRecipeMachine;
 import mekanism.common.util.MekanismUtils;
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 
-public abstract class BEGasToGasBlock extends TileEntityRecipeMachine<GasToGasRecipe>
-        implements ChemicalRecipeLookupHandler<Gas, GasStack, GasToGasRecipe> {
+public abstract class BEGasToGasBlock extends TileEntityRecipeMachine<ChemicalToChemicalRecipe>
+        implements ChemicalRecipeLookupHandler<ChemicalToChemicalRecipe> {
     private static final List<RecipeError> TRACKED_ERROR_TYPES = List.of(
             RecipeError.NOT_ENOUGH_INPUT,
             RecipeError.NOT_ENOUGH_OUTPUT_SPACE,
             RecipeError.INPUT_DOESNT_PRODUCE_OUTPUT);
-    protected IGasTank inputTank;
-    protected IGasTank outputTank;
-    protected GasInventorySlot inputSlot;
-    protected GasInventorySlot outputSlot;
+    protected IChemicalTank inputTank;
+    protected IChemicalTank outputTank;
+    protected ChemicalInventorySlot inputSlot;
+    protected ChemicalInventorySlot outputSlot;
     protected int baselineMaxOperations = 1;
 
-    private final IOutputHandler<@NotNull GasStack> outputHandler;
-    private final IInputHandler<@NotNull GasStack> inputHandler;
+    private final IOutputHandler<@NotNull ChemicalStack> outputHandler;
+    private final IInputHandler<@NotNull ChemicalStack> inputHandler;
 
-    protected BEGasToGasBlock(IBlockProvider blockProvider, BlockPos pos, BlockState state) {
+    protected BEGasToGasBlock(Holder<Block> blockProvider, BlockPos pos, BlockState state) {
         super(blockProvider, pos, state, TRACKED_ERROR_TYPES);
 
-        configComponent = new TileComponentConfig(this, TransmissionType.GAS);
-        configComponent.setupIOConfig(TransmissionType.GAS, inputTank, outputTank, RelativeSide.RIGHT);
+        AMESideConfig.setupIOConfig(configComponent, TransmissionType.CHEMICAL, inputTank, outputTank, RelativeSide.RIGHT);
         ejectorComponent = new TileComponentEjector(this, this::tankCapacity);
-        ejectorComponent.setOutputData(configComponent, TransmissionType.GAS).setCanTankEject(t -> t == outputTank);
+        ejectorComponent.setOutputData(configComponent, TransmissionType.CHEMICAL).setCanTankEject(t -> t == outputTank);
         baselineMaxOperations = maxOperation();
         inputHandler = InputHelper.getInputHandler(inputTank, RecipeError.NOT_ENOUGH_INPUT);
         outputHandler = OutputHelper.getOutputHandler(outputTank, RecipeError.NOT_ENOUGH_OUTPUT_SPACE);
@@ -70,44 +70,45 @@ public abstract class BEGasToGasBlock extends TileEntityRecipeMachine<GasToGasRe
 
     @NotNull
     @Override
-    protected IChemicalTankHolder<Gas, GasStack, IGasTank> getInitialGasTanks(IContentsListener listener,
-            IContentsListener recipeCacheListener) {
-        ChemicalTankHelper<Gas, GasStack, IGasTank> builder = ChemicalTankHelper
-                .forSideGasWithConfig(this::getDirection, this::getConfig);
-        builder.addTank(inputTank = ChemicalTankBuilder.GAS.create(tankCapacity(),
+    protected IChemicalTankHolder getInitialChemicalTanks(IContentsListener listener,
+            IContentsListener recipeCacheListener, IContentsListener recipeCacheUnpauseListener) {
+        ChemicalTankHelper builder = ChemicalTankHelper
+                .forSideWithConfig(this);
+        builder.addTank(inputTank = BasicChemicalTank.createModern(tankCapacity(),
                 ChemicalTankHelper.radioactiveInputTankPredicate(() -> outputTank),
-                ChemicalTankBuilder.GAS.alwaysTrueBi, this::containsRecipe,
+                ConstantPredicates.alwaysTrueBi(), this::containsRecipe,
                 ChemicalAttributeValidator.ALWAYS_ALLOW, recipeCacheListener));
-        builder.addTank(outputTank = ChemicalTankBuilder.GAS.output(tankCapacity(), listener));
+        builder.addTank(outputTank = BasicChemicalTank.output(tankCapacity(), recipeCacheUnpauseListener));
         return builder.build();
     }
 
     @NotNull
     @Override
     protected IInventorySlotHolder getInitialInventory(IContentsListener listener,
-            IContentsListener recipeCacheListener) {
-        InventorySlotHelper builder = InventorySlotHelper.forSideWithConfig(this::getDirection, this::getConfig);
-        builder.addSlot(inputSlot = GasInventorySlot.fill(inputTank, listener, 5, 56));
-        builder.addSlot(outputSlot = GasInventorySlot.drain(outputTank, listener, 155, 56));
+            IContentsListener recipeCacheListener, IContentsListener recipeCacheUnpauseListener) {
+        InventorySlotHelper builder = InventorySlotHelper.forSideWithConfig(this);
+        builder.addSlot(inputSlot = ChemicalInventorySlot.fill(inputTank, listener, 5, 56));
+        builder.addSlot(outputSlot = ChemicalInventorySlot.drain(outputTank, listener, 155, 56));
         inputSlot.setSlotOverlay(SlotOverlay.MINUS);
         outputSlot.setSlotOverlay(SlotOverlay.PLUS);
         return builder.build();
     }
 
     @Override
-    protected void onUpdateServer() {
-        super.onUpdateServer();
+    protected boolean onUpdateServer() {
+        boolean sendUpdate = super.onUpdateServer();
         inputSlot.fillTank();
         outputSlot.drainTank();
         recipeCacheLookupMonitor.updateAndProcess();
+        return sendUpdate;
     }
 
     @NotNull
     @Override
-    public CachedRecipe<GasToGasRecipe> createNewCachedRecipe(@NotNull GasToGasRecipe recipe, int cacheIndex) {
+    public CachedRecipe<ChemicalToChemicalRecipe> createNewCachedRecipe(@NotNull ChemicalToChemicalRecipe recipe, int cacheIndex) {
         return OneInputCachedRecipe.chemicalToChemical(recipe, recheckAllRecipeErrors, inputHandler, outputHandler)
                 .setErrorsChanged(this::onErrorsChanged)
-                .setCanHolderFunction(() -> MekanismUtils.canFunction(this))
+                .setCanHolderFunction(this::canFunction)
                 .setActive(this::setActive)
                 .setRequiredTicks(() -> 1)
                 .setBaselineMaxOperations(() -> baselineMaxOperations)
@@ -116,17 +117,17 @@ public abstract class BEGasToGasBlock extends TileEntityRecipeMachine<GasToGasRe
 
     @Nullable
     @Override
-    public GasToGasRecipe getRecipe(int cacheIndex) {
+    public ChemicalToChemicalRecipe getRecipe(int cacheIndex) {
         return findFirstRecipe(inputHandler);
     }
 
     public abstract String getJEI();
 
-    public IGasTank getInputTank() {
+    public IChemicalTank getInputTank() {
         return this.inputTank;
     }
 
-    public IGasTank getOutputTank() {
+    public IChemicalTank getOutputTank() {
         return this.outputTank;
     }
 
@@ -136,8 +137,8 @@ public abstract class BEGasToGasBlock extends TileEntityRecipeMachine<GasToGasRe
     }
 
     @Override
-    protected boolean makesComparatorDirty(@Nullable SubstanceType type) {
-        return type == SubstanceType.GAS;
+    protected boolean makesComparatorDirty(@Nullable ContainerType<?, ?, ?> type) {
+        return type == ContainerType.CHEMICAL;
     }
 
 }

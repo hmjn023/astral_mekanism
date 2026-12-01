@@ -12,27 +12,18 @@ public class AMEUpgradeUtils {
 
     @Nullable
     public static ItemRegistryObject<ItemUpgrade> getUpgradeIRO(Upgrade upgrade) {
-        if (AMEUpgrade.isAMEUpgrade(upgrade)) {
-            AMEUpgrade ameUpgrade = AMEUpgrade.getAMEUpgrade(upgrade);
-            switch (ameUpgrade) {
-                case COBBLESTONE_SUPPLY:
-                    return AMEItems.COBBLESTONE_SUPPLY_UPGRADE;
-                case WATER_SUPPLY:
-                    return AMEItems.WATER_SUPPLY_UPGRADE;
-                case XP:
-                    return AMEItems.XP_UPGRADE;
-                case RADIOACTIVE_SEALING:
-                    return AMEItems.RADIOACTIVE_SEALING_UPGRADE;
-                case AIR_INTAKE:
-                    return AMEItems.AIR_INTAKE_UPGRADE;
-                case HYPER_SPEED:
-                    return AMEItems.HYPER_SPEED_UPGRADE;
-                case STARDUST_SPEED:
-                    return AMEItems.STARDUST_SPEED_UPGRADE;
-                default:
-                    break;
-            }
-        }
-        return null;
+        return switch (AMEUpgrade.getAMEUpgrade(upgrade)) {
+            case COBBLESTONE_SUPPLY -> AMEItems.COBBLESTONE_SUPPLY_UPGRADE;
+            case WATER_SUPPLY -> AMEItems.WATER_SUPPLY_UPGRADE;
+            case XP -> AMEItems.XP_UPGRADE;
+            case RADIOACTIVE_SEALING -> AMEItems.RADIOACTIVE_SEALING_UPGRADE;
+            case AIR_INTAKE -> AMEItems.AIR_INTAKE_UPGRADE;
+            case HYPER_SPEED -> AMEItems.HYPER_SPEED_UPGRADE;
+            case STARDUST_SPEED -> AMEItems.STARDUST_SPEED_UPGRADE;
+            case ADVANCED_STONE_GENERATOR -> AMEItems.ADVANCED_STONE_GENERATOR_UPGRADE;
+            case TANK_CAPACITY -> AMEItems.TANK_CAPACITY_UPGRADE;
+            case ADVANCED_TANK_CAPACITY -> AMEItems.ADVANCED_TANK_CAPACITY_UPGRADE;
+            case null -> null;
+        };
     }
 }

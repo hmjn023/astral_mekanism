@@ -8,12 +8,13 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import fr.iglee42.evolvedmekanism.registries.EMRecipeType;
+import astral_mekanism.util.AMESideConfig;
 import mekanism.api.IContentsListener;
 import mekanism.api.RelativeSide;
 import mekanism.api.fluid.IExtendedFluidTank;
 import mekanism.api.heat.HeatAPI;
 import mekanism.api.inventory.IInventorySlot;
-import mekanism.api.providers.IBlockProvider;
+import net.minecraft.core.Holder;
 import mekanism.api.recipes.ItemStackToFluidRecipe;
 import mekanism.api.recipes.cache.CachedRecipe;
 import mekanism.api.recipes.cache.CachedRecipe.OperationTracker.RecipeError;
@@ -41,17 +42,17 @@ import mekanism.common.lib.transmitter.TransmissionType;
 import mekanism.common.recipe.IMekanismRecipeTypeProvider;
 import mekanism.common.recipe.lookup.ISingleRecipeLookupHandler.ItemRecipeLookupHandler;
 import mekanism.common.recipe.lookup.cache.InputRecipeCache.SingleItem;
-import mekanism.common.tile.component.TileComponentConfig;
 import mekanism.common.tile.component.TileComponentEjector;
 import mekanism.common.tile.component.config.ConfigInfo;
 import mekanism.common.tile.component.config.DataType;
 import mekanism.common.tile.component.config.slot.InventorySlotInfo;
 import mekanism.common.tile.prefab.TileEntityRecipeMachine;
-import mekanism.common.util.MekanismUtils;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraftforge.fluids.FluidStack;
+import net.neoforged.neoforge.fluids.FluidStack;
+import net.minecraft.world.item.crafting.SingleRecipeInput;
 
 public abstract class BEAMEMelter extends TileEntityRecipeMachine<ItemStackToFluidRecipe>
         implements ItemRecipeLookupHandler<ItemStackToFluidRecipe> {
@@ -70,10 +71,9 @@ public abstract class BEAMEMelter extends TileEntityRecipeMachine<ItemStackToFlu
     private OutputInventorySlot outputSlot;
     private double lastEnvironmentLoss;
 
-    public BEAMEMelter(IBlockProvider blockProvider, BlockPos pos, BlockState state) {
+    public BEAMEMelter(Holder<Block> blockProvider, BlockPos pos, BlockState state) {
         super(blockProvider, pos, state, TRACKED_ERROR_TYPES);
-        configComponent = new TileComponentConfig(this, TransmissionType.ITEM, TransmissionType.FLUID,
-                TransmissionType.ENERGY, TransmissionType.HEAT);
+
         List<IInventorySlot> inputSlots = List.of(inputSlot, containerFillSlot);
         List<IInventorySlot> outputSlots = Collections.singletonList(outputSlot);
         ConfigInfo itemConfig = configComponent.getConfig(TransmissionType.ITEM);
@@ -83,10 +83,10 @@ public abstract class BEAMEMelter extends TileEntityRecipeMachine<ItemStackToFlu
             List<IInventorySlot> ioSlots = new ArrayList<>(inputSlots);
             ioSlots.addAll(outputSlots);
             itemConfig.addSlotInfo(DataType.INPUT_OUTPUT, new InventorySlotInfo(true, true, ioSlots));
-            itemConfig.setDefaults();
+            AMESideConfig.setItemDefaults(itemConfig);
         }
-        configComponent.setupOutputConfig(TransmissionType.FLUID, fluidTank, RelativeSide.RIGHT);
-        configComponent.setupInputConfig(TransmissionType.HEAT, heatCapacitor);
+        AMESideConfig.setupOutputConfig(configComponent, TransmissionType.FLUID, fluidTank, RelativeSide.RIGHT);
+        AMESideConfig.setupInputConfig(configComponent, TransmissionType.HEAT, heatCapacitor);
 
         ejectorComponent = new TileComponentEjector(this,()->0,()->0x7fffffff);
         ejectorComponent.setOutputData(configComponent, TransmissionType.FLUID);
@@ -97,15 +97,15 @@ public abstract class BEAMEMelter extends TileEntityRecipeMachine<ItemStackToFlu
 
     @Override
     protected @Nullable IFluidTankHolder getInitialFluidTanks(IContentsListener listener,
-            IContentsListener recipeCacheListener) {
-        FluidTankHelper builder = FluidTankHelper.forSideWithConfig(this::getDirection, this::getConfig);
-        builder.addTank(fluidTank = BasicFluidTank.output(0x7fffffff, listener));
+            IContentsListener recipeCacheListener, IContentsListener recipeCacheUnpauseListener) {
+        FluidTankHelper builder = FluidTankHelper.forSideWithConfig(this);
+        builder.addTank(fluidTank = BasicFluidTank.output(0x7fffffff, recipeCacheUnpauseListener));
         return builder.build();
     }
 
     @Override
     protected @Nullable IHeatCapacitorHolder getInitialHeatCapacitors(IContentsListener listener,
-            IContentsListener recipeCacheListener, CachedAmbientTemperature ambientTemperature) {
+            IContentsListener recipeCacheListener, IContentsListener recipeCacheUnpauseListener, CachedAmbientTemperature ambientTemperature) {
         HeatCapacitorHelper builder = HeatCapacitorHelper.forSide(this::getDirection);
         builder.addCapacitor(heatCapacitor = BasicHeatCapacitor.create(10, 5, 100, ambientTemperature, listener));
         return builder.build();
@@ -114,30 +114,31 @@ public abstract class BEAMEMelter extends TileEntityRecipeMachine<ItemStackToFlu
     @NotNull
     @Override
     protected IInventorySlotHolder getInitialInventory(IContentsListener listener,
-            IContentsListener recipeCacheListener) {
-        InventorySlotHelper builder = InventorySlotHelper.forSideWithConfig(this::getDirection, this::getConfig);
+            IContentsListener recipeCacheListener, IContentsListener recipeCacheUnpauseListener) {
+        InventorySlotHelper builder = InventorySlotHelper.forSideWithConfig(this);
         builder.addSlot(inputSlot = InputInventorySlot.at(this::containsRecipe, recipeCacheListener, 26, 36))
                 .tracksWarnings(slot -> slot.warning(WarningType.NO_MATCHING_RECIPE,
                         getWarningCheck(RecipeError.NOT_ENOUGH_INPUT)));
         builder.addSlot(containerFillSlot = FluidInventorySlot.drain(fluidTank, listener, 155, 25));
-        builder.addSlot(outputSlot = OutputInventorySlot.at(listener, 155, 56));
+        builder.addSlot(outputSlot = OutputInventorySlot.at(recipeCacheUnpauseListener, 155, 56));
         containerFillSlot.setSlotOverlay(SlotOverlay.PLUS);
         return builder.build();
     }
 
     @Override
-    protected void onUpdateServer() {
-        super.onUpdateServer();
+    protected boolean onUpdateServer() {
+        boolean sendUpdate = super.onUpdateServer();
         biomeAmbientTemp = HeatAPI.getAmbientTemp(level, getBlockPos());
         containerFillSlot.drainTank(outputSlot);
         recipeCacheLookupMonitor.updateAndProcess();
         lastEnvironmentLoss = simulateEnvironment();
         updateHeatCapacitors(null);
+        return sendUpdate;
     }
 
     @NotNull
     @Override
-    public IMekanismRecipeTypeProvider<ItemStackToFluidRecipe, SingleItem<ItemStackToFluidRecipe>> getRecipeType() {
+    public IMekanismRecipeTypeProvider<SingleRecipeInput, ItemStackToFluidRecipe, SingleItem<ItemStackToFluidRecipe>> getRecipeType() {
         return EMRecipeType.MELTING;
     }
 
@@ -153,7 +154,7 @@ public abstract class BEAMEMelter extends TileEntityRecipeMachine<ItemStackToFlu
             int cacheIndex) {
         return OneInputCachedRecipe.itemToFluid(recipe, recheckAllRecipeErrors, inputHandler, outputHandler)
                 .setErrorsChanged(this::onErrorsChanged)
-                .setCanHolderFunction(() -> MekanismUtils.canFunction(this))
+                .setCanHolderFunction(this::canFunction)
                 .setActive(this::setActive)
                 .setOnFinish(this::markForSave)
                 .setBaselineMaxOperations(() -> Math.min(getHeatlineMaxOperations(), getBaselineMaxOperations()));

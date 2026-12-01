@@ -4,35 +4,37 @@ import java.util.function.Predicate;
 
 import org.jetbrains.annotations.Nullable;
 
-import com.jerry.mekanism_extras.api.ExtraUpgrade;
+import com.jerry.mekextras.api.ExtraUpgrade;
 
 import astral_mekanism.block.blockentity.basemachine.BEAMECrystallizer;
 import astral_mekanism.integration.AMEEmpowered;
+import mekanism.api.Action;
 import mekanism.api.AutomationType;
 import mekanism.api.IContentsListener;
 import mekanism.api.Upgrade;
+import mekanism.api.chemical.ChemicalBuilder;
+import mekanism.api.chemical.ChemicalStack;
+import mekanism.api.chemical.IChemicalTank;
 import mekanism.api.chemical.attribute.ChemicalAttributeValidator;
-import mekanism.api.chemical.gas.Gas;
-import mekanism.api.chemical.gas.IGasTank;
-import mekanism.api.chemical.infuse.IInfusionTank;
-import mekanism.api.chemical.infuse.InfuseType;
-import mekanism.api.chemical.pigment.IPigmentTank;
-import mekanism.api.chemical.pigment.Pigment;
-import mekanism.api.chemical.slurry.ISlurryTank;
-import mekanism.api.chemical.slurry.Slurry;
-import mekanism.api.providers.IBlockProvider;
-import mekanism.common.capabilities.chemical.variable.VariableCapacityChemicalTankBuilder;
+import net.minecraft.core.Holder;
+import mekanism.common.capabilities.chemical.VariableCapacityChemicalTank;
 import mekanism.common.inventory.container.MekanismContainer;
 import mekanism.common.inventory.container.sync.SyncableInt;
 import mekanism.common.inventory.container.sync.SyncableLong;
 import net.minecraft.core.BlockPos;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 
 public class BEEnchantedCrystallizer extends BEAMECrystallizer {
-    private int baselineMaxOperations = 1;
-    private long inputTankCapacity = 1 * 5000;
+    private static final ResourceLocation INFUSION_TEXTURE = ChemicalBuilder.infuseType().getTexture();
+    private static final long BASE_TANK_CAPACITY = 5_000;
+    private static final long INFUSION_CAPACITY_MULTIPLIER = 1_000;
 
-    public BEEnchantedCrystallizer(IBlockProvider blockProvider, BlockPos pos, BlockState state) {
+    private int baselineMaxOperations = 1;
+    private long inputTankCapacity = BASE_TANK_CAPACITY;
+
+    public BEEnchantedCrystallizer(Holder<Block> blockProvider, BlockPos pos, BlockState state) {
         super(blockProvider, pos, state);
     }
 
@@ -60,7 +62,7 @@ public class BEEnchantedCrystallizer extends BEAMECrystallizer {
             baselineMaxOperations = 1 << (upgradeComponent.getUpgrades(Upgrade.SPEED)
                     + upgradeComponent.getUpgrades(ExtraUpgrade.STACK));
         }
-        inputTankCapacity = 5000l * baselineMaxOperations;
+        inputTankCapacity = BASE_TANK_CAPACITY * baselineMaxOperations;
     }
 
     private long getInputTankCapacity() {
@@ -68,39 +70,33 @@ public class BEEnchantedCrystallizer extends BEAMECrystallizer {
     }
 
     @Override
-    protected IGasTank createGasTank(Predicate<Gas> validator, @Nullable IContentsListener listener) {
-        return VariableCapacityChemicalTankBuilder.GAS.create(this::getInputTankCapacity,
+    protected IChemicalTank createChemicalTank(Predicate<ChemicalStack> validator, @Nullable IContentsListener listener) {
+        return new VariableCapacityChemicalTank(this::getInputTankCapacity,
                 (chemical, type) -> type == AutomationType.MANUAL,
                 (chemical, type) -> validator.test(chemical),
                 validator,
-                ChemicalAttributeValidator.ALWAYS_ALLOW, listener);
+                ChemicalAttributeValidator.ALWAYS_ALLOW, listener) {
+            @Override
+            public long getCapacity() {
+                long capacity = super.getCapacity();
+                return isEmpty() || isLegacyInfusion(getStack()) ? capacity * INFUSION_CAPACITY_MULTIPLIER : capacity;
+            }
+
+            @Override
+            public ChemicalStack insert(ChemicalStack stack, Action action, AutomationType automationType) {
+                long capacity = super.getCapacity();
+                if (!isEmpty() || stack.getAmount() <= capacity || isLegacyInfusion(stack)) {
+                    return super.insert(stack, action, automationType);
+                }
+                // An empty tank advertises the largest capacity, so limit a smaller-capacity chemical's first fill.
+                ChemicalStack remainder = super.insert(stack.copyWithAmount(capacity), action, automationType);
+                return stack.copyWithAmount(stack.getAmount() - capacity + remainder.getAmount());
+            }
+        };
     }
 
-    @Override
-    protected IInfusionTank createInfusionTank(Predicate<InfuseType> validator, @Nullable IContentsListener listener) {
-        return VariableCapacityChemicalTankBuilder.INFUSION.create(() -> getInputTankCapacity() * 1000,
-                (chemical, type) -> type == AutomationType.MANUAL,
-                (chemical, type) -> validator.test(chemical),
-                validator,
-                ChemicalAttributeValidator.ALWAYS_ALLOW, listener);
+    private static boolean isLegacyInfusion(ChemicalStack stack) {
+        // The unified registry retains the default infusion texture assigned by registerInfuse.
+        return INFUSION_TEXTURE.equals(stack.getChemical().getIcon());
     }
-
-    @Override
-    protected IPigmentTank createPigmentTank(Predicate<Pigment> validator, @Nullable IContentsListener listener) {
-        return VariableCapacityChemicalTankBuilder.PIGMENT.create(this::getInputTankCapacity,
-                (chemical, type) -> type == AutomationType.MANUAL,
-                (chemical, type) -> validator.test(chemical),
-                validator,
-                ChemicalAttributeValidator.ALWAYS_ALLOW, listener);
-    }
-
-    @Override
-    protected ISlurryTank createSlurryTank(Predicate<Slurry> validator, @Nullable IContentsListener listener) {
-        return VariableCapacityChemicalTankBuilder.SLURRY.create(this::getInputTankCapacity,
-                (chemical, type) -> type == AutomationType.MANUAL,
-                (chemical, type) -> validator.test(chemical),
-                validator,
-                ChemicalAttributeValidator.ALWAYS_ALLOW, listener);
-    }
-
 }

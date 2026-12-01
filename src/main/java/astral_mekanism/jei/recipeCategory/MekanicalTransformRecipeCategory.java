@@ -2,7 +2,6 @@ package astral_mekanism.jei.recipeCategory;
 
 import astral_mekanism.recipes.output.ItemFluidOutput;
 import astral_mekanism.recipes.recipe.MekanicalTransformRecipe;
-import mekanism.api.providers.IItemProvider;
 import mekanism.client.gui.element.GuiDownArrow;
 import mekanism.client.gui.element.bar.GuiVerticalPowerBar;
 import mekanism.client.gui.element.gauge.GaugeType;
@@ -11,17 +10,18 @@ import mekanism.client.gui.element.gauge.GuiGauge;
 import mekanism.client.gui.element.progress.ProgressType;
 import mekanism.client.gui.element.slot.GuiSlot;
 import mekanism.client.gui.element.slot.SlotType;
-import mekanism.client.jei.BaseRecipeCategory;
-import mekanism.client.jei.MekanismJEIRecipeType;
+import mekanism.client.recipe_viewer.jei.HolderRecipeCategory;
+import mekanism.client.recipe_viewer.type.IRecipeViewerRecipeType;
 import mekanism.common.inventory.container.slot.SlotOverlay;
 import mezz.jei.api.gui.builder.IRecipeLayoutBuilder;
 import mezz.jei.api.helpers.IGuiHelper;
 import mezz.jei.api.recipe.IFocusGroup;
 import mezz.jei.api.recipe.RecipeIngredientRole;
+import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.network.chat.Component;
-import net.minecraftforge.fluids.FluidStack;
+import net.neoforged.neoforge.fluids.FluidStack;
 
-public class MekanicalTransformRecipeCategory extends BaseRecipeCategory<MekanicalTransformRecipe> {
+public class MekanicalTransformRecipeCategory extends HolderRecipeCategory<MekanicalTransformRecipe> {
 
     private final GuiSlot inputSlotA = addSlot(SlotType.INPUT, 46, 17);
     private final GuiSlot inputSlotB = addSlot(SlotType.INPUT, 46, 35);
@@ -35,8 +35,8 @@ public class MekanicalTransformRecipeCategory extends BaseRecipeCategory<Mekanic
             GuiFluidGauge.getDummy(GaugeType.STANDARD, this, 150, 10));
 
     public MekanicalTransformRecipeCategory(IGuiHelper helper,
-            MekanismJEIRecipeType<MekanicalTransformRecipe> recipeType, IItemProvider provider) {
-        super(helper, recipeType, provider, 10, 10, 200, 60);
+            IRecipeViewerRecipeType<MekanicalTransformRecipe> recipeType) {
+        super(helper, recipeType);
         addSlot(SlotType.NORMAL, 10, 17).with(SlotOverlay.MINUS);
         addSlot(SlotType.NORMAL, 10, 53);
         addSlot(SlotType.NORMAL, 82, 17).with(SlotOverlay.MINUS);
@@ -45,7 +45,7 @@ public class MekanicalTransformRecipeCategory extends BaseRecipeCategory<Mekanic
         addSlot(SlotType.NORMAL, 169, 53);
         addSlot(SlotType.POWER, 190, 4).with(SlotOverlay.POWER);
         addSimpleProgress(ProgressType.BAR, 100, 38);
-        addElement(new GuiVerticalPowerBar(this, FULL_BAR, 200, 25));
+        addElement(new GuiVerticalPowerBar(this, () -> 1, 200, 25));
         addElement(new GuiDownArrow(this, 14, 39));
         addElement(new GuiDownArrow(this, 86, 39));
         addElement(new GuiDownArrow(this, 173, 39));
@@ -56,7 +56,8 @@ public class MekanicalTransformRecipeCategory extends BaseRecipeCategory<Mekanic
     }
 
     @Override
-    public void setRecipe(IRecipeLayoutBuilder builder, MekanicalTransformRecipe recipe, IFocusGroup focusGroup) {
+    public void setRecipe(IRecipeLayoutBuilder builder, RecipeHolder<MekanicalTransformRecipe> holder, IFocusGroup focusGroup) {
+        MekanicalTransformRecipe recipe = holder.value();
         initItem(builder, convertBoolRole(recipe.isItemACatalyst()), inputSlotA,
                 recipe.getInputItemA().getRepresentations())
                 .addRichTooltipCallback((recipeSlotView, tooltip) -> {

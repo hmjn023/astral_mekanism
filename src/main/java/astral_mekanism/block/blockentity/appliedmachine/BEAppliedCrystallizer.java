@@ -13,26 +13,17 @@ import astral_mekanism.item.recipecard.ChemicalIngredientCardItem;
 import me.ramidzkh.mekae2.ae2.MekanismKey;
 import mekanism.api.IContentsListener;
 import mekanism.api.chemical.ChemicalStack;
-import mekanism.api.chemical.gas.GasStack;
-import mekanism.api.chemical.infuse.InfusionStack;
-import mekanism.api.chemical.merged.BoxedChemicalStack;
-import mekanism.api.chemical.pigment.PigmentStack;
-import mekanism.api.chemical.slurry.SlurryStack;
-import mekanism.api.providers.IBlockProvider;
-import mekanism.api.recipes.ingredients.ChemicalStackIngredient;
-import mekanism.api.recipes.ingredients.ChemicalStackIngredient.GasStackIngredient;
-import mekanism.api.recipes.ingredients.ChemicalStackIngredient.InfusionStackIngredient;
-import mekanism.api.recipes.ingredients.ChemicalStackIngredient.PigmentStackIngredient;
-import mekanism.api.recipes.ingredients.ChemicalStackIngredient.SlurryStackIngredient;
+import net.minecraft.core.Holder;
 import mekanism.common.CommonWorldTickHandler;
 import mekanism.common.capabilities.holder.slot.IInventorySlotHolder;
 import mekanism.common.capabilities.holder.slot.InventorySlotHelper;
 import mekanism.common.config.MekanismConfig;
 import mekanism.common.inventory.slot.BasicInventorySlot;
 import mekanism.common.recipe.MekanismRecipeType;
-import mekanism.common.util.MekanismUtils;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.RecipeHolder;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 
 public class BEAppliedCrystallizer extends BEAppliedEnergizedMachine implements IAppliedSingleToSingleMachine {
@@ -43,9 +34,8 @@ public class BEAppliedCrystallizer extends BEAppliedEnergizedMachine implements 
     private long inputAmount;
     private long outputAmount;
 
-    public BEAppliedCrystallizer(IBlockProvider blockProvider, BlockPos pos, BlockState state) {
-        super(blockProvider, pos, state, MekanismConfig.usage.chemicalCrystallizer.get()
-                .divideToLong(MekanismConfig.general.forgeConversionRate.get()));
+    public BEAppliedCrystallizer(Holder<Block> blockProvider, BlockPos pos, BlockState state) {
+        super(blockProvider, pos, state, forgeEnergy(MekanismConfig.usage.chemicalCrystallizer.get()));
     }
 
     @NotNull
@@ -67,7 +57,8 @@ public class BEAppliedCrystallizer extends BEAppliedEnergizedMachine implements 
         outputAmount = 0;
     }
 
-    private void recalculateRecipeInfo() {
+    @Override
+    protected void recalculateRecipeInfo() {
         if (cardSlot.isEmpty()) {
             removeRecipeInfo();
             return;
@@ -76,28 +67,13 @@ public class BEAppliedCrystallizer extends BEAppliedEnergizedMachine implements 
         if (is.getItem() instanceof ChemicalIngredientCardItem cardItem) {
             MekanismKey key = cardItem.getKey(is);
             if (key != null && hasLevel()) {
-                ChemicalStack<?> stack = key.withAmount(Long.MAX_VALUE);
+                ChemicalStack stack = key.withAmount(Long.MAX_VALUE);
                 level.getRecipeManager().getAllRecipesFor(MekanismRecipeType.CRYSTALLIZING.get())
-                        .stream().filter(r -> r.test(stack)).findFirst()
+                        .stream().map(RecipeHolder::value).filter(r -> r.test(stack)).findFirst()
                         .ifPresentOrElse(r -> {
                             inputKey = key;
-                            ItemStack output = r.getOutput(BoxedChemicalStack.box(stack));
-                            ChemicalStackIngredient<?, ?> ingredient = r.getInput();
-                            if (stack instanceof GasStack gasStack
-                                    && ingredient instanceof GasStackIngredient gasIngredient) {
-                                inputAmount = gasIngredient.getNeededAmount(gasStack);
-                            } else if (stack instanceof InfusionStack gasStack
-                                    && ingredient instanceof InfusionStackIngredient gasIngredient) {
-                                inputAmount = gasIngredient.getNeededAmount(gasStack);
-                            } else if (stack instanceof PigmentStack gasStack
-                                    && ingredient instanceof PigmentStackIngredient gasIngredient) {
-                                inputAmount = gasIngredient.getNeededAmount(gasStack);
-                            } else if (stack instanceof SlurryStack gasStack
-                                    && ingredient instanceof SlurryStackIngredient gasIngredient) {
-                                inputAmount = gasIngredient.getNeededAmount(gasStack);
-                            } else {
-                                inputAmount = 0;
-                            }
+                            ItemStack output = r.getOutput(stack);
+                            inputAmount = r.getInput().getNeededAmount(stack);
                             outputKey = AEItemKey.of(output);
                             outputAmount = output.getCount();
                         }, this::removeRecipeInfo);
@@ -107,13 +83,13 @@ public class BEAppliedCrystallizer extends BEAppliedEnergizedMachine implements 
         removeRecipeInfo();
     }
 
-    protected void onUpdateServer() {
-        super.onUpdateServer();
+    protected boolean onUpdateServer() {
+        boolean sendUpdate = super.onUpdateServer();
         if (CommonWorldTickHandler.flushTagAndRecipeCaches) {
             recalculateRecipeInfo();
         }
         MEStorage storage = getMeStorage();
-        if (MekanismUtils.canFunction(this) && inputAmount > 0 && storage != null) {
+        if (canFunction() && inputAmount > 0 && storage != null) {
             IActionSource source = IActionSource.ofMachine(this);
             long operations = Math.min(
                     storage.extract(inputKey, Long.MAX_VALUE, Actionable.SIMULATE, source) / inputAmount,
@@ -124,10 +100,11 @@ public class BEAppliedCrystallizer extends BEAppliedEnergizedMachine implements 
                 storage.insert(outputKey, operations * outputAmount, Actionable.MODULATE, source);
                 consumeEnergy(storage, source, operations);
                 setActive(true);
-                return;
+                return sendUpdate;
             }
         }
         setActive(false);
+        return sendUpdate;
     }
 
     public AEKey getInputKey() {

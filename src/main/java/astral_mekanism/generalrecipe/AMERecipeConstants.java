@@ -13,8 +13,10 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.CraftingRecipe;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.ShapedRecipe;
-import net.minecraftforge.common.util.TriPredicate;
-import net.minecraftforge.fluids.FluidStack;
+import net.neoforged.neoforge.fluids.crafting.FluidIngredient;
+import net.neoforged.neoforge.fluids.crafting.CompoundFluidIngredient;
+import net.neoforged.neoforge.common.util.TriPredicate;
+import net.neoforged.neoforge.fluids.FluidStack;
 
 public class AMERecipeConstants {
 
@@ -48,14 +50,13 @@ public class AMERecipeConstants {
 
     public static final Function<TransformRecipe, FluidStackIngredient> TRANSFORM_FLUID_EXTRACTOR = r -> r.circumstance
             .isFluid()
-                    ? IngredientCreatorAccess.fluid()
-                            .from(r.circumstance.getFluidsForRendering().stream()
-                                    .map(fluid -> IngredientCreatorAccess.fluid().from(fluid, 1000)))
-                    : IngredientCreatorAccess.fluid().from(GeneratorsFluids.FUSION_FUEL.getFluidStack(1000));
+                    ? IngredientCreatorAccess.fluid().from(
+                            CompoundFluidIngredient.of(r.circumstance.getFluidsForRendering().stream().map(FluidIngredient::single)),
+                            1000)
+                    : IngredientCreatorAccess.fluid().from(GeneratorsFluids.FUSION_FUEL.asStack(1000));
 
     public static final BiPredicate<TransformRecipe, FluidStack> TRANSFORM_FLUID_PREDICATE = (recipe,
             stack) -> recipe.circumstance.isFluid()
-                    ? recipe.circumstance.getFluidsForRendering().stream()
-                            .anyMatch(fluid -> fluid.isSame(stack.getFluid()))
-                    : GeneratorsFluids.FUSION_FUEL.getFluidStack(1).isFluidEqual(stack);
+                    ? recipe.circumstance.isFluid(stack.getFluid())
+                    : FluidStack.isSameFluidSameComponents(GeneratorsFluids.FUSION_FUEL.asStack(1), stack);
 }

@@ -2,7 +2,7 @@ package astral_mekanism.jei.transferHandler;
 
 import java.util.Optional;
 
-import org.jetbrains.annotations.Nullable;
+import javax.annotation.Nullable;
 
 import astral_mekanism.AstralMekanism;
 import astral_mekanism.block.blockentity.interf.IAMEFormulaicAssemblicator;
@@ -19,9 +19,10 @@ import mezz.jei.api.recipe.transfer.IRecipeTransferHandler;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.crafting.CraftingRecipe;
+import net.minecraft.world.item.crafting.RecipeHolder;
 
 public class AMEFormulaicAssemblicatorTransferHandler<BE extends TileEntityConfigurableMachine & IAMEFormulaicAssemblicator & IHasCustomSizeContainer, CONTAINER extends ContainerAMEFormulaicAssemblicator<BE>>
-        implements IRecipeTransferHandler<CONTAINER, CraftingRecipe> {
+        implements IRecipeTransferHandler<CONTAINER, RecipeHolder<CraftingRecipe>> {
 
     private final MachineRegistryObject<BE, ?, CONTAINER, ?> machine;
     private final Class<CONTAINER> clazz;
@@ -43,21 +44,21 @@ public class AMEFormulaicAssemblicatorTransferHandler<BE extends TileEntityConfi
     }
 
     @Override
-    public RecipeType<CraftingRecipe> getRecipeType() {
+    public RecipeType<RecipeHolder<CraftingRecipe>> getRecipeType() {
         return RecipeTypes.CRAFTING;
     }
 
     @Override
     public @Nullable IRecipeTransferError transferRecipe(
             CONTAINER container,
-            CraftingRecipe recipe,
+            RecipeHolder<CraftingRecipe> recipe,
             IRecipeSlotsView recipeSlots,
             Player player,
             boolean maxTransfer,
             boolean doTransfer) {
         if (doTransfer) {
             AstralMekanism.packetHandler().sendToServer(
-                    new PacketGuiAstralFAssemblicator(container.getTileEntity().getBlockPos(), recipe.getId()));
+                    new PacketGuiAstralFAssemblicator(container.getTileEntity().getBlockPos(), recipe.id()));
         }
         return null;
     }

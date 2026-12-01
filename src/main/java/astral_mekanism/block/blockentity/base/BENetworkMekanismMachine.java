@@ -9,13 +9,15 @@ import appeng.api.util.AECableType;
 import appeng.hooks.ticking.TickHandler;
 import appeng.me.helpers.BlockEntityNodeListener;
 import appeng.me.helpers.IGridConnectedBlockEntity;
-import mekanism.api.providers.IBlockProvider;
+import net.minecraft.core.Holder;
 import mekanism.common.tile.base.TileEntityMekanism;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 
 public class BENetworkMekanismMachine extends TileEntityMekanism implements IGridConnectedBlockEntity {
@@ -23,10 +25,10 @@ public class BENetworkMekanismMachine extends TileEntityMekanism implements IGri
     protected final IManagedGridNode mainNode;
     private boolean setChangedQueued = false;
 
-    public BENetworkMekanismMachine(IBlockProvider blockProvider, BlockPos pos, BlockState state) {
+    public BENetworkMekanismMachine(Holder<Block> blockProvider, BlockPos pos, BlockState state) {
         super(blockProvider, pos, state);
         this.mainNode = this.createMainNode()
-                .setVisualRepresentation(this.blockProvider)
+                .setVisualRepresentation(getBlockHolder().value())
                 .setInWorldNode(true)
                 .setTagName("proxy");
     }
@@ -36,8 +38,8 @@ public class BENetworkMekanismMachine extends TileEntityMekanism implements IGri
     }
 
     @Override
-    public void load(CompoundTag tag) {
-        super.load(tag);
+    public void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+        super.loadAdditional(tag, registries);
         loadTag(tag);
     }
 
@@ -45,8 +47,9 @@ public class BENetworkMekanismMachine extends TileEntityMekanism implements IGri
         this.getMainNode().loadFromNBT(data);
     }
 
-    public void saveAdditional(CompoundTag data) {
-        super.saveAdditional(data);
+    @Override
+    public void saveAdditional(CompoundTag data, HolderLookup.Provider registries) {
+        super.saveAdditional(data, registries);
         this.getMainNode().saveToNBT(data);
     }
 

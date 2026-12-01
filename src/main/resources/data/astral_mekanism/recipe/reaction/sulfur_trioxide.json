@@ -1,0 +1,25 @@
+{
+    "type": "mekanism:reaction",
+    "duration": 100,
+    "energy_required": 200,
+    "fluid_input": {
+        "fluid": "astral_mekanism:utility_fluid",
+        "amount": 100
+    },
+    "chemical_input": {
+        "amount": 200,
+        "chemical": "mekanism:oxygen"
+    },
+    "chemical_output": {
+        "amount": 200,
+        "id": "mekanism:sulfur_trioxide"
+    },
+    "item_input": {
+        "tag": "c:dusts/sulfur",
+        "count": 2
+    },
+    "item_output": {
+        "count": 1,
+        "id": "astral_mekanism:utility_dust"
+    }
+}

@@ -16,7 +16,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.inventory.tooltip.TooltipComponent;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
-import net.minecraft.world.level.Level;
 
 public abstract class AbstractCardItem extends AEBaseItem implements ICellWorkbenchItem {
 
@@ -36,7 +35,7 @@ public abstract class AbstractCardItem extends AEBaseItem implements ICellWorkbe
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, Level level, @NotNull List<Component> lines,
+    public void appendHoverText(ItemStack stack, TooltipContext context, @NotNull List<Component> lines,
             @NotNull TooltipFlag adv) {
         lines.add(Component.literal("Set Information on Cell Workbench."));
     }

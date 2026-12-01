@@ -8,12 +8,12 @@ import astral_mekanism.util.AMEInterface.PentaPredicate;
 import mekanism.api.recipes.MekanismRecipe;
 import mekanism.api.recipes.ingredients.FluidStackIngredient;
 import mekanism.api.recipes.ingredients.ItemStackIngredient;
-import net.minecraft.network.FriendlyByteBuf;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.fluids.FluidStack;
+import net.minecraft.world.item.crafting.RecipeInput;
+import net.minecraft.world.level.Level;
+import net.neoforged.neoforge.fluids.FluidStack;
 
-public abstract class MekanicalTransformRecipe extends MekanismRecipe
+public abstract class MekanicalTransformRecipe extends MekanismRecipe<MekanicalTransformRecipe.Input>
         implements PentaPredicate<ItemStack, ItemStack, ItemStack, FluidStack, FluidStack> {
 
     private final ItemStackIngredient inputItemA;
@@ -29,8 +29,7 @@ public abstract class MekanicalTransformRecipe extends MekanismRecipe
     private final boolean fluidAIsCatalyst;
     private final boolean fluidBIsCatalyst;
 
-    protected MekanicalTransformRecipe(ResourceLocation id,
-            ItemStackIngredient inputItemA,
+    protected MekanicalTransformRecipe(ItemStackIngredient inputItemA,
             ItemStackIngredient inputItemB,
             ItemStackIngredient inputItemC,
             FluidStackIngredient inputFluidA,
@@ -41,7 +40,6 @@ public abstract class MekanicalTransformRecipe extends MekanismRecipe
             boolean itemCIsCatalyst,
             boolean fluidAIsCatalyst,
             boolean fluidBIsCatalyst) {
-        super(id);
         this.inputItemA = inputItemA;
         this.inputItemB = inputItemB;
         this.inputItemC = inputItemC;
@@ -57,6 +55,11 @@ public abstract class MekanicalTransformRecipe extends MekanismRecipe
 
     public ItemFluidOutput getOutput() {
         return output.copy();
+    }
+
+    @Override
+    public boolean matches(Input input, Level level) {
+        return test(input.itemA(), input.itemB(), input.itemC(), input.fluidA(), input.fluidB());
     }
 
     @Override
@@ -89,21 +92,6 @@ public abstract class MekanicalTransformRecipe extends MekanismRecipe
         inputItemC.logMissingTags();
         inputFluidA.logMissingTags();
         inputFluidB.logMissingTags();
-    }
-
-    @Override
-    public void write(FriendlyByteBuf buffer) {
-        inputItemA.write(buffer);
-        inputItemB.write(buffer);
-        inputItemC.write(buffer);
-        inputFluidA.write(buffer);
-        inputFluidB.write(buffer);
-        output.write(buffer);
-        buffer.writeBoolean(itemAIsCatalyst);
-        buffer.writeBoolean(itemBIsCatalyst);
-        buffer.writeBoolean(itemCIsCatalyst);
-        buffer.writeBoolean(fluidAIsCatalyst);
-        buffer.writeBoolean(fluidBIsCatalyst);
     }
 
     public ItemStackIngredient getInputItemA() {
@@ -150,4 +138,22 @@ public abstract class MekanicalTransformRecipe extends MekanismRecipe
         return Collections.singletonList(output);
     }
 
+    public record Input(ItemStack itemA, ItemStack itemB, ItemStack itemC, FluidStack fluidA,
+            FluidStack fluidB) implements RecipeInput {
+
+        @Override
+        public ItemStack getItem(int index) {
+            return switch (index) {
+                case 0 -> itemA;
+                case 1 -> itemB;
+                case 2 -> itemC;
+                default -> throw new IndexOutOfBoundsException(index);
+            };
+        }
+
+        @Override
+        public int size() {
+            return 3;
+        }
+    }
 }

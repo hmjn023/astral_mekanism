@@ -1,0 +1,14 @@
+{
+    "type": "mekanism:compressing",
+    "chemical_input": {
+        "amount": 50,
+        "chemical": "mekanism_extras:polonium_containing_steam"
+    },
+    "item_input": {
+        "item": "astral_mekanism:utility_dust"
+    },
+    "output": {
+        "id": "astral_mekanism:polonium_containing_utility_dust"
+    },
+    "per_tick_usage": true
+}

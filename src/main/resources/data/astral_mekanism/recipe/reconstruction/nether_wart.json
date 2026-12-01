@@ -1,0 +1,25 @@
+{
+    "type": "astral_mekanism:reconstruction",
+    "duration": 4,
+    "energyRequired": 25000,
+    "itemNotConsumed": false,
+    "fluidInput": {
+        "amount": 500,
+        "fluid": "minecraft:lava"
+    },
+    "gasInput": {
+        "amount": 250,
+        "chemical": "mekanism:hydrogen_chloride"
+    },
+    "gasOutput": {
+        "amount": 100,
+        "id": "mekanism:oxygen"
+    },
+    "itemInput": {
+        "item": "minecraft:wheat"
+    },
+    "itemOutput": {
+        "id": "minecraft:nether_wart",
+        "count": 3
+    }
+}

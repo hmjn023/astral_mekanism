@@ -14,6 +14,7 @@ import mekanism.api.recipes.ingredients.creator.IngredientCreatorAccess;
 import mekanism.api.recipes.inputs.IInputHandler;
 import mekanism.api.recipes.outputs.IOutputHandler;
 import net.minecraft.world.item.ItemStack;
+import net.neoforged.neoforge.common.crafting.SizedIngredient;
 
 public class FormulizedSawingCachedRecipe extends CachedRecipe<SawmillRecipe> {
 
@@ -33,11 +34,9 @@ public class FormulizedSawingCachedRecipe extends CachedRecipe<SawmillRecipe> {
         this.outputHandler = outputHandler;
         double chance = this.recipe.getSecondaryChance();
         this.multiply = chance > 0 ? (int) Math.ceil(1 / this.recipe.getSecondaryChance()) : 1;
-        this.inputIngredient = IngredientCreatorAccess.item()
-                .createMulti(this.recipe.getInput().getRepresentations().stream()
-                        .map(stack -> IngredientCreatorAccess.item()
-                                .from(stack.copyWithCount(stack.getCount() * multiply)))
-                        .toArray(ItemStackIngredient[]::new));
+        SizedIngredient ingredient = recipe.getInput().ingredient();
+        this.inputIngredient = IngredientCreatorAccess.item().from(ingredient.ingredient(),
+                Math.multiplyExact(ingredient.count(), multiply));
     }
 
     @Override

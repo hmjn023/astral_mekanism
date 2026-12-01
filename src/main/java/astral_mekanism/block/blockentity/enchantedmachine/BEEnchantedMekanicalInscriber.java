@@ -1,20 +1,21 @@
 package astral_mekanism.block.blockentity.enchantedmachine;
 
-import com.jerry.mekanism_extras.api.ExtraUpgrade;
+import com.jerry.mekextras.api.ExtraUpgrade;
 
 import astral_mekanism.block.blockentity.basemachine.BETickWorkMekanicalInscriber;
 import astral_mekanism.integration.AMEEmpowered;
 import mekanism.api.Upgrade;
-import mekanism.api.providers.IBlockProvider;
+import net.minecraft.core.Holder;
 import mekanism.common.inventory.container.MekanismContainer;
 import mekanism.common.inventory.container.sync.SyncableInt;
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 
 public class BEEnchantedMekanicalInscriber extends BETickWorkMekanicalInscriber {
     private int baselineMaxOperations = 2;
 
-    public BEEnchantedMekanicalInscriber(IBlockProvider blockProvider, BlockPos pos, BlockState state) {
+    public BEEnchantedMekanicalInscriber(Holder<Block> blockProvider, BlockPos pos, BlockState state) {
         super(blockProvider, pos, state);
     }
 

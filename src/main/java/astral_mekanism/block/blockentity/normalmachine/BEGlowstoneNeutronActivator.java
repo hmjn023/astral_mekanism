@@ -4,25 +4,27 @@ import org.jetbrains.annotations.NotNull;
 import astral_mekanism.block.blockentity.prefab.BEGasToGasBlock;
 import astral_mekanism.integration.AMEEmpowered;
 import mekanism.api.Upgrade;
-import mekanism.api.chemical.gas.Gas;
-import mekanism.api.chemical.gas.GasStack;
-import mekanism.api.providers.IBlockProvider;
-import mekanism.api.recipes.GasToGasRecipe;
+import mekanism.api.chemical.Chemical;
+import mekanism.api.chemical.ChemicalStack;
+import net.minecraft.core.Holder;
+import mekanism.api.recipes.ChemicalToChemicalRecipe;
 import mekanism.common.recipe.IMekanismRecipeTypeProvider;
 import mekanism.common.recipe.MekanismRecipeType;
 import mekanism.common.recipe.lookup.cache.InputRecipeCache.SingleChemical;
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
+import mekanism.api.recipes.vanilla_input.SingleChemicalRecipeInput;
 
 public class BEGlowstoneNeutronActivator extends BEGasToGasBlock {
 
-    public BEGlowstoneNeutronActivator(IBlockProvider blockProvider, BlockPos pos, BlockState state) {
+    public BEGlowstoneNeutronActivator(Holder<Block> blockProvider, BlockPos pos, BlockState state) {
         super(blockProvider, pos, state);
     }
 
     @NotNull
     @Override
-    public IMekanismRecipeTypeProvider<GasToGasRecipe, SingleChemical<Gas, GasStack, GasToGasRecipe>> getRecipeType() {
+    public IMekanismRecipeTypeProvider<SingleChemicalRecipeInput, ChemicalToChemicalRecipe, SingleChemical<ChemicalToChemicalRecipe>> getRecipeType() {
         return MekanismRecipeType.ACTIVATING;
     }
 

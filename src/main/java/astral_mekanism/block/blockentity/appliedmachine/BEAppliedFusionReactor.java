@@ -6,45 +6,46 @@ import appeng.api.storage.MEStorage;
 import astral_mekanism.AMEConstants;
 import astral_mekanism.block.blockentity.appliedmachine.prefab.BEAbstractAppliedMixingReactor;
 import me.ramidzkh.mekae2.ae2.MekanismKey;
-import mekanism.api.providers.IBlockProvider;
-import mekanism.common.registries.MekanismGases;
+import net.minecraft.core.Holder;
+import mekanism.common.registries.MekanismChemicals;
 import mekanism.common.util.HeatUtils;
 import mekanism.generators.common.config.MekanismGeneratorsConfig;
-import mekanism.generators.common.registries.GeneratorsGases;
+import mekanism.generators.common.registries.GeneratorsChemicals;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 
 public class BEAppliedFusionReactor extends BEAbstractAppliedMixingReactor {
 
-    public BEAppliedFusionReactor(IBlockProvider blockProvider, BlockPos pos, BlockState state) {
+    public BEAppliedFusionReactor(Holder<Block> blockProvider, BlockPos pos, BlockState state) {
         super(blockProvider, pos, state);
     }
 
     @Override
     protected MekanismKey getMixedFuelKey() {
-        return MekanismKey.of(GeneratorsGases.FUSION_FUEL.getStack(1));
+        return MekanismKey.of(GeneratorsChemicals.FUSION_FUEL.asStack(1));
     }
 
     @Override
     protected MekanismKey getLeftFuelKey() {
-        return MekanismKey.of(GeneratorsGases.DEUTERIUM.getStack(1));
+        return MekanismKey.of(GeneratorsChemicals.DEUTERIUM.asStack(1));
     }
 
     @Override
     protected MekanismKey getRightFuelKey() {
-        return MekanismKey.of(GeneratorsGases.TRITIUM.getStack(1));
+        return MekanismKey.of(GeneratorsChemicals.TRITIUM.asStack(1));
     }
 
     @Override
     protected MekanismKey getSteamKey() {
-        return MekanismKey.of(MekanismGases.STEAM.getStack(1));
+        return MekanismKey.of(MekanismChemicals.STEAM.asStack(1));
     }
 
     @Override
     protected void heat(long burned) {
         heatCapacitor.handleHeat(
-                MekanismGeneratorsConfig.generators.energyPerFusionFuel.get().multiply(burned).doubleValue());
+                (double) MekanismGeneratorsConfig.generators.energyPerFusionFuel.get() * burned);
     }
 
     @Override

@@ -10,15 +10,17 @@ import astral_mekanism.block.blockentity.elements.ExtendedComponentEjector;
 import astral_mekanism.block.blockentity.elements.slot.paged.PagedEnergyInventorySlot;
 import astral_mekanism.block.blockentity.elements.slot.paged.PagedFluidInventorySlot;
 import astral_mekanism.block.blockentity.elements.slot.paged.PagedOutputInventorySlot;
+import astral_mekanism.config.AMEEnergyConfigValue;
+import astral_mekanism.util.AMESideConfig;
 import mekanism.api.Action;
 import mekanism.api.AutomationType;
 import mekanism.api.IContentsListener;
-import mekanism.api.NBTConstants;
+import mekanism.api.SerializationConstants;
 import mekanism.api.RelativeSide;
 import mekanism.api.fluid.IExtendedFluidTank;
 import mekanism.api.heat.HeatAPI;
-import mekanism.api.math.FloatingLong;
-import mekanism.api.providers.IBlockProvider;
+import mekanism.api.math.MathUtils;
+import net.minecraft.core.Holder;
 import mekanism.api.recipes.FluidToFluidRecipe;
 import mekanism.api.recipes.cache.CachedRecipe;
 import mekanism.api.recipes.cache.OneInputCachedRecipe;
@@ -27,8 +29,8 @@ import mekanism.api.recipes.inputs.IInputHandler;
 import mekanism.api.recipes.inputs.InputHelper;
 import mekanism.api.recipes.outputs.IOutputHandler;
 import mekanism.api.recipes.outputs.OutputHelper;
+import mekanism.api.recipes.vanilla_input.SingleFluidRecipeInput;
 import mekanism.common.block.attribute.Attribute;
-import mekanism.common.capabilities.Capabilities;
 import mekanism.common.capabilities.energy.MachineEnergyContainer;
 import mekanism.common.capabilities.fluid.BasicFluidTank;
 import mekanism.common.capabilities.heat.CachedAmbientTemperature;
@@ -41,30 +43,29 @@ import mekanism.common.capabilities.holder.heat.HeatCapacitorHelper;
 import mekanism.common.capabilities.holder.heat.IHeatCapacitorHolder;
 import mekanism.common.capabilities.holder.slot.IInventorySlotHolder;
 import mekanism.common.capabilities.holder.slot.InventorySlotHelper;
-import mekanism.common.capabilities.resolver.BasicCapabilityResolver;
 import mekanism.common.config.MekanismConfig;
 import mekanism.common.inventory.container.MekanismContainer;
 import mekanism.common.inventory.container.slot.ContainerSlotType;
 import mekanism.common.inventory.container.slot.SlotOverlay;
 import mekanism.common.inventory.container.sync.SyncableDouble;
-import mekanism.common.inventory.container.sync.SyncableFloatingLong;
+import mekanism.common.inventory.container.sync.SyncableLong;
 import mekanism.common.inventory.slot.FluidInventorySlot;
 import mekanism.common.lib.transmitter.TransmissionType;
 import mekanism.common.recipe.IMekanismRecipeTypeProvider;
 import mekanism.common.recipe.MekanismRecipeType;
 import mekanism.common.recipe.lookup.ISingleRecipeLookupHandler.FluidRecipeLookupHandler;
 import mekanism.common.recipe.lookup.cache.InputRecipeCache.SingleFluid;
-import mekanism.common.tile.component.TileComponentConfig;
 import mekanism.common.tile.component.config.DataType;
 import mekanism.common.tile.prefab.TileEntityRecipeMachine;
-import mekanism.common.util.MekanismUtils;
-import mekanism.common.util.NBTUtils;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraftforge.fluids.FluidStack;
+import net.neoforged.neoforge.fluids.FluidStack;
 
 public class BECompactTEP extends TileEntityRecipeMachine<FluidToFluidRecipe>
         implements FluidRecipeLookupHandler<FluidToFluidRecipe> {
@@ -92,19 +93,17 @@ public class BECompactTEP extends TileEntityRecipeMachine<FluidToFluidRecipe>
     private final IInputHandler<@NotNull FluidStack> inputHandler;
     protected final ExtendedComponentEjector ejectorComponetEx;
 
-    private FloatingLong clientEnergyUsed = FloatingLong.ZERO;
+    private long clientEnergyUsed;
 
     private AMETier tier;
 
-    public BECompactTEP(IBlockProvider blockProvider, BlockPos pos, BlockState state) {
+    public BECompactTEP(Holder<Block> blockProvider, BlockPos pos, BlockState state) {
         super(blockProvider, pos, state, TRACKED_ERROR_TYPES);
-        addCapabilityResolver(BasicCapabilityResolver.constant(Capabilities.CONFIG_CARD, this));
-        configComponent = new TileComponentConfig(this, TransmissionType.FLUID, TransmissionType.HEAT,
-                TransmissionType.ENERGY);
-        configComponent.setupIOConfig(TransmissionType.FLUID, inputTank, outputTank, RelativeSide.RIGHT)
+
+        AMESideConfig.setupIOConfig(configComponent, TransmissionType.FLUID, inputTank, outputTank, RelativeSide.RIGHT)
                 .setEjecting(true);
-        configComponent.setupInputConfig(TransmissionType.HEAT, heatCapacitor);
-        configComponent.setupInputConfig(TransmissionType.ENERGY, energyContainer);
+        AMESideConfig.setupInputConfig(configComponent, TransmissionType.HEAT, heatCapacitor);
+        AMESideConfig.setupInputConfig(configComponent, TransmissionType.ENERGY, energyContainer);
         ejectorComponetEx = new ExtendedComponentEjector(this, outputTank::getCapacity)
                 .setOutputData(configComponent, TransmissionType.FLUID)
                 .setCanEject(t -> t == TransmissionType.FLUID)
@@ -129,15 +128,15 @@ public class BECompactTEP extends TileEntityRecipeMachine<FluidToFluidRecipe>
     @Override
     protected void presetVariables() {
         super.presetVariables();
-        tier = Attribute.getTier(getBlockType(), AMETier.class);
+        tier = Attribute.getTier(getBlockHolder().value(), AMETier.class);
     }
 
     @NotNull
     @Override
     protected IInventorySlotHolder getInitialInventory(IContentsListener listener,
-            IContentsListener recipeCacheListener) {
+            IContentsListener recipeCacheListener, IContentsListener recipeCacheUnpauseListener) {
         InventorySlotHelper builder = InventorySlotHelper
-                .forSideWithConfig(this::getDirection, this::getConfig);
+                .forSideWithConfig(this);
         builder.addSlot(inputInputSlot = PagedFluidInventorySlot.fill(inputTank, listener, 5, 20, 0))
                 .setSlotType(ContainerSlotType.INPUT);
         builder.addSlot(outputInputSlot = PagedFluidInventorySlot.drain(outputTank, listener, 155, 20, 0))
@@ -156,8 +155,8 @@ public class BECompactTEP extends TileEntityRecipeMachine<FluidToFluidRecipe>
     @NotNull
     @Override
     public IFluidTankHolder getInitialFluidTanks(IContentsListener listener,
-            IContentsListener recipeCacheListener) {
-        FluidTankHelper builder = FluidTankHelper.forSideWithConfig(this::getDirection, this::getConfig);
+            IContentsListener recipeCacheListener, IContentsListener recipeCacheUnpauseListener) {
+        FluidTankHelper builder = FluidTankHelper.forSideWithConfig(this);
         builder.addTank(inputTank = BasicFluidTank.input((int) Math.min(0x7fffffff, tier.intValue * 100l),
                 fluid -> containsRecipe(fluid),
                 recipeCacheListener));
@@ -168,16 +167,16 @@ public class BECompactTEP extends TileEntityRecipeMachine<FluidToFluidRecipe>
     @NotNull
     @Override
     protected IEnergyContainerHolder getInitialEnergyContainers(IContentsListener listener,
-            IContentsListener recipeCacheListener) {
-        EnergyContainerHelper builder = EnergyContainerHelper.forSide(this::getDirection);
-        builder.addContainer(energyContainer = MachineEnergyContainer.input(this, listener));
+            IContentsListener recipeCacheListener, IContentsListener recipeCacheUnpauseListener) {
+        EnergyContainerHelper builder = EnergyContainerHelper.forSideWithConfig(this);
+        builder.addContainer(energyContainer = MachineEnergyContainer.input(this, recipeCacheUnpauseListener));
         return builder.build();
     }
 
     @NotNull
     @Override
     protected IHeatCapacitorHolder getInitialHeatCapacitors(IContentsListener listener,
-            IContentsListener recipeCacheListener, CachedAmbientTemperature ambientTemperature) {
+            IContentsListener recipeCacheListener, IContentsListener recipeCacheUnpauseListener, CachedAmbientTemperature ambientTemperature) {
         HeatCapacitorHelper builder = HeatCapacitorHelper.forSide(this::getDirection);
         builder.addCapacitor(
                 heatCapacitor = VariableHeatCapacitor.create(
@@ -202,16 +201,15 @@ public class BECompactTEP extends TileEntityRecipeMachine<FluidToFluidRecipe>
                         : (int) tempMultiplier);
     }
 
-    protected void onUpdateServer() {
-        super.onUpdateServer();
+    protected boolean onUpdateServer() {
+        boolean sendUpdate = super.onUpdateServer();
         energySlot.fillContainerOrConvert();
-        FloatingLong toUse = FloatingLong.ZERO;
-        if (MekanismUtils.canFunction(this)) {
+        long toUse = 0;
+        if (canFunction()) {
             toUse = energyContainer.extract(energyContainer.getEnergyPerTick(), Action.SIMULATE,
                     AutomationType.INTERNAL);
-            if (!toUse.isZero()) {
-                heatCapacitor.handleHeat(
-                        toUse.multiply(MekanismConfig.general.resistiveHeaterEfficiency.get()).doubleValue());
+            if (toUse > 0) {
+                heatCapacitor.handleHeat(toUse * MekanismConfig.general.resistiveHeaterEfficiency.get());
                 energyContainer.extract(toUse, Action.EXECUTE, AutomationType.INTERNAL);
             }
         }
@@ -227,11 +225,12 @@ public class BECompactTEP extends TileEntityRecipeMachine<FluidToFluidRecipe>
         if (tempMultiplier > 0) {
             recipeCacheLookupMonitor.updateAndProcess();
         }
+        return sendUpdate;
     }
 
     @Override
     public boolean getActive() {
-        return !clientEnergyUsed.isZero();
+        return clientEnergyUsed > 0;
     }
 
     private void recheckSettings() {
@@ -269,12 +268,8 @@ public class BECompactTEP extends TileEntityRecipeMachine<FluidToFluidRecipe>
         return findFirstRecipe(inputHandler);
     }
 
-    private boolean canFunction() {
-        return MekanismUtils.canFunction(this);
-    }
-
     @Override
-    public @NotNull IMekanismRecipeTypeProvider<FluidToFluidRecipe, SingleFluid<FluidToFluidRecipe>> getRecipeType() {
+    public @NotNull IMekanismRecipeTypeProvider<SingleFluidRecipeInput, FluidToFluidRecipe, SingleFluid<FluidToFluidRecipe>> getRecipeType() {
         return MekanismRecipeType.EVAPORATING;
     }
 
@@ -313,17 +308,22 @@ public class BECompactTEP extends TileEntityRecipeMachine<FluidToFluidRecipe>
                 value -> lastEnvironmentLoss = value));
         container.track(SyncableDouble.create(this::getTempMultipleier,
                 value -> tempMultiplier = value));
-        container.track(SyncableFloatingLong.create(this::getEnergyUsed, value -> clientEnergyUsed = value));
+        container.track(SyncableLong.create(this::getEnergyUsed, value -> clientEnergyUsed = value));
     }
 
-    public void setEnergyUsageFromPacket(FloatingLong floatingLong) {
-        energyContainer.setEnergyPerTick(floatingLong);
-        energyContainer.setMaxEnergy(floatingLong.multiply(400));
-        clientEnergyUsed = floatingLong;
-        markForSave();
+    public void setEnergyUsageFromPacket(long energyUsage) {
+        if (energyUsage >= 0) {
+            setEnergyUsage(energyUsage);
+            markForSave();
+        }
     }
 
-    public FloatingLong getEnergyUsed() {
+    private void setEnergyUsage(long energyUsage) {
+        energyContainer.setEnergyPerTick(energyUsage);
+        energyContainer.setMaxEnergy(MathUtils.multiplyClamped(energyUsage, 400));
+    }
+
+    public long getEnergyUsed() {
         return clientEnergyUsed;
     }
 
@@ -332,30 +332,40 @@ public class BECompactTEP extends TileEntityRecipeMachine<FluidToFluidRecipe>
     }
 
     @Override
-    public CompoundTag getConfigurationData(Player player) {
-        CompoundTag data = super.getConfigurationData(player);
-        data.putString(NBTConstants.ENERGY_USAGE, energyContainer.getEnergyPerTick().toString());
+    public CompoundTag getConfigurationData(HolderLookup.Provider registries, Player player) {
+        CompoundTag data = super.getConfigurationData(registries, player);
+        data.putLong(SerializationConstants.ENERGY_USAGE, energyContainer.getEnergyPerTick());
         return data;
     }
 
     @Override
-    public void setConfigurationData(Player player, CompoundTag data) {
-        super.setConfigurationData(player, data);
-        NBTUtils.setFloatingLongIfPresent(data, NBTConstants.ENERGY_USAGE, this::setEnergyUsageFromPacket);
-    }
-
-    @Override
-    public void load(@NotNull CompoundTag nbt) {
-        super.load(nbt);
-        if (nbt.contains("tep_energy_l") && nbt.contains("tep_energy_s")) {
-            setEnergyUsageFromPacket(FloatingLong.create(nbt.getLong("tep_energy_l"), nbt.getShort("tep_energy_s")));
+    public void setConfigurationData(HolderLookup.Provider registries, Player player, CompoundTag data) {
+        super.setConfigurationData(registries, player, data);
+        if (data.contains(SerializationConstants.ENERGY_USAGE, Tag.TAG_ANY_NUMERIC)) {
+            setEnergyUsageFromPacket(data.getLong(SerializationConstants.ENERGY_USAGE));
+        } else if (data.contains(SerializationConstants.ENERGY_USAGE, Tag.TAG_STRING)) {
+            setEnergyUsageFromPacket(AMEEnergyConfigValue.parseLegacyEnergy(data.getString(SerializationConstants.ENERGY_USAGE)));
         }
     }
 
     @Override
-    public void saveAdditional(@NotNull CompoundTag nbtTags) {
-        super.saveAdditional(nbtTags);
-        nbtTags.putLong("tep_energy_l", clientEnergyUsed.getValue());
-        nbtTags.putShort("tep_energy_s", clientEnergyUsed.getDecimal());
+    public void loadAdditional(@NotNull CompoundTag nbt, HolderLookup.Provider registries) {
+        if (nbt.contains("tep_energy_l", Tag.TAG_LONG)) {
+            long energyUsage = nbt.getLong("tep_energy_l");
+            if (energyUsage < 0 && nbt.contains("tep_energy_s", Tag.TAG_SHORT)) {
+                // FloatingLong represented its integer portion as an unsigned long.
+                energyUsage = Long.MAX_VALUE;
+            }
+            if (energyUsage >= 0) {
+                setEnergyUsage(energyUsage);
+            }
+        }
+        super.loadAdditional(nbt, registries);
+    }
+
+    @Override
+    public void saveAdditional(@NotNull CompoundTag nbtTags, HolderLookup.Provider registries) {
+        super.saveAdditional(nbtTags, registries);
+        nbtTags.putLong("tep_energy_l", energyContainer.getEnergyPerTick());
     }
 }

@@ -8,12 +8,12 @@ import javax.annotation.Nonnull;
 import fixdol.mekanismelements.common.tile.machine.TileEntityAirCompressor;
 
 import astral_mekanism.block.blockentity.basemachine.BEAMEAirCompressor;
-import mekanism.api.chemical.gas.GasStack;
+import mekanism.api.chemical.ChemicalStack;
 import mekanism.client.gui.GuiConfigurableTile;
 import mekanism.client.gui.element.GuiInnerScreen;
 import mekanism.client.gui.element.bar.GuiVerticalPowerBar;
 import mekanism.client.gui.element.gauge.GaugeType;
-import mekanism.client.gui.element.gauge.GuiGasGauge;
+import mekanism.client.gui.element.gauge.GuiChemicalGauge;
 import mekanism.client.gui.element.tab.GuiEnergyTab;
 import mekanism.common.MekanismLang;
 import mekanism.common.capabilities.energy.MachineEnergyContainer;
@@ -39,9 +39,9 @@ public class GuiAMEAirCompressor<BE extends BEAMEAirCompressor>
         addRenderableWidget(new GuiInnerScreen(this, 54, 23, 80, 41, () -> {
             List<Component> list = new ArrayList<>();
             list.add(EnergyDisplay.of(tile.getEnergyContainer()).getTextComponent());
-            GasStack gasStack = tile.gasTank.getStack();
+            ChemicalStack gasStack = tile.gasTank.getStack();
             if (gasStack.isEmpty()) {
-                list.add(MekanismLang.NO_GAS.translate());
+                list.add(MekanismLang.NO_CHEMICAL.translate());
             } else {
                 list.add(MekanismLang.GENERIC_STORED_MB.translate(gasStack, TextUtils.format(gasStack.getAmount())));
             }
@@ -50,9 +50,9 @@ public class GuiAMEAirCompressor<BE extends BEAMEAirCompressor>
         addRenderableWidget(new GuiVerticalPowerBar(this, tile.getEnergyContainer(), 164, 15))
                 .warning(WarningTracker.WarningType.NOT_ENOUGH_ENERGY, () -> {
                     MachineEnergyContainer<?> energyContainer = tile.getEnergyContainer();
-                    return energyContainer.getEnergyPerTick().greaterThan(energyContainer.getEnergy());
+                    return energyContainer.getEnergyPerTick() > energyContainer.getEnergy();
                 });
-        addRenderableWidget(new GuiGasGauge(() -> tile.gasTank, () -> tile.getGasTanks(null), GaugeType.STANDARD, this, 6, 13))
+        addRenderableWidget(new GuiChemicalGauge(() -> tile.gasTank, () -> tile.getChemicalTanks(null), GaugeType.STANDARD, this, 6, 13))
                 .warning(WarningTracker.WarningType.NO_SPACE_IN_OUTPUT, () -> tile.gasTank.getNeeded() < TileEntityAirCompressor.COMPRESSED_AIR_STACK.getAmount());
 
         addRenderableWidget(new GuiEnergyTab(this, () -> {
@@ -64,7 +64,7 @@ public class GuiAMEAirCompressor<BE extends BEAMEAirCompressor>
     @Override
     protected void drawForegroundText(@Nonnull GuiGraphics matrix, int mouseX, int mouseY) {
         renderTitleText(matrix);
-        drawString(matrix, playerInventoryTitle, inventoryLabelX, inventoryLabelY, titleTextColor());
+        renderInventoryText(matrix);
         super.drawForegroundText(matrix, mouseX, mouseY);
     }
 

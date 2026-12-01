@@ -8,7 +8,7 @@ import mekanism.api.math.MathUtils;
 import mekanism.common.config.MekanismConfig;
 import mekanism.common.tile.interfaces.IUpgradeTile;
 import mekanism.common.util.MekanismUtils;
-import net.minecraftforge.fml.ModList;
+import net.neoforged.fml.ModList;
 
 public class AMEEmpowered {
 

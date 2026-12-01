@@ -9,6 +9,7 @@ import org.jetbrains.annotations.Nullable;
 
 import astral_mekanism.block.container.slot.PagedInventoryContainerSlot;
 import mekanism.api.IContentsListener;
+import mekanism.api.functions.ConstantPredicates;
 import mekanism.common.inventory.slot.InputInventorySlot;
 import mekanism.common.inventory.warning.ISupportsWarning;
 import net.minecraft.world.item.ItemStack;
@@ -38,11 +39,11 @@ public class PagedInputInventorySlot extends InputInventorySlot implements IPage
 
     public static PagedInputInventorySlot at(Predicate<@NotNull ItemStack> isItemValid,
             @Nullable IContentsListener listener, int x, int y, int page) {
-        return at(alwaysTrue, isItemValid, listener, x, y, page);
+        return at(ConstantPredicates.alwaysTrue(), isItemValid, listener, x, y, page);
     }
 
     public static PagedInputInventorySlot at(@Nullable IContentsListener listener, int x, int y, int page) {
-        return at(alwaysTrue, listener, x, y, page);
+        return at(ConstantPredicates.alwaysTrue(), listener, x, y, page);
     }
 
     @Override

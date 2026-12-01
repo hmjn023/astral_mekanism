@@ -3,13 +3,12 @@ package astral_mekanism.block.blockentity.basemachine;
 import mekanism.api.Action;
 import mekanism.api.AutomationType;
 import mekanism.api.IContentsListener;
-import mekanism.api.providers.IBlockProvider;
+import net.minecraft.core.Holder;
 import mekanism.common.capabilities.holder.slot.IInventorySlotHolder;
 import mekanism.common.capabilities.holder.slot.InventorySlotHelper;
 import mekanism.common.inventory.slot.InputInventorySlot;
 import mekanism.common.inventory.slot.OutputInventorySlot;
 import mekanism.common.lib.transmitter.TransmissionType;
-import mekanism.common.tile.component.TileComponentConfig;
 import mekanism.common.tile.component.TileComponentEjector;
 import mekanism.common.tile.component.config.DataType;
 import mekanism.common.tile.component.config.slot.InventorySlotInfo;
@@ -18,6 +17,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.ComposterBlock;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 
 public abstract class BEAbstractMekanicalComposter extends TileEntityConfigurableMachine {
@@ -27,9 +27,9 @@ public abstract class BEAbstractMekanicalComposter extends TileEntityConfigurabl
     int baselineMaxOperations;
     int cachedRequiredAmount;// 0 means not initialized,-1 means inputSlot is empty.
 
-    public BEAbstractMekanicalComposter(IBlockProvider blockProvider, BlockPos pos, BlockState state) {
+    public BEAbstractMekanicalComposter(Holder<Block> blockProvider, BlockPos pos, BlockState state) {
         super(blockProvider, pos, state);
-        configComponent = new TileComponentConfig(this, TransmissionType.ITEM);
+
         var itemInfo = configComponent.getConfig(TransmissionType.ITEM);
         itemInfo.addSlotInfo(DataType.INPUT, new InventorySlotInfo(true, false, inputSlot));
         itemInfo.addSlotInfo(DataType.OUTPUT, new InventorySlotInfo(false, true, outputSlot));
@@ -47,7 +47,7 @@ public abstract class BEAbstractMekanicalComposter extends TileEntityConfigurabl
 
     @Override
     public IInventorySlotHolder getInitialInventory(IContentsListener listener) {
-        InventorySlotHelper builder = InventorySlotHelper.forSideWithConfig(this::getDirection, this::getConfig);
+        InventorySlotHelper builder = InventorySlotHelper.forSideWithConfig(this);
         builder.addSlot(inputSlot = InputInventorySlot.at(this::isCompostable, () -> {
             listener.onContentsChanged();
             recalculateRequiredAmount();
@@ -73,9 +73,10 @@ public abstract class BEAbstractMekanicalComposter extends TileEntityConfigurabl
     }
 
     @Override
-    protected void onUpdateServer() {
-        super.onUpdateServer();
+    protected boolean onUpdateServer() {
+        boolean sendUpdate = super.onUpdateServer();
         compost();
+        return sendUpdate;
     }
 
     private void compost() {
@@ -85,13 +86,13 @@ public abstract class BEAbstractMekanicalComposter extends TileEntityConfigurabl
             }
             return;
         }
+        ItemStack boneMeal = Items.BONE_MEAL.getDefaultInstance();
         if (outputSlot.isEmpty()
-                || ItemStack.isSameItem(outputSlot.getStack(),
-                        Items.BONE_MEAL.getDefaultInstance())) {
+                || ItemStack.isSameItemSameComponents(outputSlot.getStack(), boneMeal)) {
             ItemStack input = inputSlot.getStack();
             int operations = baselineMaxOperations;
             operations = Math.min(operations, input.getCount() / cachedRequiredAmount);
-            operations = Math.min(operations, Items.BONE_MEAL.getMaxStackSize() - outputSlot.getCount());
+            operations = Math.min(operations, boneMeal.getMaxStackSize() - outputSlot.getCount());
             if (operations > 0) {
                 inputSlot.shrinkStack(cachedRequiredAmount * operations, Action.EXECUTE);
                 outputSlot.insertItem(new ItemStack(Items.BONE_MEAL, operations), Action.EXECUTE,

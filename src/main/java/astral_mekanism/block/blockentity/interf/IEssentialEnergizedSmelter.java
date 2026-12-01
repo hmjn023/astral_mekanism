@@ -5,21 +5,19 @@ import java.util.List;
 import astral_mekanism.block.blockentity.base.BlockEntityRecipeMachine;
 import astral_mekanism.generalrecipe.lookup.cache.recipe.SingleInputGeneralRecipeCache.GeneralSingleItem;
 import astral_mekanism.generalrecipe.lookup.handler.IUnifiedSingelRecipeLookupHandler;
-import mekanism.api.chemical.infuse.IInfusionTank;
-import mekanism.api.math.FloatingLong;
+import mekanism.api.chemical.IChemicalTank;
 import mekanism.api.recipes.cache.CachedRecipe.OperationTracker.RecipeError;
 import mekanism.common.capabilities.energy.MachineEnergyContainer;
 import mekanism.common.tile.TileEntityChemicalTank.GasMode;
 import mekanism.common.tile.interfaces.IHasGasMode;
-import mekanism.common.tile.interfaces.ISustainedData;
 import net.minecraft.world.Container;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.SmeltingRecipe;
 
 public interface IEssentialEnergizedSmelter<BE extends BlockEntityRecipeMachine<SmeltingRecipe> & IEssentialEnergizedSmelter<BE>>
         extends
-        IUnifiedSingelRecipeLookupHandler<ItemStack, SmeltingRecipe, GeneralSingleItem<Container, SmeltingRecipe>>,
-        IHasGasMode, ISustainedData {
+        IUnifiedSingelRecipeLookupHandler<ItemStack, SmeltingRecipe, GeneralSingleItem<SmeltingRecipe>>,
+        IHasGasMode {
 
     public static final RecipeError NOT_ENOUGH_ITEM_OUTPUT_SPACE = RecipeError.create();
     public static final RecipeError NOT_ENOUGH_INFUSE_OUTPUT_SPACE = RecipeError.create();
@@ -31,7 +29,7 @@ public interface IEssentialEnergizedSmelter<BE extends BlockEntityRecipeMachine<
             NOT_ENOUGH_INFUSE_OUTPUT_SPACE,
             RecipeError.INPUT_DOESNT_PRODUCE_OUTPUT);
 
-    public IInfusionTank getInfusionTank();
+    public IChemicalTank getInfusionTank();
 
     public MachineEnergyContainer<BE> getEnergyContainer();
 
@@ -39,5 +37,5 @@ public interface IEssentialEnergizedSmelter<BE extends BlockEntityRecipeMachine<
 
     public abstract GasMode getGasMode();
 
-    public FloatingLong getEnergyUsage();
+    public long getEnergyUsage();
 }

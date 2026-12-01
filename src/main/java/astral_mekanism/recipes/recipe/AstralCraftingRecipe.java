@@ -3,35 +3,32 @@ package astral_mekanism.recipes.recipe;
 import java.util.Collections;
 import java.util.List;
 
-import mekanism.api.chemical.gas.GasStack;
+import mekanism.api.chemical.ChemicalStack;
 import mekanism.api.recipes.MekanismRecipe;
 import mekanism.api.recipes.ingredients.FluidStackIngredient;
 import mekanism.api.recipes.ingredients.ItemStackIngredient;
-import mekanism.api.recipes.ingredients.ChemicalStackIngredient.GasStackIngredient;
-import net.minecraft.network.FriendlyByteBuf;
-import net.minecraft.resources.ResourceLocation;
+import mekanism.api.recipes.ingredients.ChemicalStackIngredient;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.common.util.TriPredicate;
-import net.minecraftforge.fluids.FluidStack;
-public abstract class AstralCraftingRecipe extends MekanismRecipe
-        implements TriPredicate<ItemStack[], FluidStack, GasStack> {
+import net.minecraft.world.item.crafting.RecipeInput;
+import net.minecraft.world.level.Level;
+import net.neoforged.neoforge.common.util.TriPredicate;
+import net.neoforged.neoforge.fluids.FluidStack;
 
-    private static final int SLOT_COUNT = 25;
+public abstract class AstralCraftingRecipe extends MekanismRecipe<AstralCraftingRecipe.Input>
+        implements TriPredicate<ItemStack[], FluidStack, ChemicalStack> {
+
+    public static final int SLOT_COUNT = 25;
 
     private final ItemStackIngredient[] inputItems;
     private final FluidStackIngredient inputFluid;
-    private final GasStackIngredient inputGas;
+    private final ChemicalStackIngredient inputGas;
     private final ItemStack output;
 
     protected AstralCraftingRecipe(
-            ResourceLocation id,
             ItemStackIngredient[] inputItems,
             FluidStackIngredient inputFluid,
-            GasStackIngredient inputGas,
-            ItemStack output
-    ) {
-        super(id);
-
+            ChemicalStackIngredient inputGas,
+            ItemStack output) {
         this.inputItems = new ItemStackIngredient[SLOT_COUNT];
         for (int i = 0; i < SLOT_COUNT; i++) {
             this.inputItems[i] = inputItems[i % inputItems.length];
@@ -42,13 +39,24 @@ public abstract class AstralCraftingRecipe extends MekanismRecipe
         this.output = output;
     }
 
-    public ItemStack getOutput(ItemStack[] t, FluidStack f, GasStack g) {
+    public ItemStack getOutput(ItemStack[] t, FluidStack f, ChemicalStack g) {
+        return getOutput();
+    }
+
+    public ItemStack getOutput() {
         return output.copy();
     }
 
     @Override
-    public boolean test(ItemStack[] t, FluidStack f, GasStack g) {
-        if (t == null || f == null || g == null) return false;
+    public boolean matches(Input input, Level level) {
+        return test(input.items(), input.fluid(), input.chemical());
+    }
+
+    @Override
+    public boolean test(ItemStack[] t, FluidStack f, ChemicalStack g) {
+        if (t == null || t.length == 0 || f == null || g == null) {
+            return false;
+        }
 
         if (!inputFluid.test(f) || !inputGas.test(g)) {
             return false;
@@ -84,16 +92,6 @@ public abstract class AstralCraftingRecipe extends MekanismRecipe
         inputGas.logMissingTags();
     }
 
-    @Override
-    public void write(FriendlyByteBuf buffer) {
-        for (int i = 0; i < SLOT_COUNT; i++) {
-            inputItems[i].write(buffer);
-        }
-        inputFluid.write(buffer);
-        inputGas.write(buffer);
-        buffer.writeItem(output);
-    }
-
     public ItemStackIngredient[] getInputItems() {
         return inputItems;
     }
@@ -106,11 +104,24 @@ public abstract class AstralCraftingRecipe extends MekanismRecipe
         return inputFluid;
     }
 
-    public GasStackIngredient getInputGas() {
+    public ChemicalStackIngredient getInputGas() {
         return inputGas;
     }
 
     public List<ItemStack> getOutputDefinition() {
         return Collections.singletonList(output.copy());
+    }
+
+    public record Input(ItemStack[] items, FluidStack fluid, ChemicalStack chemical) implements RecipeInput {
+
+        @Override
+        public ItemStack getItem(int index) {
+            return items[index];
+        }
+
+        @Override
+        public int size() {
+            return items.length;
+        }
     }
 }

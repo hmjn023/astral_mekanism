@@ -14,9 +14,10 @@ import mekanism.api.recipes.ingredients.InputIngredient;
 import mekanism.common.recipe.MekanismRecipeType;
 import mekanism.common.recipe.lookup.cache.AbstractInputRecipeCache;
 import mekanism.common.recipe.lookup.cache.type.IInputCache;
+import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.level.Level;
 
-public abstract class QuadrupleInputRecipeCache<INPUT_A, INGREDIENT_A extends InputIngredient<INPUT_A>, INPUT_B, INGREDIENT_B extends InputIngredient<INPUT_B>, INPUT_C, INGREDIENT_C extends InputIngredient<INPUT_C>, INPUT_D, INGREDIENT_D extends InputIngredient<INPUT_D>, RECIPE extends MekanismRecipe & QuadPredicate<INPUT_A, INPUT_B, INPUT_C, INPUT_D>, CACHE_A extends IInputCache<INPUT_A, INGREDIENT_A, RECIPE>, CACHE_B extends IInputCache<INPUT_B, INGREDIENT_B, RECIPE>, CACHE_C extends IInputCache<INPUT_C, INGREDIENT_C, RECIPE>, CACHE_D extends IInputCache<INPUT_D, INGREDIENT_D, RECIPE>>
+public abstract class QuadrupleInputRecipeCache<INPUT_A, INGREDIENT_A extends InputIngredient<INPUT_A>, INPUT_B, INGREDIENT_B extends InputIngredient<INPUT_B>, INPUT_C, INGREDIENT_C extends InputIngredient<INPUT_C>, INPUT_D, INGREDIENT_D extends InputIngredient<INPUT_D>, RECIPE extends MekanismRecipe<?> & QuadPredicate<INPUT_A, INPUT_B, INPUT_C, INPUT_D>, CACHE_A extends IInputCache<INPUT_A, INGREDIENT_A, RECIPE>, CACHE_B extends IInputCache<INPUT_B, INGREDIENT_B, RECIPE>, CACHE_C extends IInputCache<INPUT_C, INGREDIENT_C, RECIPE>, CACHE_D extends IInputCache<INPUT_D, INGREDIENT_D, RECIPE>>
         extends AbstractInputRecipeCache<RECIPE> {
     private final Set<RECIPE> complexIngredientA = new HashSet<>();
     private final Set<RECIPE> complexIngredientB = new HashSet<>();
@@ -32,7 +33,7 @@ public abstract class QuadrupleInputRecipeCache<INPUT_A, INGREDIENT_A extends In
     private final CACHE_C cacheC;
     private final CACHE_D cacheD;
 
-    protected QuadrupleInputRecipeCache(MekanismRecipeType<RECIPE, ?> recipeType,
+    protected QuadrupleInputRecipeCache(MekanismRecipeType<?, RECIPE, ?> recipeType,
             Function<RECIPE, INGREDIENT_A> inputAExtractor,
             Function<RECIPE, INGREDIENT_B> inputBExtractor,
             Function<RECIPE, INGREDIENT_C> inputCExtractor,
@@ -122,12 +123,13 @@ public abstract class QuadrupleInputRecipeCache<INPUT_A, INGREDIENT_A extends In
         initCacheIfNeeded(world);
         Predicate<RECIPE> matchPredicate = r -> r.test(inputA, inputB, inputC, inputD);
         RECIPE recipe = cacheA.findFirstRecipe(inputA, matchPredicate);
-        return recipe == null ? findFirstRecipe(complexRecipes, matchPredicate) : recipe;
+        return recipe == null ? complexRecipes.stream().filter(matchPredicate).findFirst().orElse(null) : recipe;
     }
 
     @Override
-    protected void initCache(List<RECIPE> recipes) {
-        for (RECIPE recipe : recipes) {
+    protected void initCache(List<RecipeHolder<RECIPE>> recipes) {
+        for (RecipeHolder<RECIPE> holder : recipes) {
+            RECIPE recipe = holder.value();
             boolean complexA = cacheA.mapInputs(recipe, inputAExtractor.apply(recipe));
             boolean complexB = cacheB.mapInputs(recipe, inputBExtractor.apply(recipe));
             boolean complexC = cacheC.mapInputs(recipe, inputCExtractor.apply(recipe));

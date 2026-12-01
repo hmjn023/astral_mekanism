@@ -12,17 +12,18 @@ import astral_mekanism.item.recipecard.ChemicalIngredientCardItem;
 import astral_mekanism.util.AMEKeyUtils;
 import me.ramidzkh.mekae2.ae2.MekanismKey;
 import mekanism.api.IContentsListener;
-import mekanism.api.chemical.gas.GasStack;
-import mekanism.api.providers.IBlockProvider;
+import mekanism.api.chemical.ChemicalStack;
+import net.minecraft.core.Holder;
 import mekanism.common.CommonWorldTickHandler;
 import mekanism.common.capabilities.holder.slot.IInventorySlotHolder;
 import mekanism.common.capabilities.holder.slot.InventorySlotHelper;
 import mekanism.common.inventory.slot.BasicInventorySlot;
 import mekanism.common.inventory.slot.InputInventorySlot;
 import mekanism.common.recipe.MekanismRecipeType;
-import mekanism.common.util.MekanismUtils;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.RecipeHolder;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 
 public class BEAppliedNeutronActivator extends BENetworkMekanismMachine implements IAppliedSingleToSingleMachine {
@@ -33,7 +34,7 @@ public class BEAppliedNeutronActivator extends BENetworkMekanismMachine implemen
     private long inputAmount;
     private long outputAmount;
 
-    public BEAppliedNeutronActivator(IBlockProvider blockProvider, BlockPos pos, BlockState state) {
+    public BEAppliedNeutronActivator(Holder<Block> blockProvider, BlockPos pos, BlockState state) {
         super(blockProvider, pos, state);
     }
 
@@ -56,6 +57,12 @@ public class BEAppliedNeutronActivator extends BENetworkMekanismMachine implemen
         outputAmount = 0;
     }
 
+    @Override
+    public void onReady() {
+        super.onReady();
+        recalculateRecipeInfo();
+    }
+
     private void recalculateRecipeInfo() {
         if (cardSlot.isEmpty()) {
             removeRecipeInfo();
@@ -65,14 +72,14 @@ public class BEAppliedNeutronActivator extends BENetworkMekanismMachine implemen
         if (is.getItem() instanceof ChemicalIngredientCardItem cardItem) {
             MekanismKey key = cardItem.getKey(is);
             if (key != null && hasLevel()) {
-                GasStack stack = AMEKeyUtils.getGas(key);
+                ChemicalStack stack = AMEKeyUtils.getGas(key);
                 stack.setAmount(Long.MAX_VALUE);
                 level.getRecipeManager().getAllRecipesFor(MekanismRecipeType.ACTIVATING.get())
-                        .stream().filter(r -> r.test(stack)).findFirst()
+                        .stream().map(RecipeHolder::value).filter(r -> r.test(stack)).findFirst()
                         .ifPresentOrElse(r -> {
                             inputKey = key;
                             inputAmount = r.getInput().getNeededAmount(stack);
-                            GasStack output = r.getOutput(stack);
+                            ChemicalStack output = r.getOutput(stack);
                             outputKey = MekanismKey.of(output);
                             outputAmount = output.getAmount();
                         }, this::removeRecipeInfo);
@@ -82,13 +89,13 @@ public class BEAppliedNeutronActivator extends BENetworkMekanismMachine implemen
         removeRecipeInfo();
     }
 
-    protected void onUpdateServer() {
-        super.onUpdateServer();
+    protected boolean onUpdateServer() {
+        boolean sendUpdate = super.onUpdateServer();
         if (CommonWorldTickHandler.flushTagAndRecipeCaches) {
             recalculateRecipeInfo();
         }
         MEStorage storage = getMeStorage();
-        if (MekanismUtils.canFunction(this) && inputKey != null && storage != null) {
+        if (canFunction() && inputKey != null && storage != null) {
             IActionSource source = IActionSource.ofMachine(this);
             long operations = Math.min(
                     storage.extract(inputKey, Long.MAX_VALUE, Actionable.SIMULATE, source) / inputAmount,
@@ -97,10 +104,11 @@ public class BEAppliedNeutronActivator extends BENetworkMekanismMachine implemen
                 storage.extract(inputKey, operations * inputAmount, Actionable.MODULATE, source);
                 storage.insert(outputKey, operations * outputAmount, Actionable.MODULATE, source);
                 setActive(true);
-                return;
+                return sendUpdate;
             }
         }
         setActive(false);
+        return sendUpdate;
     }
 
     @Override

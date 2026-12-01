@@ -1,0 +1,15 @@
+{
+  "type": "mekanism:metallurgic_infusing",
+  "item_input": {
+    "tag": "c:dusts/emerald",
+    "amount": 1
+  },
+  "chemical_input": {
+    "chemical": "astral_mekanism:xp",
+    "amount": 40000
+  },
+  "output": {
+    "id": "astral_mekanism:refined_emerald_dust"
+  },
+  "per_tick_usage": false
+}

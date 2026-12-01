@@ -3,7 +3,7 @@ package astral_mekanism.block.gui.basemachine;
 import org.jetbrains.annotations.NotNull;
 
 import astral_mekanism.block.blockentity.basemachine.BEAMEAlloyer;
-import fr.iglee42.evolvedmekanism.jei.EMJEI;
+import fr.iglee42.evolvedmekanism.jei.JEIRecipeTypes;
 import mekanism.api.recipes.cache.CachedRecipe.OperationTracker.RecipeError;
 import mekanism.client.gui.GuiConfigurableTile;
 import mekanism.client.gui.element.GuiUpArrow;
@@ -32,7 +32,7 @@ public class GuiAMEAlloyer<BE extends BEAMEAlloyer> extends GuiConfigurableTile<
                 .warning(WarningType.NOT_ENOUGH_ENERGY, tile.getWarningCheck(RecipeError.NOT_ENOUGH_ENERGY));
         addRenderableWidget(new GuiEnergyTab(this, tile.getEnergyContainer(), tile::getEnergyUsage));
         addRenderableWidget(new GuiProgress(tile::getProgressScaled, ProgressType.BAR, this, 86, 38))
-                .jeiCategories(EMJEI.ALLOYING)
+                .recipeViewerCategories(JEIRecipeTypes.ALLOYING)
                 .warning(WarningType.INPUT_DOESNT_PRODUCE_OUTPUT,
                         tile.getWarningCheck(RecipeError.INPUT_DOESNT_PRODUCE_OUTPUT));
     }
@@ -40,7 +40,7 @@ public class GuiAMEAlloyer<BE extends BEAMEAlloyer> extends GuiConfigurableTile<
     @Override
     protected void drawForegroundText(@NotNull GuiGraphics guiGraphics, int mouseX, int mouseY) {
         renderTitleText(guiGraphics);
-        drawString(guiGraphics, playerInventoryTitle, inventoryLabelX, inventoryLabelY, titleTextColor());
+        renderInventoryText(guiGraphics);
         super.drawForegroundText(guiGraphics, mouseX, mouseY);
     }
 

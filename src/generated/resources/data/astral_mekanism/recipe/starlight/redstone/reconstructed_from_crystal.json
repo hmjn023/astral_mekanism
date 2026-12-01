@@ -1,0 +1,20 @@
+{
+  "type": "astral_mekanism:reconstruction",
+  "duration": 1,
+  "fluidInput": {
+    "amount": 15360,
+    "fluid": "astral_mekanism:refined_astral_ether"
+  },
+  "gasInput": {
+    "amount": 15360,
+    "chemical": "mekanism:antimatter"
+  },
+  "gasOutput": {
+    "amount": 15360,
+    "id": "astral_mekanism:reconstructed_redstone"
+  },
+  "itemInput": {
+    "count": 1,
+    "tag": "astral_mekanism:shining_crystals/redstone"
+  }
+}

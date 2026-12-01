@@ -8,36 +8,36 @@ import mekanism.common.registration.impl.FluidDeferredRegister.MekanismFluidType
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.BucketItem;
 import net.minecraft.world.level.block.LiquidBlock;
-import net.minecraftforge.fluids.ForgeFlowingFluid.Flowing;
-import net.minecraftforge.fluids.ForgeFlowingFluid.Source;
+import net.neoforged.neoforge.fluids.BaseFlowingFluid.Flowing;
+import net.neoforged.neoforge.fluids.BaseFlowingFluid.Source;
 
 public class AMEFluids {
     public static final FluidDeferredRegister FLUIDS = new FluidDeferredRegister(AMEConstants.MODID);
 
     public static final FluidRegistryObject<MekanismFluidType, Source, Flowing, LiquidBlock, BucketItem> RED_LAVA = FLUIDS
             .register("red_lava", renderProperties -> renderProperties.texture(
-                    new ResourceLocation("block/lava_still"),
-                    new ResourceLocation("block/lava_flow")).tint(0x80800000));
+                    ResourceLocation.withDefaultNamespace("block/lava_still"),
+                    ResourceLocation.withDefaultNamespace("block/lava_flow")).tint(0x80800000));
 
     public static final FluidRegistryObject<MekanismFluidType, Source, Flowing, LiquidBlock, BucketItem> NETHERRACK = FLUIDS
             .register("netherrack", renderProperties -> renderProperties.texture(
-                    new ResourceLocation("block/netherrack"),
-                    new ResourceLocation("block/netherrack")));
+                    ResourceLocation.withDefaultNamespace("block/netherrack"),
+                    ResourceLocation.withDefaultNamespace("block/netherrack")));
 
     public static final FluidRegistryObject<MekanismFluidType, Source, Flowing, LiquidBlock, BucketItem> NETHERRACK_LAVA = FLUIDS
             .register("netherrack_lava", renderProperties -> renderProperties.texture(
-                    new ResourceLocation("block/lava_still"),
-                    new ResourceLocation("block/lava_flow")).tint(0x80700000));
+                    ResourceLocation.withDefaultNamespace("block/lava_still"),
+                    ResourceLocation.withDefaultNamespace("block/lava_flow")).tint(0x80700000));
 
     public static final FluidRegistryObject<MekanismFluidType, Source, Flowing, LiquidBlock, BucketItem> SOUL_LAVA = FLUIDS
             .register("soul_lava", renderProperties -> renderProperties.texture(
-                    new ResourceLocation("block/lava_still"),
-                    new ResourceLocation("block/lava_flow")).tint(0x80004060));
+                    ResourceLocation.withDefaultNamespace("block/lava_still"),
+                    ResourceLocation.withDefaultNamespace("block/lava_flow")).tint(0x80004060));
 
     public static final FluidRegistryObject<MekanismFluidType, Source, Flowing, LiquidBlock, BucketItem> MIXED_LAVA = FLUIDS
             .register("mixed_lava", renderProperties -> renderProperties.texture(
-                    new ResourceLocation("block/lava_still"),
-                    new ResourceLocation("block/lava_flow")).tint(0x80804060));
+                    ResourceLocation.withDefaultNamespace("block/lava_still"),
+                    ResourceLocation.withDefaultNamespace("block/lava_flow")).tint(0x80804060));
 
     public static final FluidRegistryObject<MekanismFluidType, Source, Flowing, LiquidBlock, BucketItem> AMMONIA_WATER = FLUIDS
             .register("ammonia_water", p -> p.texture(

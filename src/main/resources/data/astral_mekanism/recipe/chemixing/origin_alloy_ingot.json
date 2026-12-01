@@ -1,0 +1,18 @@
+{
+    "type": "evolvedmekanism:chemixing",
+    "extra_input": {
+        "item": "ae2:singularity",
+        "count": 64
+    },
+    "chemical_input": {
+        "amount": 20000,
+        "chemical": "astral_mekanism:netherite_ether"
+    },
+    "main_input": {
+        "tag": "c:ingots/composite_alloy",
+        "count": 64
+    },
+    "output": {
+        "id": "astral_mekanism:origin_alloy_ingot"
+    }
+}

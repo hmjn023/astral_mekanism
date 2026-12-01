@@ -1,0 +1,16 @@
+{
+  "type": "mekanism:metallurgic_infusing",
+  "chemical_input": {
+    "amount": 100,
+    "chemical": "astral_mekanism:xp"
+  },
+  "item_input": {
+    "count": 1,
+    "item": "astral_mekanism:compressed_certus_quartz_ore"
+  },
+  "output": {
+    "count": 64,
+    "id": "astral_mekanism:certus_quartz_ore"
+  },
+  "per_tick_usage": false
+}

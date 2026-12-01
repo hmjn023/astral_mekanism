@@ -1,0 +1,9 @@
+{
+  "type": "mekanism:enriching",
+  "input": {
+    "item": "minecraft:chorus_plant"
+  },
+  "output": {
+    "id": "minecraft:chorus_fruit"
+  }
+}

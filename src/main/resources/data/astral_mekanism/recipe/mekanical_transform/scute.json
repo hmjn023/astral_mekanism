@@ -1,0 +1,30 @@
+{
+    "type": "astral_mekanism:mekanical_transform",
+    "itemInputA": {
+        "item": "minecraft:seagrass",
+        "count": 16
+    },
+    "itemInputB": {
+        "item": "minecraft:turtle_egg"
+    },
+    "itemInputC": {
+        "item": "minecraft:sand"
+    },
+    "fluidInputA": {
+        "fluid": "minecraft:water",
+        "amount": 20000
+    },
+    "fluidInputB": {
+        "fluid": "minecraft:water",
+        "amount": 20000
+    },
+    "outputItem": {
+        "id": "minecraft:turtle_scute",
+        "count": 1
+    },
+    "itemAIsCatalyst": false,
+    "itemBIsCatalyst": true,
+    "itemCIsCatalyst": true,
+    "fluidAIsCatalyst": true,
+    "fluidBIsCatalyst": false
+}

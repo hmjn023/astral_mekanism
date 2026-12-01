@@ -1,0 +1,15 @@
+{
+  "type": "mekanism:metallurgic_infusing",
+  "item_input": {
+    "item": "astral_mekanism:golden_redstone",
+    "amount": 1
+  },
+  "chemical_input": {
+    "chemical": "astral_mekanism:xp",
+    "amount": 2000
+  },
+  "output": {
+    "id": "minecraft:glowstone_dust"
+  },
+  "per_tick_usage": false
+}

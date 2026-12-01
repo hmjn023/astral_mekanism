@@ -1,45 +1,36 @@
 package astral_mekanism.network.to_server;
 
+import astral_mekanism.AMEConstants;
 import astral_mekanism.block.blockentity.storage.BERatioSeparator;
+import astral_mekanism.network.MachineGuiAccess;
 import mekanism.common.lib.transmitter.TransmissionType;
 import mekanism.common.network.IMekanismPacket;
-import mekanism.common.util.WorldUtils;
+import io.netty.buffer.ByteBuf;
 import net.minecraft.core.BlockPos;
-import net.minecraft.network.FriendlyByteBuf;
-import net.minecraftforge.network.NetworkEvent.Context;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.neoforged.neoforge.network.handling.IPayloadContext;
 
-public class PacketGuiRatioSeparator implements IMekanismPacket {
+public record PacketGuiRatioSeparator(BlockPos pos, TransmissionType transmission, boolean isA, long value) implements IMekanismPacket {
+    public static final CustomPacketPayload.Type<PacketGuiRatioSeparator> TYPE =
+            new CustomPacketPayload.Type<>(AMEConstants.rl("set_ratio_separator"));
+    public static final StreamCodec<ByteBuf, PacketGuiRatioSeparator> STREAM_CODEC = StreamCodec.composite(
+            BlockPos.STREAM_CODEC, PacketGuiRatioSeparator::pos,
+            TransmissionType.STREAM_CODEC, PacketGuiRatioSeparator::transmission,
+            ByteBufCodecs.BOOL, PacketGuiRatioSeparator::isA,
+            ByteBufCodecs.VAR_LONG, PacketGuiRatioSeparator::value,
+            PacketGuiRatioSeparator::new);
 
-    private final BlockPos pos;
-    private final TransmissionType type;
-    private final boolean isA;
-    private final long value;
-
-    public PacketGuiRatioSeparator(BlockPos pos, TransmissionType type, boolean isA, long value) {
-        this.pos = pos;
-        this.type = type;
-        this.isA = isA;
-        this.value = value;
+    @Override
+    public CustomPacketPayload.Type<PacketGuiRatioSeparator> type() {
+        return TYPE;
     }
 
     @Override
-    public void handle(Context context) {
-        if (WorldUtils.getTileEntity(context.getSender().level(), pos) instanceof BERatioSeparator separator) {
-            separator.setValue(type, isA, value);
+    public void handle(IPayloadContext context) {
+        if (MachineGuiAccess.getTarget(context.player(), pos) instanceof BERatioSeparator separator) {
+            separator.setValue(transmission, isA, value);
         }
     }
-
-    @Override
-    public void encode(FriendlyByteBuf buffer) {
-        buffer.writeBlockPos(pos);
-        buffer.writeEnum(type);
-        buffer.writeBoolean(isA);
-        buffer.writeLong(value);
-    }
-
-    public static PacketGuiRatioSeparator decode(FriendlyByteBuf buf) {
-        return new PacketGuiRatioSeparator(buf.readBlockPos(), buf.readEnum(TransmissionType.class), buf.readBoolean(),
-                buf.readLong());
-    }
-
 }

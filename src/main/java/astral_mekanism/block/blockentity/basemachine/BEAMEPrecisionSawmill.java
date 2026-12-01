@@ -9,9 +9,10 @@ import org.jetbrains.annotations.Nullable;
 import astral_mekanism.recipes.cachedRecipe.FormulizedSawingCachedRecipe;
 import astral_mekanism.recipes.output.AMOutputHelper;
 import astral_mekanism.recipes.output.DoubleItemOutput;
+import astral_mekanism.util.AMESideConfig;
 import mekanism.api.IContentsListener;
-import mekanism.api.math.FloatingLong;
-import mekanism.api.providers.IBlockProvider;
+import net.minecraft.core.Holder;
+import net.minecraft.core.HolderLookup;
 import mekanism.api.recipes.SawmillRecipe;
 import mekanism.api.recipes.cache.CachedRecipe;
 import mekanism.api.recipes.cache.CachedRecipe.OperationTracker.RecipeError;
@@ -24,7 +25,7 @@ import mekanism.common.capabilities.holder.energy.IEnergyContainerHolder;
 import mekanism.common.capabilities.holder.slot.IInventorySlotHolder;
 import mekanism.common.capabilities.holder.slot.InventorySlotHelper;
 import mekanism.common.inventory.container.MekanismContainer;
-import mekanism.common.inventory.container.sync.SyncableFloatingLong;
+import mekanism.common.inventory.container.sync.SyncableLong;
 import mekanism.common.inventory.slot.EnergyInventorySlot;
 import mekanism.common.inventory.slot.InputInventorySlot;
 import mekanism.common.inventory.slot.OutputInventorySlot;
@@ -34,15 +35,15 @@ import mekanism.common.recipe.IMekanismRecipeTypeProvider;
 import mekanism.common.recipe.MekanismRecipeType;
 import mekanism.common.recipe.lookup.ISingleRecipeLookupHandler.ItemRecipeLookupHandler;
 import mekanism.common.recipe.lookup.cache.InputRecipeCache.SingleItem;
-import mekanism.common.tile.component.TileComponentConfig;
 import mekanism.common.tile.component.TileComponentEjector;
 import mekanism.common.tile.prefab.TileEntityRecipeMachine;
 import mekanism.common.upgrade.SawmillUpgradeData;
 import mekanism.common.util.MekanismUtils;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.item.crafting.SingleRecipeInput;
 
 public abstract class BEAMEPrecisionSawmill extends TileEntityRecipeMachine<SawmillRecipe>
         implements ItemRecipeLookupHandler<SawmillRecipe> {
@@ -63,14 +64,14 @@ public abstract class BEAMEPrecisionSawmill extends TileEntityRecipeMachine<Sawm
     OutputInventorySlot outputSlot;
     OutputInventorySlot secondaryOutputSlot;
     EnergyInventorySlot energySlot;
-    private FloatingLong lastEnergyUsage = FloatingLong.ZERO;
+    private long lastEnergyUsage = 0L;
 
-    public BEAMEPrecisionSawmill(IBlockProvider blockProvider, BlockPos pos, BlockState state) {
+    public BEAMEPrecisionSawmill(Holder<Block> blockProvider, BlockPos pos, BlockState state) {
         super(blockProvider, pos, state, TRACKED_ERROR_TYPES);
-        configComponent = new TileComponentConfig(this, TransmissionType.ITEM, TransmissionType.ENERGY);
-        configComponent.setupItemIOConfig(Collections.singletonList(inputSlot),
+
+        AMESideConfig.setupItemIOConfig(configComponent, Collections.singletonList(inputSlot),
                 List.of(outputSlot, secondaryOutputSlot), energySlot, false);
-        configComponent.setupInputConfig(TransmissionType.ENERGY, energyContainer);
+        AMESideConfig.setupInputConfig(configComponent, TransmissionType.ENERGY, energyContainer);
 
         ejectorComponent = new TileComponentEjector(this);
         ejectorComponent.setOutputData(configComponent, TransmissionType.ITEM);
@@ -83,37 +84,38 @@ public abstract class BEAMEPrecisionSawmill extends TileEntityRecipeMachine<Sawm
     @NotNull
     @Override
     protected IEnergyContainerHolder getInitialEnergyContainers(IContentsListener listener,
-            IContentsListener recipeCacheListener) {
-        EnergyContainerHelper builder = EnergyContainerHelper.forSideWithConfig(this::getDirection, this::getConfig);
-        builder.addContainer(energyContainer = MachineEnergyContainer.input(this, listener));
+            IContentsListener recipeCacheListener, IContentsListener recipeCacheUnpauseListener) {
+        EnergyContainerHelper builder = EnergyContainerHelper.forSideWithConfig(this);
+        builder.addContainer(energyContainer = MachineEnergyContainer.input(this, recipeCacheUnpauseListener));
         return builder.build();
     }
 
     @NotNull
     @Override
     protected IInventorySlotHolder getInitialInventory(IContentsListener listener,
-            IContentsListener recipeCacheListener) {
-        InventorySlotHelper builder = InventorySlotHelper.forSideWithConfig(this::getDirection, this::getConfig);
+            IContentsListener recipeCacheListener, IContentsListener recipeCacheUnpauseListener) {
+        InventorySlotHelper builder = InventorySlotHelper.forSideWithConfig(this);
         builder.addSlot(inputSlot = InputInventorySlot.at(this::containsRecipe, recipeCacheListener, 56, 17))
                 .tracksWarnings(slot -> slot.warning(WarningType.NO_MATCHING_RECIPE,
                         getWarningCheck(RecipeError.NOT_ENOUGH_INPUT)));
-        builder.addSlot(outputSlot = OutputInventorySlot.at(listener, 116, 35));
-        builder.addSlot(secondaryOutputSlot = OutputInventorySlot.at(listener, 132, 35));
+        builder.addSlot(outputSlot = OutputInventorySlot.at(recipeCacheUnpauseListener, 116, 35));
+        builder.addSlot(secondaryOutputSlot = OutputInventorySlot.at(recipeCacheUnpauseListener, 132, 35));
         builder.addSlot(
                 energySlot = EnergyInventorySlot.fillOrConvert(energyContainer, this::getLevel, listener, 56, 53));
         return builder.build();
     }
 
     @Override
-    protected void onUpdateServer() {
-        super.onUpdateServer();
+    protected boolean onUpdateServer() {
+        boolean sendUpdate = super.onUpdateServer();
         energySlot.fillContainerOrConvert();
         lastEnergyUsage= recipeCacheLookupMonitor.updateAndProcess(energyContainer);
+        return sendUpdate;
     }
 
     @Override
     @NotNull
-    public IMekanismRecipeTypeProvider<SawmillRecipe, SingleItem<SawmillRecipe>> getRecipeType() {
+    public IMekanismRecipeTypeProvider<SingleRecipeInput, SawmillRecipe, SingleItem<SawmillRecipe>> getRecipeType() {
         return MekanismRecipeType.SAWING;
     }
 
@@ -128,7 +130,7 @@ public abstract class BEAMEPrecisionSawmill extends TileEntityRecipeMachine<Sawm
     public CachedRecipe<SawmillRecipe> createNewCachedRecipe(@NotNull SawmillRecipe recipe, int cacheIndex) {
         return new FormulizedSawingCachedRecipe(recipe, recheckAllRecipeErrors, inputHandler, outputHandler)
                 .setErrorsChanged(this::onErrorsChanged)
-                .setCanHolderFunction(() -> MekanismUtils.canFunction(this))
+                .setCanHolderFunction(this::canFunction)
                 .setActive(this::setActive)
                 .setEnergyRequirements(energyContainer::getEnergyPerTick, energyContainer)
                 .setOnFinish(this::markForSave)
@@ -139,8 +141,8 @@ public abstract class BEAMEPrecisionSawmill extends TileEntityRecipeMachine<Sawm
 
     @NotNull
     @Override
-    public SawmillUpgradeData getUpgradeData() {
-        return new SawmillUpgradeData(redstone, getControlType(), getEnergyContainer(), 1, energySlot, inputSlot,
+    public SawmillUpgradeData getUpgradeData(HolderLookup.Provider registries) {
+        return new SawmillUpgradeData(registries, redstone, getControlType(), getEnergyContainer(), 1, energySlot, inputSlot,
                 outputSlot, secondaryOutputSlot,
                 getComponents());
     }
@@ -150,18 +152,18 @@ public abstract class BEAMEPrecisionSawmill extends TileEntityRecipeMachine<Sawm
     }
 
     @Override
-    public boolean isConfigurationDataCompatible(BlockEntityType<?> tileType) {
-        return super.isConfigurationDataCompatible(tileType)
-                || MekanismUtils.isSameTypeFactory(getBlockType(), tileType);
+    public boolean isConfigurationDataCompatible(Block block) {
+        return super.isConfigurationDataCompatible(block)
+                || MekanismUtils.isSameTypeFactory(getBlockHolder(), block);
     }
 
-    public FloatingLong getEnergyUsage() {
-        return getActive() ? lastEnergyUsage : FloatingLong.ZERO;
+    public long getEnergyUsage() {
+        return getActive() ? lastEnergyUsage : 0L;
     }
 
     @Override
     public void addContainerTrackers(MekanismContainer container) {
         super.addContainerTrackers(container);
-        container.track(SyncableFloatingLong.create(this::getEnergyUsage, v -> lastEnergyUsage = v));
+        container.track(SyncableLong.create(this::getEnergyUsage, v -> lastEnergyUsage = v));
     }
 }

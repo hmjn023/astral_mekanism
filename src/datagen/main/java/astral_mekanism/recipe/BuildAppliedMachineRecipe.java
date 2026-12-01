@@ -2,22 +2,21 @@ package astral_mekanism.recipe;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.function.Consumer;
 import java.util.function.Function;
 
 import astral_mekanism.AMEConstants;
 import astral_mekanism.registries.AMEItems;
 import astral_mekanism.registries.AMEMachines;
 import mekanism.api.providers.IBlockProvider;
-import net.minecraft.advancements.CriterionTriggerInstance;
-import net.minecraft.data.recipes.FinishedRecipe;
+import net.minecraft.advancements.Criterion;
+import net.minecraft.data.recipes.RecipeOutput;
 import net.minecraft.data.recipes.RecipeCategory;
 import net.minecraft.data.recipes.ShapedRecipeBuilder;
 import net.minecraft.world.level.ItemLike;
 
 public class BuildAppliedMachineRecipe {
 
-    public static void build(Consumer<FinishedRecipe> consumer, Function<ItemLike, CriterionTriggerInstance> function) {
+    public static void build(RecipeOutput consumer, Function<ItemLike, Criterion<?>> function) {
         LIST.forEach(data -> {
             ShapedRecipeBuilder.shaped(RecipeCategory.REDSTONE, data.applied)
                     .pattern("ACA")

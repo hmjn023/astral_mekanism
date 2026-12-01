@@ -1,49 +1,39 @@
 package astral_mekanism.network.to_server;
 
+import astral_mekanism.AMEConstants;
 import astral_mekanism.block.blockentity.interf.IAMEFormulaicAssemblicator;
+import astral_mekanism.network.MachineGuiAccess;
 import mekanism.common.network.IMekanismPacket;
-import mekanism.common.util.WorldUtils;
+import io.netty.buffer.ByteBuf;
 import net.minecraft.core.BlockPos;
-import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.crafting.CraftingRecipe;
-import net.minecraft.world.item.crafting.Recipe;
-import net.minecraft.world.level.Level;
-import net.minecraftforge.network.NetworkEvent.Context;
+import net.minecraft.world.item.crafting.RecipeHolder;
+import net.neoforged.neoforge.network.handling.IPayloadContext;
 
-public class PacketGuiAstralFAssemblicator implements IMekanismPacket {
+public record PacketGuiAstralFAssemblicator(BlockPos pos, ResourceLocation id) implements IMekanismPacket {
+    public static final CustomPacketPayload.Type<PacketGuiAstralFAssemblicator> TYPE =
+            new CustomPacketPayload.Type<>(AMEConstants.rl("set_assemblicator_recipe"));
+    public static final StreamCodec<ByteBuf, PacketGuiAstralFAssemblicator> STREAM_CODEC = StreamCodec.composite(
+            BlockPos.STREAM_CODEC, PacketGuiAstralFAssemblicator::pos,
+            ResourceLocation.STREAM_CODEC, PacketGuiAstralFAssemblicator::id,
+            PacketGuiAstralFAssemblicator::new);
 
-    private final BlockPos pos;
-    private final ResourceLocation id;
-
-    public PacketGuiAstralFAssemblicator(BlockPos pos, ResourceLocation id) {
-        this.pos = pos;
-        this.id = id;
-
+    @Override
+    public CustomPacketPayload.Type<PacketGuiAstralFAssemblicator> type() {
+        return TYPE;
     }
 
     @Override
-    public void handle(Context context) {
-        Player player = context.getSender();
-        if (player != null) {
-            Level world = player.level();
-            Recipe<?> recipe = world.getRecipeManager().byKey(id).orElse(null);
-            if (WorldUtils.getTileEntity(world, pos) instanceof IAMEFormulaicAssemblicator assemblicator
-                    && recipe != null && recipe instanceof CraftingRecipe craftingRecipe) {
-                assemblicator.setSavedRecipe(craftingRecipe);
+    public void handle(IPayloadContext context) {
+        var player = context.player();
+        if (MachineGuiAccess.getTarget(player, pos) instanceof IAMEFormulaicAssemblicator assemblicator) {
+            RecipeHolder<?> recipe = player.level().getRecipeManager().byKey(id).orElse(null);
+            if (recipe != null && recipe.value() instanceof CraftingRecipe) {
+                assemblicator.setSavedRecipe(id);
             }
         }
     }
-
-    @Override
-    public void encode(FriendlyByteBuf buffer) {
-        buffer.writeBlockPos(pos);
-        buffer.writeResourceLocation(id);
-    }
-
-    public static PacketGuiAstralFAssemblicator decode(FriendlyByteBuf buf) {
-        return new PacketGuiAstralFAssemblicator(buf.readBlockPos(), buf.readResourceLocation());
-    }
-
 }

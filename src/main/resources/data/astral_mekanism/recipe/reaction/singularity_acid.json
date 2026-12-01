@@ -1,0 +1,25 @@
+{
+    "type": "mekanism:reaction",
+    "duration": 1,
+    "energy_required": 10000,
+    "fluid_input": {
+        "amount": 100,
+        "fluid": "advanced_ae:quantum_infusion_source"
+    },
+    "chemical_input": {
+        "amount": 100,
+        "chemical": "astral_mekanism:oleum"
+    },
+    "chemical_output": {
+        "amount": 100,
+        "id": "astral_mekanism:singularity_acid"
+    },
+    "item_input": {
+        "item": "ae2:singularity",
+        "count": 64
+    },
+    "item_output": {
+        "count": 16,
+        "id": "minecraft:ender_pearl"
+    }
+}

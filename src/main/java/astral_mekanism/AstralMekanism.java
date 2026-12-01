@@ -13,6 +13,7 @@ import astral_mekanism.registries.AMEItemDefinitions;
 import astral_mekanism.registries.AMEBlockDefinitions;
 import astral_mekanism.registries.AMEBlocks;
 import astral_mekanism.registries.AMECreativeTab;
+import astral_mekanism.registries.AMEDataComponents;
 import astral_mekanism.registries.AMEFluids;
 import astral_mekanism.registries.AMEGases;
 import astral_mekanism.registries.AMEInfuseTypes;
@@ -23,11 +24,10 @@ import astral_mekanism.registries.AMERecipeTypes;
 import astral_mekanism.registries.AMESlurries;
 import astral_mekanism.registries.AMETileEntityTypes;
 import mekanism.common.lib.Version;
-import net.minecraftforge.common.MinecraftForge;
-import net.minecraftforge.eventbus.api.IEventBus;
-import net.minecraftforge.fml.config.ModConfig;
-import net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent;
-import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.ModContainer;
+import net.neoforged.fml.config.ModConfig;
+import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.pedroksl.ae2addonlib.api.IGridLinkedItem;
 
 import org.slf4j.Logger;
@@ -41,16 +41,13 @@ public class AstralMekanism {
     private final AMEPacketHandler packetHandler;
     public final Version version;
 
-    public AstralMekanism() {
-        FMLJavaModLoadingContext context = FMLJavaModLoadingContext.get();
-        context.registerConfig(ModConfig.Type.COMMON, AMEConfig.SPEC);
-        AMEConfig.registerConfigs(context);
+    public AstralMekanism(IEventBus modEventBus, ModContainer modContainer) {
+        modContainer.registerConfig(ModConfig.Type.COMMON, AMEConfig.SPEC);
+        AMEConfig.registerConfigs(modEventBus, modContainer);
         instance = this;
-        IEventBus modEventBus = context.getModEventBus();
         AMEItemDefinitions.INSTANCE.register(modEventBus);
         AMEBlockDefinitions.INSTANCE.register(modEventBus);
         AMEBlockEntityRegistry.INSTANCE.register(modEventBus);
-        modEventBus.addListener(this::commonSetup0);
         AMEMachines.MACHINES.register(modEventBus);
         AMEGases.GASES.register(modEventBus);
         AMEInfuseTypes.INFUSE_TYPES.register(modEventBus);
@@ -62,22 +59,20 @@ public class AstralMekanism {
         AMERecipeSerializers.RECIPE_SERIALIZERS.register(modEventBus);
         AMERecipeTypes.RECIPE_TYPES.register(modEventBus);
         AMECreativeTab.CREATIVE_TABS.register(modEventBus);
-        modEventBus.addListener(this::commonSetUp1);
-        MinecraftForge.EVENT_BUS.register(this);
-        version = new Version(context.getActiveContainer());
-        this.packetHandler = new AMEPacketHandler();
+        AMEDataComponents.COMPONENTS.register(modEventBus);
+        modEventBus.addListener(this::commonSetup);
+        version = new Version(modContainer);
+        packetHandler = new AMEPacketHandler(modEventBus, version);
     }
 
-    private void commonSetup0(final FMLCommonSetupEvent event) {
+    private void commonSetup(FMLCommonSetupEvent event) {
         LOGGER.info(MODID + " was initialized.");
-        packetHandler.initialize();
-    }
-
-    private void commonSetUp1(final FMLCommonSetupEvent event) {
-        StorageCells.addCellHandler(AMEBulkCellHandler.CHEMICAL_HANDLER);
-        StorageCells.addCellHandler(AMEBulkCellHandler.FLUID_HANDLER);
-        StorageCells.addCellHandler(new InfinityPigmentCellHandler());
-        GridLinkables.register(AMEItems.MEK_MACHINE_UPGRADE_TOOL, IGridLinkedItem.LINKABLE_HANDLER);
+        event.enqueueWork(() -> {
+            StorageCells.addCellHandler(AMEBulkCellHandler.CHEMICAL_HANDLER);
+            StorageCells.addCellHandler(AMEBulkCellHandler.FLUID_HANDLER);
+            StorageCells.addCellHandler(new InfinityPigmentCellHandler());
+            GridLinkables.register(AMEItems.MEK_MACHINE_UPGRADE_TOOL, IGridLinkedItem.LINKABLE_HANDLER);
+        });
     }
 
     public static AMEPacketHandler packetHandler() {

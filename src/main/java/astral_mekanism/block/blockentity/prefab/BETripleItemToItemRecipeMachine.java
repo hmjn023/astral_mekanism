@@ -10,9 +10,9 @@ import astral_mekanism.block.blockentity.interf.ITripleItemToItemMachine;
 import astral_mekanism.enumexpansion.AMEDataType;
 import astral_mekanism.recipes.cachedRecipe.TripleItemToItemCachedRecipe;
 import astral_mekanism.recipes.recipe.TripleItemToItemRecipe;
+import astral_mekanism.util.AMESideConfig;
 import mekanism.api.IContentsListener;
-import mekanism.api.math.FloatingLong;
-import mekanism.api.providers.IBlockProvider;
+import net.minecraft.core.Holder;
 import mekanism.api.recipes.cache.CachedRecipe;
 import mekanism.api.recipes.cache.CachedRecipe.OperationTracker.RecipeError;
 import mekanism.api.recipes.inputs.IInputHandler;
@@ -29,15 +29,14 @@ import mekanism.common.inventory.slot.InputInventorySlot;
 import mekanism.common.inventory.slot.OutputInventorySlot;
 import mekanism.common.inventory.warning.WarningTracker.WarningType;
 import mekanism.common.lib.transmitter.TransmissionType;
-import mekanism.common.tile.component.TileComponentConfig;
 import mekanism.common.tile.component.TileComponentEjector;
 import mekanism.common.tile.component.config.ConfigInfo;
 import mekanism.common.tile.component.config.DataType;
 import mekanism.common.tile.component.config.slot.InventorySlotInfo;
 import mekanism.common.tile.prefab.TileEntityRecipeMachine;
-import mekanism.common.util.MekanismUtils;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 
 public abstract class BETripleItemToItemRecipeMachine<BE extends BETripleItemToItemRecipeMachine<BE>>
@@ -64,10 +63,10 @@ public abstract class BETripleItemToItemRecipeMachine<BE extends BETripleItemToI
     protected final IInputHandler<ItemStack> inputHandlerC;
     protected final IOutputHandler<ItemStack> outputHandler;
 
-    protected BETripleItemToItemRecipeMachine(IBlockProvider blockProvider, BlockPos pos, BlockState state) {
+    protected BETripleItemToItemRecipeMachine(Holder<Block> blockProvider, BlockPos pos, BlockState state) {
         super(blockProvider, pos, state, TRACKED_ERROR_TYPES);
-        configComponent = new TileComponentConfig(this, TransmissionType.ENERGY, TransmissionType.ITEM);
-        configComponent.setupInputConfig(TransmissionType.ENERGY, energyContainer);
+
+        AMESideConfig.setupInputConfig(configComponent, TransmissionType.ENERGY, energyContainer);
         ConfigInfo itemInfo = configComponent.getConfig(TransmissionType.ITEM);
         itemInfo.addSlotInfo(DataType.INPUT_1, new InventorySlotInfo(true, false, inputSlotA));
         itemInfo.addSlotInfo(DataType.INPUT_2, new InventorySlotInfo(true, false, inputSlotB));
@@ -88,17 +87,17 @@ public abstract class BETripleItemToItemRecipeMachine<BE extends BETripleItemToI
     @NotNull
     @Override
     protected IEnergyContainerHolder getInitialEnergyContainers(IContentsListener listener,
-            IContentsListener recipeCacheListener) {
-        EnergyContainerHelper builder = EnergyContainerHelper.forSideWithConfig(this::getDirection, this::getConfig);
-        builder.addContainer(energyContainer = MachineEnergyContainer.input((BE) this, listener));
+            IContentsListener recipeCacheListener, IContentsListener recipeCacheUnpauseListener) {
+        EnergyContainerHelper builder = EnergyContainerHelper.forSideWithConfig(this);
+        builder.addContainer(energyContainer = MachineEnergyContainer.input((BE) this, recipeCacheUnpauseListener));
         return builder.build();
     }
 
     @NotNull
     @Override
     protected IInventorySlotHolder getInitialInventory(IContentsListener listener,
-            IContentsListener recipeCacheListener) {
-        InventorySlotHelper builder = InventorySlotHelper.forSideWithConfig(this::getDirection, this::getConfig);
+            IContentsListener recipeCacheListener, IContentsListener recipeCacheUnpauseListener) {
+        InventorySlotHelper builder = InventorySlotHelper.forSideWithConfig(this);
         builder.addSlot(inputSlotA = InputInventorySlot.at(
                 stack -> containsRecipeABC(stack, inputSlotB.getStack(), inputSlotC.getStack()), this::containsRecipeA,
                 recipeCacheListener, 28, 35))
@@ -114,7 +113,7 @@ public abstract class BETripleItemToItemRecipeMachine<BE extends BETripleItemToI
                 recipeCacheListener, 64, 35))
                 .tracksWarnings(slot -> slot.warning(WarningType.NO_MATCHING_RECIPE,
                         getWarningCheck(NOT_ENOUGH_THERD_INPUT)));
-        builder.addSlot(outputSlot = OutputInventorySlot.at(listener, 134, 35))
+        builder.addSlot(outputSlot = OutputInventorySlot.at(recipeCacheUnpauseListener, 134, 35))
                 .tracksWarnings(slot -> slot.warning(WarningType.NO_SPACE_IN_OUTPUT,
                         getWarningCheck(RecipeError.NOT_ENOUGH_OUTPUT_SPACE)));
         builder.addSlot(
@@ -123,14 +122,15 @@ public abstract class BETripleItemToItemRecipeMachine<BE extends BETripleItemToI
     }
 
     @Override
-    protected void onUpdateServer() {
-        super.onUpdateServer();
+    protected boolean onUpdateServer() {
+        boolean sendUpdate = super.onUpdateServer();
         energySlot.fillContainerOrConvert();
         recipeCacheLookupMonitor.updateAndProcess();
         BlockEntityUtils.itemEject(this,
                 List.of(AMEDataType.INPUT1_OUTPUT, AMEDataType.INPUT2_OUTPUT,
                         AMEDataType.INPUT3_OUTPUT),
                 DataType.OUTPUT);
+        return sendUpdate;
     }
 
     @Nullable
@@ -146,7 +146,7 @@ public abstract class BETripleItemToItemRecipeMachine<BE extends BETripleItemToI
         return new TripleItemToItemCachedRecipe(recipe, recheckAllRecipeErrors, inputHandlerA, inputHandlerB,
                 inputHandlerC, outputHandler)
                 .setErrorsChanged(this::onErrorsChanged)
-                .setCanHolderFunction(() -> MekanismUtils.canFunction(this))
+                .setCanHolderFunction(this::canFunction)
                 .setActive(this::setActive)
                 .setEnergyRequirements(energyContainer::getEnergyPerTick, energyContainer)
                 .setBaselineMaxOperations(this::getBaselineMaxOperations)
@@ -157,8 +157,8 @@ public abstract class BETripleItemToItemRecipeMachine<BE extends BETripleItemToI
         return energyContainer;
     }
 
-    public FloatingLong getEnergyUsage() {
-        return getActive() ? energyContainer.getEnergyPerTick() : FloatingLong.ZERO;
+    public long getEnergyUsage() {
+        return getActive() ? energyContainer.getEnergyPerTick() : 0L;
     }
 
     public double getProgressScaled() {

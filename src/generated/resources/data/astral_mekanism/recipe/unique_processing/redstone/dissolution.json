@@ -1,0 +1,24 @@
+{
+  "type": "mekanism:dissolution",
+  "chemical_input": {
+    "amount": 1,
+    "chemical": "astral_mekanism:singularity_acid"
+  },
+  "item_input": {
+    "type": "neoforge:compound",
+    "children": [
+      {
+        "tag": "astral_mekanism:feedstocks/redstone"
+      },
+      {
+        "tag": "astral_mekanism:sparkling_ores/redstone"
+      }
+    ],
+    "count": 1
+  },
+  "output": {
+    "amount": 160,
+    "id": "astral_mekanism:specific_redstone_slurry"
+  },
+  "per_tick_usage": true
+}

@@ -1,0 +1,14 @@
+{
+    "type": "mekanism:combining",
+    "extra_input": {
+        "item": "astral_mekanism:enhanced_control_circuit",
+        "count": 16
+    },
+    "main_input": {
+        "item": "emextras:infinite_multiversal_control_circuit",
+        "count": 8
+    },
+    "output": {
+        "id": "astral_mekanism:infuse_control_circuit"
+    }
+}

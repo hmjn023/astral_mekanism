@@ -1,0 +1,15 @@
+{
+    "type": "astral_mekanism:infusing_condense",
+    "inputGas": {
+        "amount": 1,
+        "chemical": "mekanism:antimatter"
+    },
+    "inputInfusion": {
+        "chemical": "mekanism:bio",
+        "amount": 5
+    },
+    "output": {
+        "id": "astral_mekanism:antimatter_fertilizer",
+        "amount": 1
+    }
+}

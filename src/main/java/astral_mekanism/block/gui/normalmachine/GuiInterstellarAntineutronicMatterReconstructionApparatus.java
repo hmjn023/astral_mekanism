@@ -14,7 +14,7 @@ import mekanism.client.gui.element.GuiInnerScreen;
 import mekanism.client.gui.element.gauge.GaugeType;
 import mekanism.client.gui.element.gauge.GuiEnergyGauge;
 import mekanism.client.gui.element.gauge.GuiFluidGauge;
-import mekanism.client.gui.element.gauge.GuiGasGauge;
+import mekanism.client.gui.element.gauge.GuiChemicalGauge;
 import mekanism.client.gui.element.tab.GuiEnergyTab;
 import mekanism.common.lib.Color;
 import mekanism.common.lib.Color.ColorFunction;
@@ -42,9 +42,9 @@ public class GuiInterstellarAntineutronicMatterReconstructionApparatus extends
         addRenderableWidget(new GuiEnergyTab(this, tile.getEnergyContainer(), tile::getEnergyUsage));
         addRenderableWidget(new GuiFluidGauge(tile::getFluidTank, () -> tile.getFluidTanks(null),
                 GaugeType.STANDARD, this, 7, 17));
-        addRenderableWidget(new GuiGasGauge(tile::getInputGasTank, () -> tile.getGasTanks(null),
+        addRenderableWidget(new GuiChemicalGauge(tile::getInputGasTank, () -> tile.getChemicalTanks(null),
                 GaugeType.STANDARD, this, 30, 17));
-        addRenderableWidget(new GuiGasGauge(tile::getOutputGasTank, () -> tile.getGasTanks(null),
+        addRenderableWidget(new GuiChemicalGauge(tile::getOutputGasTank, () -> tile.getChemicalTanks(null),
                 GaugeType.STANDARD, this, 174, 17));
         addRenderableWidget(new GuiEnergyGauge(tile.getEnergyContainer(),
                 GaugeType.STANDARD, this, 197, 17));
@@ -56,7 +56,7 @@ public class GuiInterstellarAntineutronicMatterReconstructionApparatus extends
                     .literal(tile.getItemNotConsumed() ? "Item will not be consumed." : "Item will be consumed."));
             result.add(Component.literal("Process per tick:" + tile.getProcessingSpeed()));
             return result;
-        })).jeiCategories(AMEJEIRecipeType.RECONSTRUCTION);
+        })).recipeViewerCategories(AMEJEIRecipeType.RECONSTRUCTION);
         if (!tile.getInputGasTank().isEmpty()) {
             bar.setColorFunction(
                     ColorFunction.scale(Color.rgb(tile.getInputGasTank().getStack().getChemicalTint()), Color.WHITE));
@@ -66,7 +66,7 @@ public class GuiInterstellarAntineutronicMatterReconstructionApparatus extends
     @Override
     protected void drawForegroundText(@NotNull GuiGraphics guiGraphics, int mouseX, int mouseY) {
         renderTitleText(guiGraphics);
-        drawString(guiGraphics, playerInventoryTitle, inventoryLabelX, inventoryLabelY, titleTextColor());
+        renderInventoryText(guiGraphics);
         super.drawForegroundText(guiGraphics, mouseX, mouseY);
     }
 

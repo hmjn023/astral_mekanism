@@ -1,0 +1,11 @@
+{
+  "type": "astral_mekanism:item_compressing",
+  "input": {
+    "count": 9,
+    "item": "minecraft:iron_ingot"
+  },
+  "output": {
+    "count": 1,
+    "id": "minecraft:iron_block"
+  }
+}

@@ -60,12 +60,14 @@ public class GuiPagedMachine<BE extends TileEntityConfigurableMachine>
     protected void addGuiElements() {
         super.addGuiElements();
         addRenderableWidget(new MekanismButton(this, 0, -30, 18, 18,
-                Component.literal("<"), () -> {
+                Component.literal("<"), (element, mouseX, mouseY) -> {
                     changePage(-1);
+                    return true;
                 }, null));
         addRenderableWidget(new MekanismButton(this, 90 - 18, -30, 18, 18,
-                Component.literal(">"), () -> {
+                Component.literal(">"), (element, mouseX, mouseY) -> {
                     changePage(1);
+                    return true;
                 }, null));
     }
 
@@ -112,8 +114,8 @@ public class GuiPagedMachine<BE extends TileEntityConfigurableMachine>
     @Override
     protected void drawForegroundText(@NotNull GuiGraphics guiGraphics, int mouseX, int mouseY) {
         super.drawForegroundText(guiGraphics, mouseX, mouseY);
-        drawString(guiGraphics, Component.literal("Page: " + (page + 1) + " / " + maxPage),
-                24, -30, 0xffffff);
+        guiGraphics.drawString(font(), Component.literal("Page: " + (page + 1) + " / " + maxPage),
+                24, -30, 0xffffff, false);
     }
 
 }

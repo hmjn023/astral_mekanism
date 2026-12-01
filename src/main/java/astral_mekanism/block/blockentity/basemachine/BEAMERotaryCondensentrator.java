@@ -8,16 +8,16 @@ import java.util.function.Predicate;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
+import astral_mekanism.util.AMESideConfig;
 import mekanism.api.AutomationType;
 import mekanism.api.IContentsListener;
-import mekanism.api.NBTConstants;
+import mekanism.api.SerializationConstants;
 import mekanism.api.RelativeSide;
 import mekanism.api.chemical.attribute.ChemicalAttributeValidator;
-import mekanism.api.chemical.gas.Gas;
-import mekanism.api.chemical.gas.GasStack;
-import mekanism.api.chemical.gas.IGasTank;
-import mekanism.api.math.FloatingLong;
-import mekanism.api.providers.IBlockProvider;
+import mekanism.api.chemical.Chemical;
+import mekanism.api.chemical.ChemicalStack;
+import mekanism.api.chemical.IChemicalTank;
+import net.minecraft.core.Holder;
 import mekanism.api.recipes.RotaryRecipe;
 import mekanism.api.recipes.cache.CachedRecipe;
 import mekanism.api.recipes.cache.CachedRecipe.OperationTracker.RecipeError;
@@ -47,17 +47,16 @@ import mekanism.common.inventory.container.MekanismContainer;
 import mekanism.common.inventory.container.slot.ContainerSlotType;
 import mekanism.common.inventory.container.slot.SlotOverlay;
 import mekanism.common.inventory.container.sync.SyncableBoolean;
-import mekanism.common.inventory.container.sync.SyncableFloatingLong;
+import mekanism.common.inventory.container.sync.SyncableLong;
 import mekanism.common.inventory.slot.EnergyInventorySlot;
 import mekanism.common.inventory.slot.FluidInventorySlot;
 import mekanism.common.inventory.slot.OutputInventorySlot;
-import mekanism.common.inventory.slot.chemical.GasInventorySlot;
+import mekanism.common.inventory.slot.chemical.ChemicalInventorySlot;
 import mekanism.common.lib.transmitter.TransmissionType;
 import mekanism.common.recipe.IMekanismRecipeTypeProvider;
 import mekanism.common.recipe.MekanismRecipeType;
 import mekanism.common.recipe.lookup.cache.RotaryInputRecipeCache;
-import mekanism.common.tile.base.SubstanceType;
-import mekanism.common.tile.component.TileComponentConfig;
+import mekanism.common.attachments.containers.ContainerType;
 import mekanism.common.tile.component.TileComponentEjector;
 import mekanism.common.tile.interfaces.IHasMode;
 import mekanism.common.tile.prefab.TileEntityRecipeMachine;
@@ -65,8 +64,10 @@ import mekanism.common.util.MekanismUtils;
 import mekanism.common.util.NBTUtils;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraftforge.fluids.FluidStack;
+import net.neoforged.neoforge.fluids.FluidStack;
+import mekanism.api.recipes.vanilla_input.RotaryRecipeInput;
 
 public abstract class BEAMERotaryCondensentrator extends TileEntityRecipeMachine<RotaryRecipe> implements IHasMode {
 
@@ -86,7 +87,7 @@ public abstract class BEAMERotaryCondensentrator extends TileEntityRecipeMachine
 
     @WrappingComputerMethod(wrapper = ComputerChemicalTankWrapper.class, methodNames = { "getGas", "getGasCapacity",
             "getGasNeeded", "getGasFilledPercentage" }, docPlaceholder = "gas tank")
-    public IGasTank gasTank;
+    public IChemicalTank gasTank;
     @WrappingComputerMethod(wrapper = ComputerFluidTankWrapper.class, methodNames = { "getFluid", "getFluidCapacity",
             "getFluidNeeded", "getFluidFilledPercentage" }, docPlaceholder = "fluid tank")
     public BasicFluidTank fluidTank;
@@ -97,19 +98,19 @@ public abstract class BEAMERotaryCondensentrator extends TileEntityRecipeMachine
      */
     public boolean mode;
 
-    private final IOutputHandler<@NotNull GasStack> gasOutputHandler;
+    private final IOutputHandler<@NotNull ChemicalStack> gasOutputHandler;
     private final IOutputHandler<@NotNull FluidStack> fluidOutputHandler;
     private final IInputHandler<@NotNull FluidStack> fluidInputHandler;
-    private final IInputHandler<@NotNull GasStack> gasInputHandler;
+    private final IInputHandler<@NotNull ChemicalStack> gasInputHandler;
 
-    private FloatingLong clientEnergyUsed = FloatingLong.ZERO;
+    private long clientEnergyUsed = 0L;
     private int baselineMaxOperations = 1;
 
     private MachineEnergyContainer<BEAMERotaryCondensentrator> energyContainer;
     @WrappingComputerMethod(wrapper = ComputerIInventorySlotWrapper.class, methodNames = "getGasItemInput", docPlaceholder = "gas item input slot")
-    GasInventorySlot gasInputSlot;
+    ChemicalInventorySlot gasInputSlot;
     @WrappingComputerMethod(wrapper = ComputerIInventorySlotWrapper.class, methodNames = "getGasItemOutput", docPlaceholder = "gas item output slot")
-    GasInventorySlot gasOutputSlot;
+    ChemicalInventorySlot gasOutputSlot;
     @WrappingComputerMethod(wrapper = ComputerIInventorySlotWrapper.class, methodNames = "getFluidItemInput", docPlaceholder = "fluid item input slot")
     FluidInventorySlot fluidInputSlot;
     @WrappingComputerMethod(wrapper = ComputerIInventorySlotWrapper.class, methodNames = "getFluidItemOutput", docPlaceholder = "fluid item ouput slot")
@@ -117,21 +118,22 @@ public abstract class BEAMERotaryCondensentrator extends TileEntityRecipeMachine
     @WrappingComputerMethod(wrapper = ComputerIInventorySlotWrapper.class, methodNames = "getEnergyItem", docPlaceholder = "energy slot")
     EnergyInventorySlot energySlot;
 
-    public BEAMERotaryCondensentrator(IBlockProvider blockProvider, BlockPos pos, BlockState state) {
+    public BEAMERotaryCondensentrator(Holder<Block> blockProvider, BlockPos pos, BlockState state) {
         super(blockProvider, pos, state, TRACKED_ERROR_TYPES);
-        configComponent = new TileComponentConfig(this, TransmissionType.ITEM, TransmissionType.GAS,
-                TransmissionType.FLUID, TransmissionType.ENERGY);
-        configComponent.setupItemIOConfig(List.of(gasInputSlot, fluidInputSlot),
+
+        AMESideConfig.setupItemIOConfig(configComponent, List.of(gasInputSlot, fluidInputSlot),
                 List.of(gasOutputSlot, fluidOutputSlot), energySlot, true);
-        configComponent.setupIOConfig(TransmissionType.GAS, gasTank, RelativeSide.LEFT, true).setEjecting(true);
-        configComponent.setupIOConfig(TransmissionType.FLUID, fluidTank, RelativeSide.RIGHT, true).setEjecting(true);
-        configComponent.setupInputConfig(TransmissionType.ENERGY, energyContainer);
+        AMESideConfig.setupIOConfig(configComponent, TransmissionType.CHEMICAL, gasTank, RelativeSide.LEFT, true)
+                .setEjecting(true);
+        AMESideConfig.setupIOConfig(configComponent, TransmissionType.FLUID, fluidTank, RelativeSide.RIGHT, true)
+                .setEjecting(true);
+        AMESideConfig.setupInputConfig(configComponent, TransmissionType.ENERGY, energyContainer);
 
         ejectorComponent = new TileComponentEjector(this,() -> 0x7fffffffffffffffl, () -> 0x7fffffff);
         ejectorComponent
-                .setOutputData(configComponent, TransmissionType.ITEM, TransmissionType.GAS, TransmissionType.FLUID)
+                .setOutputData(configComponent, TransmissionType.ITEM, TransmissionType.CHEMICAL, TransmissionType.FLUID)
                 .setCanEject(transmissionType -> {
-                    if (transmissionType == TransmissionType.GAS) {
+                    if (transmissionType == TransmissionType.CHEMICAL) {
                         return mode;
                     } else if (transmissionType == TransmissionType.FLUID) {
                         return !mode;
@@ -147,10 +149,10 @@ public abstract class BEAMERotaryCondensentrator extends TileEntityRecipeMachine
 
     @NotNull
     @Override
-    public IChemicalTankHolder<Gas, GasStack, IGasTank> getInitialGasTanks(IContentsListener listener,
-            IContentsListener recipeCacheListener) {
-        ChemicalTankHelper<Gas, GasStack, IGasTank> builder = ChemicalTankHelper
-                .forSideGasWithConfig(this::getDirection, this::getConfig);
+    public IChemicalTankHolder getInitialChemicalTanks(IContentsListener listener,
+            IContentsListener recipeCacheListener, IContentsListener recipeCacheUnpauseListener) {
+        ChemicalTankHelper builder = ChemicalTankHelper
+                .forSideWithConfig(this);
         // Only allow extraction
         builder.addTank(gasTank = createGasTank(
                 (gas, automationType) -> automationType == AutomationType.MANUAL || mode,
@@ -159,18 +161,18 @@ public abstract class BEAMERotaryCondensentrator extends TileEntityRecipeMachine
         return builder.build();
     }
 
-    private boolean isValidGas(@NotNull Gas gas) {
-        return getRecipeType().getInputCache().containsInput(level, gas.getStack(1));
+    private boolean isValidGas(@NotNull ChemicalStack gas) {
+        return getRecipeType().getInputCache().containsInput(level, gas);
     }
 
-    protected abstract IGasTank createGasTank(BiPredicate<Gas, AutomationType> canExtract,
-            BiPredicate<Gas, AutomationType> canInsert, Predicate<Gas> validator,
+    protected abstract IChemicalTank createGasTank(BiPredicate<ChemicalStack, AutomationType> canExtract,
+            BiPredicate<ChemicalStack, AutomationType> canInsert, Predicate<ChemicalStack> validator,
             @Nullable ChemicalAttributeValidator attributeValidator, @Nullable IContentsListener listener);
 
     @NotNull
     @Override
-    protected IFluidTankHolder getInitialFluidTanks(IContentsListener listener, IContentsListener recipeCacheListener) {
-        FluidTankHelper builder = FluidTankHelper.forSideWithConfig(this::getDirection, this::getConfig);
+    protected IFluidTankHolder getInitialFluidTanks(IContentsListener listener, IContentsListener recipeCacheListener, IContentsListener recipeCacheUnpauseListener) {
+        FluidTankHelper builder = FluidTankHelper.forSideWithConfig(this);
         builder.addTank(fluidTank = createFluidTank(
                 (fluid, automationType) -> automationType == AutomationType.MANUAL || !mode,
                 (fluid, automationType) -> automationType == AutomationType.INTERNAL || mode, this::isValidFluid,
@@ -189,22 +191,22 @@ public abstract class BEAMERotaryCondensentrator extends TileEntityRecipeMachine
     @NotNull
     @Override
     protected IEnergyContainerHolder getInitialEnergyContainers(IContentsListener listener,
-            IContentsListener recipeCacheListener) {
-        EnergyContainerHelper builder = EnergyContainerHelper.forSideWithConfig(this::getDirection, this::getConfig);
-        builder.addContainer(energyContainer = MachineEnergyContainer.input(this, listener));
+            IContentsListener recipeCacheListener, IContentsListener recipeCacheUnpauseListener) {
+        EnergyContainerHelper builder = EnergyContainerHelper.forSideWithConfig(this);
+        builder.addContainer(energyContainer = MachineEnergyContainer.input(this, recipeCacheUnpauseListener));
         return builder.build();
     }
 
     @NotNull
     @Override
     protected IInventorySlotHolder getInitialInventory(IContentsListener listener,
-            IContentsListener recipeCacheListener) {
-        InventorySlotHelper builder = InventorySlotHelper.forSideWithConfig(this::getDirection, this::getConfig);
+            IContentsListener recipeCacheListener, IContentsListener recipeCacheUnpauseListener) {
+        InventorySlotHelper builder = InventorySlotHelper.forSideWithConfig(this);
         BooleanSupplier modeSupplier = () -> mode;
-        builder.addSlot(gasInputSlot = GasInventorySlot.rotaryDrain(gasTank, modeSupplier, listener, 5, 25));
-        builder.addSlot(gasOutputSlot = GasInventorySlot.rotaryFill(gasTank, modeSupplier, listener, 5, 56));
+        builder.addSlot(gasInputSlot = ChemicalInventorySlot.rotaryDrain(gasTank, modeSupplier, listener, 5, 25));
+        builder.addSlot(gasOutputSlot = ChemicalInventorySlot.rotaryFill(gasTank, modeSupplier, listener, 5, 56));
         builder.addSlot(fluidInputSlot = FluidInventorySlot.rotary(fluidTank, modeSupplier, listener, 155, 25));
-        builder.addSlot(fluidOutputSlot = OutputInventorySlot.at(listener, 155, 56));
+        builder.addSlot(fluidOutputSlot = OutputInventorySlot.at(recipeCacheUnpauseListener, 155, 56));
         builder.addSlot(
                 energySlot = EnergyInventorySlot.fillOrConvert(energyContainer, this::getLevel, listener, 155, 5));
         gasInputSlot.setSlotType(ContainerSlotType.INPUT);
@@ -216,17 +218,18 @@ public abstract class BEAMERotaryCondensentrator extends TileEntityRecipeMachine
     }
 
     @Override
-    protected void onUpdateServer() {
-        super.onUpdateServer();
+    protected boolean onUpdateServer() {
+        boolean sendUpdate = super.onUpdateServer();
         energySlot.fillContainerOrConvert();
-        if (mode) {// Fluid to Gas
+        if (mode) {// Fluid to Chemical
             fluidInputSlot.fillTank(fluidOutputSlot);
             gasInputSlot.drainTank();
-        } else {// Gas to Fluid
+        } else {// Chemical to Fluid
             gasOutputSlot.fillTank();
             fluidInputSlot.drainTank(fluidOutputSlot);
         }
         clientEnergyUsed = recipeCacheLookupMonitor.updateAndProcess(energyContainer);
+        return sendUpdate;
     }
 
     @Override
@@ -243,20 +246,32 @@ public abstract class BEAMERotaryCondensentrator extends TileEntityRecipeMachine
 
     @NotNull
     @ComputerMethod(nameOverride = "getEnergyUsage", methodDescription = ComputerConstants.DESCRIPTION_GET_ENERGY_USAGE)
-    public FloatingLong getEnergyUsed() {
+    public long getEnergyUsed() {
         return clientEnergyUsed;
     }
 
     @Override
-    protected void loadGeneralPersistentData(CompoundTag data) {
-        super.loadGeneralPersistentData(data);
-        NBTUtils.setBooleanIfPresent(data, NBTConstants.MODE, value -> mode = value);
+    public void readSustainedData(net.minecraft.core.HolderLookup.Provider registries, CompoundTag data) {
+        super.readSustainedData(registries, data);
+        NBTUtils.setBooleanIfPresent(data, SerializationConstants.MODE, value -> mode = value);
     }
 
     @Override
-    protected void addGeneralPersistentData(CompoundTag data) {
-        super.addGeneralPersistentData(data);
-        data.putBoolean(NBTConstants.MODE, mode);
+    public void writeSustainedData(net.minecraft.core.HolderLookup.Provider registries, CompoundTag data) {
+        super.writeSustainedData(registries, data);
+        data.putBoolean(SerializationConstants.MODE, mode);
+    }
+
+    @Override
+    protected void applyImplicitComponents(DataComponentInput components) {
+        super.applyImplicitComponents(components);
+        mode = components.getOrDefault(mekanism.common.registries.MekanismDataComponents.ROTARY_MODE, mode);
+    }
+
+    @Override
+    protected void collectImplicitComponents(net.minecraft.core.component.DataComponentMap.Builder components) {
+        super.collectImplicitComponents(components);
+        components.set(mekanism.common.registries.MekanismDataComponents.ROTARY_MODE, mode);
     }
 
     @Override
@@ -268,13 +283,13 @@ public abstract class BEAMERotaryCondensentrator extends TileEntityRecipeMachine
     }
 
     @Override
-    protected boolean makesComparatorDirty(@Nullable SubstanceType type) {
-        return type == SubstanceType.FLUID || type == SubstanceType.GAS;
+    protected boolean makesComparatorDirty(@Nullable ContainerType<?, ?, ?> type) {
+        return type == ContainerType.FLUID || type == ContainerType.CHEMICAL;
     }
 
     @NotNull
     @Override
-    public IMekanismRecipeTypeProvider<RotaryRecipe, RotaryInputRecipeCache> getRecipeType() {
+    public IMekanismRecipeTypeProvider<RotaryRecipeInput, RotaryRecipe, RotaryInputRecipeCache> getRecipeType() {
         return MekanismRecipeType.ROTARY;
     }
 
@@ -296,7 +311,7 @@ public abstract class BEAMERotaryCondensentrator extends TileEntityRecipeMachine
         return new RotaryCachedRecipe(recipe, recheckAllRecipeErrors, fluidInputHandler, gasInputHandler,
                 gasOutputHandler, fluidOutputHandler, () -> mode)
                 .setErrorsChanged(this::onErrorsChanged)
-                .setCanHolderFunction(() -> MekanismUtils.canFunction(this))
+                .setCanHolderFunction(this::canFunction)
                 .setActive(this::setActive)
                 .setEnergyRequirements(energyContainer::getEnergyPerTick, energyContainer)
                 .setBaselineMaxOperations(this::getBaselineMaxOperations)
@@ -307,7 +322,7 @@ public abstract class BEAMERotaryCondensentrator extends TileEntityRecipeMachine
     public void addContainerTrackers(MekanismContainer container) {
         super.addContainerTrackers(container);
         container.track(SyncableBoolean.create(() -> mode, value -> mode = value));
-        container.track(SyncableFloatingLong.create(this::getEnergyUsed, value -> clientEnergyUsed = value));
+        container.track(SyncableLong.create(this::getEnergyUsed, value -> clientEnergyUsed = value));
     }
 
     protected abstract int getBaselineMaxOperations();

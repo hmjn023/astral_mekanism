@@ -6,10 +6,8 @@
     },
 	"package": "astral_mekanism.mixin",
 	"plugin": "astral_mekanism.mixin.AMEMixinPlugin",
-	"refmap": "astral_mekanism.refmap.json",
-	"compatibilityLevel": "JAVA_17",
+	"compatibilityLevel": "JAVA_21",
 	"mixins": [
-		"ae2.GenericStackInvMixin",
 		"ae2.PatternProviderReturnInventoryMixin",
 		"compactmekanismmachines.CompactBlockTypesMixin",
 		"emextras.EMExtrasBlockTypeMixin",
@@ -19,13 +17,15 @@
 		"mekanism.blockentity.TileEntityDigitalMinerMixin",
 		"mekanism.blockentity.TileEntityMekanismMixin",
 		"mekanism.recipe.MekanismRecipeTypeMixin",
-		"mekanism.APILangMixin",
 		"mekanism.BaseTierMixin",
 		"mekanism.BasicInventorySlotMixin",
-		"mekanism.BlockMekanismMixin",
+		"minecraft.BlockStateDropsMixin",
 		"mekanism.CableTierMixin",
 		"mekanism.DataTypeMixin",
+		"mekanism.MekanismTileContainerMixin",
 		"mekanism.MekanismBlockTypesMixin",
+		"mekanism.network.GuiPacketMixin",
+		"mekanism.network.PacketUtilsMixin",
 		"mekanism.OperationTrackerMixin",
 		"mekanism.TileComponentEjectorMixin",
 		"mekanism.UpgradeMixin",
@@ -37,13 +37,13 @@
 		"mekanismelements.MSBlockTypesMixin",
 		"mekmm.AdvancedFactoryBlockTypesMixin",
 		"mekmm.MoreMachineBlockTypesMixin",
-		"minecraft.LootBonusEnchantmentMixin",
 		"minecraft.RecipeManagerMixin",
 		"morethermalevaporation.MoreThermalEvaporationBlockTypesMixin",
 		"morethermalevaporationcompat.MoreThermalEvaporationCompatBlockTypesMixin"
 	],
 	"client": [
-        "mekanismclient.GuiGaugesMixin"
+        "mekanismclient.GuiGaugesMixin",
+        "mekanismclient.MSMachineRecipeCategoryMixin"
 	],
 	"server": []
 }

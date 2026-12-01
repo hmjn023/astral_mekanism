@@ -24,6 +24,7 @@ public class AdvancedFactoryBlockTypesMixin {
 
     @Inject(method = "<clinit>", at = @At("TAIL"))
     private static void astral_mekanism$clinitInject(CallbackInfo ci) {
+        // MoreMachine uses these replacement types for the stock Mekanism blocks.
         astral_mekanism$addSupportedUpgrade(AdvancedFactoryBlockTypes.CHEMICAL_DISSOLUTION_CHAMBER,
                 AMEUpgrade.COBBLESTONE_SUPPLY.getValue(), AMEUpgrade.RADIOACTIVE_SEALING.getValue(),
                 AMEUpgrade.AIR_INTAKE.getValue());
@@ -31,8 +32,12 @@ public class AdvancedFactoryBlockTypesMixin {
                 AMEUpgrade.COBBLESTONE_SUPPLY.getValue(), AMEUpgrade.RADIOACTIVE_SEALING.getValue());
         astral_mekanism$addSupportedUpgrade(AdvancedFactoryBlockTypes.CHEMICAL_WASHER,
                 AMEUpgrade.WATER_SUPPLY.getValue(), AMEUpgrade.RADIOACTIVE_SEALING.getValue());
+        astral_mekanism$addSupportedUpgrade(AdvancedFactoryBlockTypes.CHEMICAL_CRYSTALLIZER,
+                AMEUpgrade.RADIOACTIVE_SEALING.getValue(), AMEUpgrade.AIR_INTAKE.getValue());
         astral_mekanism$addSupportedUpgrade(AdvancedFactoryBlockTypes.NUTRITIONAL_LIQUIFIER,
                 AMEUpgrade.COBBLESTONE_SUPPLY.getValue());
+        astral_mekanism$addSupportedUpgrade(AdvancedFactoryBlockTypes.PAINTING_MACHINE,
+                AMEUpgrade.COBBLESTONE_SUPPLY.getValue(), AMEUpgrade.RADIOACTIVE_SEALING.getValue());
         astral_mekanism$addSupportedUpgrade(AdvancedFactoryBlockTypes.PRESSURIZED_REACTION_CHAMBER,
                 AMEUpgrade.COBBLESTONE_SUPPLY.getValue(),
                 AMEUpgrade.WATER_SUPPLY.getValue(),

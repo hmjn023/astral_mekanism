@@ -1,0 +1,11 @@
+{
+  "type": "mekanism:crushing",
+  "input": {
+    "count": 1,
+    "tag": "astral_mekanism:shining_gems/quartz"
+  },
+  "output": {
+    "count": 8,
+    "id": "astral_mekanism:shining_quartz_dust"
+  }
+}

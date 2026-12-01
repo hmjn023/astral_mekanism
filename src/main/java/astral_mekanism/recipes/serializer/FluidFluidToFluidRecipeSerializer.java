@@ -1,69 +1,46 @@
 package astral_mekanism.recipes.serializer;
 
-import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
-
-import com.google.gson.JsonObject;
+import com.mojang.serialization.MapCodec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
 
 import astral_mekanism.recipes.recipe.FluidFluidToFluidRecipe;
-import astral_mekanism.util.AMEJsonUtils;
-import mekanism.api.SerializerHelper;
 import mekanism.api.recipes.ingredients.FluidStackIngredient;
-import mekanism.api.recipes.ingredients.creator.IngredientCreatorAccess;
-import net.minecraft.network.FriendlyByteBuf;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.world.item.crafting.RecipeSerializer;
-import net.minecraftforge.fluids.FluidStack;
+import net.neoforged.neoforge.fluids.FluidStack;
 
 public class FluidFluidToFluidRecipeSerializer<RECIPE extends FluidFluidToFluidRecipe>
         implements RecipeSerializer<RECIPE> {
 
-    private final IFactory<RECIPE> factory;
+    private final MapCodec<RECIPE> codec;
+    private final StreamCodec<RegistryFriendlyByteBuf, RECIPE> streamCodec;
 
     public FluidFluidToFluidRecipeSerializer(IFactory<RECIPE> factory) {
-        this.factory = factory;
-    }
-
-    private static final String fluidInputAJsonKey = "fluidInputA";
-    private static final String fluidInputBJsonKey = "fluidInputB";
-    private static final String fluidOutputJsonKey = "fluidOutput";
-
-    @Override
-    public RECIPE fromJson(ResourceLocation recipeId, JsonObject json) {
-        FluidStackIngredient inputA = IngredientCreatorAccess.fluid()
-                .deserialize(AMEJsonUtils.read(json, fluidInputAJsonKey));
-        FluidStackIngredient inputB = IngredientCreatorAccess.fluid()
-                .deserialize(AMEJsonUtils.read(json, fluidInputBJsonKey));
-        FluidStack output = SerializerHelper.getFluidStack(json, fluidOutputJsonKey);
-        return this.factory.create(recipeId, inputA, inputB, output);
+        codec = RecordCodecBuilder.mapCodec(instance -> instance.group(
+                FluidStackIngredient.CODEC.fieldOf("fluidInputA").forGetter(FluidFluidToFluidRecipe::getInputA),
+                FluidStackIngredient.CODEC.fieldOf("fluidInputB").forGetter(FluidFluidToFluidRecipe::getInputB),
+                FluidStack.CODEC.fieldOf("fluidOutput").forGetter(FluidFluidToFluidRecipe::getOutput)
+        ).apply(instance, factory::create));
+        streamCodec = StreamCodec.composite(
+                FluidStackIngredient.STREAM_CODEC, FluidFluidToFluidRecipe::getInputA,
+                FluidStackIngredient.STREAM_CODEC, FluidFluidToFluidRecipe::getInputB,
+                FluidStack.STREAM_CODEC, FluidFluidToFluidRecipe::getOutput,
+                factory::create);
     }
 
     @Override
-    public @Nullable RECIPE fromNetwork(@NotNull ResourceLocation recipeId,
-            @NotNull FriendlyByteBuf buffer) {
-        try {
-            FluidStackIngredient inputA = IngredientCreatorAccess.fluid().read(buffer);
-            FluidStackIngredient inputB = IngredientCreatorAccess.fluid().read(buffer);
-            FluidStack output = FluidStack.readFromPacket(buffer);
-            return this.factory.create(recipeId, inputA, inputB, output);
-        } catch (Exception e) {
-            throw e;
-        }
+    public MapCodec<RECIPE> codec() {
+        return codec;
     }
 
     @Override
-    public void toNetwork(FriendlyByteBuf buffer, RECIPE recipe) {
-        try {
-            recipe.write(buffer);
-        } catch (Exception e) {
-            throw e;
-        }
+    public StreamCodec<RegistryFriendlyByteBuf, RECIPE> streamCodec() {
+        return streamCodec;
     }
 
     @FunctionalInterface
     public interface IFactory<RECIPE extends FluidFluidToFluidRecipe> {
-        RECIPE create(ResourceLocation id, FluidStackIngredient inputFluidA,
-                FluidStackIngredient inputFluidB, FluidStack outputFluid);
+        RECIPE create(FluidStackIngredient inputFluidA, FluidStackIngredient inputFluidB, FluidStack outputFluid);
     }
-
 }

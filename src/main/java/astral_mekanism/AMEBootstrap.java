@@ -1,11 +1,12 @@
 package astral_mekanism;
 
-import net.minecraftforge.fml.DistExecutor;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.ModContainer;
+import net.neoforged.fml.common.Mod;
 
 @Mod(AMEConstants.MODID)
 public class AMEBootstrap {
-    public AMEBootstrap() {
-        DistExecutor.unsafeRunForDist(() -> AMEClient::new, () -> AstralMekanism::new);
+    public AMEBootstrap(IEventBus modEventBus, ModContainer modContainer) {
+        new AstralMekanism(modEventBus, modContainer);
     }
 }

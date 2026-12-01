@@ -4,21 +4,23 @@ import java.util.List;
 
 import org.jetbrains.annotations.NotNull;
 
-import com.jerry.mekanism_extras.api.ExtraUpgrade;
+import com.jerry.mekextras.api.ExtraUpgrade;
 
 import astral_mekanism.integration.AMEEmpowered;
-import mekanism.api.NBTConstants;
+import mekanism.api.SerializationConstants;
 import mekanism.api.Upgrade;
-import mekanism.api.providers.IBlockProvider;
+import net.minecraft.core.Holder;
 import mekanism.api.recipes.cache.CachedRecipe.OperationTracker.RecipeError;
 import mekanism.common.inventory.container.MekanismContainer;
 import mekanism.common.inventory.container.sync.SyncableInt;
 import mekanism.common.util.MekanismUtils;
 import mekanism.common.util.UpgradeUtils;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.crafting.Recipe;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 
 public abstract class BlockEntityProgressMachine<RECIPE extends Recipe<?>> extends BlockEntityRecipeMachine<RECIPE> {
@@ -28,7 +30,7 @@ public abstract class BlockEntityProgressMachine<RECIPE extends Recipe<?>> exten
     public int ticksRequired;
     protected int baselineMaxOperations = 1;
 
-    protected BlockEntityProgressMachine(IBlockProvider blockProvider, BlockPos pos, BlockState state,
+    protected BlockEntityProgressMachine(Holder<Block> blockProvider, BlockPos pos, BlockState state,
             List<RecipeError> errorTypes, int baseTicksRequired) {
         super(blockProvider, pos, state, errorTypes);
         this.baseTicksRequired = baseTicksRequired;
@@ -58,15 +60,15 @@ public abstract class BlockEntityProgressMachine<RECIPE extends Recipe<?>> exten
     }
 
     @Override
-    public void load(@NotNull CompoundTag nbt) {
-        super.load(nbt);
-        operatingTicks = nbt.getInt(NBTConstants.PROGRESS);
+    public void loadAdditional(@NotNull CompoundTag nbt, HolderLookup.Provider registries) {
+        super.loadAdditional(nbt, registries);
+        operatingTicks = nbt.getInt(SerializationConstants.PROGRESS);
     }
 
     @Override
-    public void saveAdditional(@NotNull CompoundTag nbtTags) {
-        super.saveAdditional(nbtTags);
-        nbtTags.putInt(NBTConstants.PROGRESS, getOperatingTicks());
+    public void saveAdditional(@NotNull CompoundTag nbtTags, HolderLookup.Provider registries) {
+        super.saveAdditional(nbtTags, registries);
+        nbtTags.putInt(SerializationConstants.PROGRESS, getOperatingTicks());
     }
 
     @Override

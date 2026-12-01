@@ -1,49 +1,42 @@
 package astral_mekanism.network.to_server;
 
+import astral_mekanism.AMEConstants;
 import astral_mekanism.block.blockentity.storage.BEXpTank;
+import astral_mekanism.network.MachineGuiAccess;
 import mekanism.common.network.IMekanismPacket;
-import mekanism.common.util.WorldUtils;
+import io.netty.buffer.ByteBuf;
 import net.minecraft.core.BlockPos;
-import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraftforge.network.NetworkEvent.Context;
+import net.neoforged.neoforge.network.handling.IPayloadContext;
 
-public class PacketGuiXpTank implements IMekanismPacket {
+public record PacketGuiXpTank(BlockPos pos, boolean withdraw, int amount) implements IMekanismPacket {
+    public static final CustomPacketPayload.Type<PacketGuiXpTank> TYPE =
+            new CustomPacketPayload.Type<>(AMEConstants.rl("use_xp_tank"));
+    public static final StreamCodec<ByteBuf, PacketGuiXpTank> STREAM_CODEC = StreamCodec.composite(
+            BlockPos.STREAM_CODEC, PacketGuiXpTank::pos,
+            ByteBufCodecs.BOOL, PacketGuiXpTank::withdraw,
+            ByteBufCodecs.INT, PacketGuiXpTank::amount,
+            PacketGuiXpTank::new);
 
-    private final BlockPos pos;
-    private final boolean val;
-    private final int val2;
-
-    public PacketGuiXpTank(BlockPos pos, boolean val, int val2) {
-        this.pos = pos;
-        this.val = val;
-        this.val2 = val2;
+    @Override
+    public CustomPacketPayload.Type<PacketGuiXpTank> type() {
+        return TYPE;
     }
 
     @Override
-    public void handle(Context context) {
-        ServerPlayer player = context.getSender();
-        if (player == null) {
+    public void handle(IPayloadContext context) {
+        if (amount <= 0 || amount > 1_000 || !(context.player() instanceof ServerPlayer player)) {
             return;
         }
-        if (WorldUtils.getTileEntity(player.level(), pos) instanceof BEXpTank xpTank) {
-            if (val) {
-                xpTank.giveXp(player, val2);
+        if (MachineGuiAccess.getTarget(player, pos) instanceof BEXpTank xpTank) {
+            if (withdraw) {
+                xpTank.giveXp(player, amount);
             } else {
-                xpTank.receiveXP(player, val2);
+                xpTank.receiveXP(player, amount);
             }
         }
     }
-
-    @Override
-    public void encode(FriendlyByteBuf buffer) {
-        buffer.writeBlockPos(pos);
-        buffer.writeBoolean(val);
-        buffer.writeInt(val2);
-    }
-
-    public static PacketGuiXpTank decode(FriendlyByteBuf buf) {
-        return new PacketGuiXpTank(buf.readBlockPos(), buf.readBoolean(), buf.readInt());
-    }
-
 }

@@ -1,0 +1,15 @@
+{
+    "type": "mekanism:nucleosynthesizing",
+    "duration": 100,
+    "chemical_input": {
+        "amount": 5,
+        "chemical": "mekanism:antimatter"
+    },
+    "item_input": {
+        "item": "minecraft:clay"
+    },
+    "output": {
+        "id": "minecraft:soul_soil"
+    },
+    "per_tick_usage": true
+}

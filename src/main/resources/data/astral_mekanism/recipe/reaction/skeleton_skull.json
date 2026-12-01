@@ -1,0 +1,25 @@
+{
+    "type": "mekanism:reaction",
+    "duration": 400,
+    "energy_required": 200,
+    "fluid_input": {
+        "fluid": "minecraft:lava",
+        "amount": 1000
+    },
+    "chemical_input": {
+        "amount": 1000,
+        "chemical": "mekanism:spent_nuclear_waste"
+    },
+    "chemical_output": {
+        "amount": 1000,
+        "id": "astral_mekanism:utility_gas"
+    },
+    "item_input": {
+        "item": "minecraft:bone_block",
+        "count": 64
+    },
+    "item_output": {
+        "count": 1,
+        "id": "minecraft:skeleton_skull"
+    }
+}

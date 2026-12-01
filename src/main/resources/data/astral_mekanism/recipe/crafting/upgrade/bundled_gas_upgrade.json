@@ -1,0 +1,20 @@
+{
+    "type": "minecraft:crafting_shaped",
+    "key": {
+        "G": {
+            "item": "mekanism:upgrade_chemical"
+        },
+        "I": {
+            "tag": "c:ingots/refined_obsidian"
+        }
+    },
+    "pattern": [
+        " G ",
+        "GIG",
+        " G "
+    ],
+    "result": {
+        "id": "astral_mekanism:bundled_gas_upgrade",
+        "count": 1
+    }
+}

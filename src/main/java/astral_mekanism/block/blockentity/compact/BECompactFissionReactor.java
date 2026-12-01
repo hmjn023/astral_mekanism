@@ -2,22 +2,25 @@ package astral_mekanism.block.blockentity.compact;
 
 import java.util.List;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 import astral_mekanism.AMETier;
-import astral_mekanism.block.blockentity.core.BlockEntityUtils;
+import astral_mekanism.block.blockentity.elements.ExtendedComponentEjector;
 import astral_mekanism.block.blockentity.interf.IPacketReceiverSetLong;
 import astral_mekanism.enumexpansion.AMEDataType;
+import astral_mekanism.util.AMESideConfig;
 import mekanism.api.Action;
 import mekanism.api.AutomationType;
 import mekanism.api.IContentsListener;
 import mekanism.api.RelativeSide;
-import mekanism.api.chemical.ChemicalTankBuilder;
-import mekanism.api.chemical.gas.Gas;
-import mekanism.api.chemical.gas.GasStack;
-import mekanism.api.chemical.gas.IGasTank;
-import mekanism.api.chemical.gas.attribute.GasAttributes.CooledCoolant;
+import mekanism.api.chemical.BasicChemicalTank;
+import mekanism.api.chemical.ChemicalStack;
+import mekanism.api.chemical.IChemicalTank;
+import mekanism.api.chemical.attribute.ChemicalAttributes;
+import mekanism.api.datamaps.IMekanismDataMapTypes;
+import mekanism.api.datamaps.chemical.attribute.CooledCoolant;
 import mekanism.api.heat.HeatAPI.HeatTransfer;
-import mekanism.api.providers.IBlockProvider;
+import net.minecraft.core.Holder;
 import mekanism.common.block.attribute.Attribute;
 import mekanism.common.capabilities.fluid.BasicFluidTank;
 import mekanism.common.capabilities.heat.BasicHeatCapacitor;
@@ -35,24 +38,22 @@ import mekanism.common.inventory.container.slot.SlotOverlay;
 import mekanism.common.inventory.container.sync.SyncableDouble;
 import mekanism.common.inventory.container.sync.SyncableLong;
 import mekanism.common.inventory.slot.FluidInventorySlot;
-import mekanism.common.inventory.slot.chemical.GasInventorySlot;
+import mekanism.common.inventory.slot.chemical.ChemicalInventorySlot;
 import mekanism.common.lib.transmitter.TransmissionType;
-import mekanism.common.registries.MekanismGases;
-import mekanism.common.tile.component.TileComponentConfig;
-import mekanism.common.tile.component.TileComponentEjector;
+import mekanism.common.registries.MekanismChemicals;
 import mekanism.common.tile.component.config.ConfigInfo;
 import mekanism.common.tile.component.config.slot.FluidSlotInfo;
-import mekanism.common.tile.component.config.slot.ChemicalSlotInfo.GasSlotInfo;
+import mekanism.common.tile.component.config.slot.ChemicalSlotInfo;
 import mekanism.common.tile.prefab.TileEntityConfigurableMachine;
 import mekanism.common.util.HeatUtils;
-import mekanism.common.util.MekanismUtils;
 import mekanism.common.util.NBTUtils;
 import mekanism.generators.common.config.MekanismGeneratorsConfig;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluids;
-import net.minecraftforge.fluids.FluidStack;
 
 public class BECompactFissionReactor extends TileEntityConfigurableMachine implements IPacketReceiverSetLong {
 
@@ -60,37 +61,37 @@ public class BECompactFissionReactor extends TileEntityConfigurableMachine imple
     private double lastEnvironmentLoss;
     private double lastTransferLoss;
 
-    private IGasTank fissionFuelTank;
-    private IGasTank nuclearWasteTank;
+    private IChemicalTank fissionFuelTank;
+    private IChemicalTank nuclearWasteTank;
     private long efficiency;
 
     private BasicFluidTank coolantFluidTank;
-    private IGasTank coolantGasTank;
-    private IGasTank heatedFluidCoolantGasTank;
-    private IGasTank heatedGasCoolantGasTank;
+    private IChemicalTank coolantGasTank;
+    private IChemicalTank heatedFluidCoolantGasTank;
+    private IChemicalTank heatedGasCoolantGasTank;
 
-    private GasInventorySlot fissionFuelSlot;
-    private GasInventorySlot nuclearWasteSlot;
+    private ChemicalInventorySlot fissionFuelSlot;
+    private ChemicalInventorySlot nuclearWasteSlot;
     private FluidInventorySlot fluidCoolantSlot;
-    private GasInventorySlot gasCoolantSlot;
-    private GasInventorySlot heatedFluidSlot;
-    private GasInventorySlot heatedGasSlot;
+    private ChemicalInventorySlot gasCoolantSlot;
+    private ChemicalInventorySlot heatedFluidSlot;
+    private ChemicalInventorySlot heatedGasSlot;
     private AMETier tier;
 
-    public BECompactFissionReactor(IBlockProvider blockProvider, BlockPos pos, BlockState state) {
+    public BECompactFissionReactor(Holder<Block> blockProvider, BlockPos pos, BlockState state) {
         super(blockProvider, pos, state);
-        configComponent = new TileComponentConfig(this, TransmissionType.GAS, TransmissionType.FLUID,
-                TransmissionType.HEAT);
-        ConfigInfo gasConfig = configComponent.getConfig(TransmissionType.GAS);
+
+        ConfigInfo gasConfig = configComponent.getConfig(TransmissionType.CHEMICAL);
         if (gasConfig != null) {
-            gasConfig.addSlotInfo(AMEDataType.FISSION_FUEL, new GasSlotInfo(true, false, fissionFuelTank));
-            gasConfig.addSlotInfo(AMEDataType.NUCLEAR_WASTE, new GasSlotInfo(false, true, nuclearWasteTank));
-            gasConfig.addSlotInfo(AMEDataType.GAS_COOLANT, new GasSlotInfo(true, false, coolantGasTank));
+            gasConfig.addSlotInfo(AMEDataType.FISSION_FUEL, new ChemicalSlotInfo(true, false, fissionFuelTank));
+            gasConfig.addSlotInfo(AMEDataType.NUCLEAR_WASTE, new ChemicalSlotInfo(false, true, nuclearWasteTank));
+            gasConfig.addSlotInfo(AMEDataType.GAS_COOLANT, new ChemicalSlotInfo(true, false, coolantGasTank));
             gasConfig.addSlotInfo(AMEDataType.HEATED_FLUID_COOLANT,
-                    new GasSlotInfo(false, true, heatedFluidCoolantGasTank));
+                    new ChemicalSlotInfo(false, true, heatedFluidCoolantGasTank));
             gasConfig.addSlotInfo(AMEDataType.HEATED_GAS_COOLANT,
-                    new GasSlotInfo(false, true, heatedGasCoolantGasTank));
-            gasConfig.addSlotInfo(AMEDataType.DOUBLE_GAS_COOLANT, new GasSlotInfo(true, false, coolantGasTank));
+                    new ChemicalSlotInfo(false, true, heatedGasCoolantGasTank));
+            gasConfig.addSlotInfo(AMEDataType.DOUBLE_GAS_COOLANT,
+                    new ChemicalSlotInfo(true, true, coolantGasTank, heatedGasCoolantGasTank));
             gasConfig.setCanEject(true);
         }
         ConfigInfo fluidConfig = configComponent.getConfig(TransmissionType.FLUID);
@@ -98,9 +99,10 @@ public class BECompactFissionReactor extends TileEntityConfigurableMachine imple
             fluidConfig.addSlotInfo(AMEDataType.FLUID_COOLANT, new FluidSlotInfo(true, false, coolantFluidTank));
             fluidConfig.setCanEject(false);
         }
-        configComponent.setupIOConfig(TransmissionType.HEAT, heatCapacitor, RelativeSide.RIGHT);
-        ejectorComponent = new TileComponentEjector(this, () -> Long.MAX_VALUE);
-        ejectorComponent.setOutputData(configComponent, TransmissionType.GAS);
+        AMESideConfig.setupIOConfig(configComponent, TransmissionType.HEAT, heatCapacitor, RelativeSide.RIGHT);
+        ejectorComponent = new ExtendedComponentEjector(this, () -> Long.MAX_VALUE)
+                .setOutputData(configComponent, TransmissionType.CHEMICAL)
+                .setCanChemicalTankEject((tank, type) -> tank != fissionFuelTank && tank != coolantGasTank);
         lastEnvironmentLoss = 0d;
         lastTransferLoss = 0d;
         efficiency = 0l;
@@ -109,14 +111,14 @@ public class BECompactFissionReactor extends TileEntityConfigurableMachine imple
     @Override
     protected void presetVariables() {
         super.presetVariables();
-        tier = Attribute.getTier(getBlockType(), AMETier.class);
+        tier = Attribute.getTier(getBlockHolder().value(), AMETier.class);
     }
 
     @NotNull
     @Override
     protected IHeatCapacitorHolder getInitialHeatCapacitors(IContentsListener listener,
             CachedAmbientTemperature ambientTemperature) {
-        HeatCapacitorHelper builder = HeatCapacitorHelper.forSideWithConfig(this::getDirection, this::getConfig);
+        HeatCapacitorHelper builder = HeatCapacitorHelper.forSideWithConfig(this);
         builder.addCapacitor(
                 heatCapacitor = BasicHeatCapacitor.create(1000000d, 20d, 10d, ambientTemperature, listener));
         return builder.build();
@@ -124,38 +126,38 @@ public class BECompactFissionReactor extends TileEntityConfigurableMachine imple
 
     @NotNull
     @Override
-    public IChemicalTankHolder<Gas, GasStack, IGasTank> getInitialGasTanks(IContentsListener listener) {
-        ChemicalTankHelper<Gas, GasStack, IGasTank> builder = ChemicalTankHelper
-                .forSideGasWithConfig(this::getDirection, this::getConfig);
-        builder.addTank(fissionFuelTank = ChemicalTankBuilder.GAS.input(tier.longValue,
-                gas -> gas == MekanismGases.FISSILE_FUEL.get(), listener));
-        builder.addTank(nuclearWasteTank = ChemicalTankBuilder.GAS.output(tier.longValue, listener));
-        builder.addTank(coolantGasTank = ChemicalTankBuilder.GAS.input(tier.longValue,
-                gas -> gas.has(CooledCoolant.class), listener));
-        builder.addTank(heatedFluidCoolantGasTank = ChemicalTankBuilder.GAS.output(tier.longValue, listener));
-        builder.addTank(heatedGasCoolantGasTank = ChemicalTankBuilder.GAS.output(tier.longValue, listener));
+    public IChemicalTankHolder getInitialChemicalTanks(IContentsListener listener) {
+        ChemicalTankHelper builder = ChemicalTankHelper
+                .forSideWithConfig(this);
+        builder.addTank(fissionFuelTank = BasicChemicalTank.inputModern(tier.longValue,
+                fuel -> fuel.is(MekanismChemicals.FISSILE_FUEL), listener));
+        builder.addTank(nuclearWasteTank = BasicChemicalTank.output(tier.longValue, listener));
+        builder.addTank(coolantGasTank = BasicChemicalTank.inputModern(tier.longValue,
+                coolant -> getCooledCoolant(coolant) != null, listener));
+        builder.addTank(heatedFluidCoolantGasTank = BasicChemicalTank.output(tier.longValue, listener));
+        builder.addTank(heatedGasCoolantGasTank = BasicChemicalTank.output(tier.longValue, listener));
         return builder.build();
     }
 
     @NotNull
     @Override
     protected IFluidTankHolder getInitialFluidTanks(IContentsListener listener) {
-        FluidTankHelper builder = FluidTankHelper.forSideWithConfig(this::getDirection, this::getConfig);
+        FluidTankHelper builder = FluidTankHelper.forSideWithConfig(this);
         builder.addTank(coolantFluidTank = BasicFluidTank.input(tier.intValue,
-                (fluid) -> fluid.isFluidEqual(new FluidStack(Fluids.WATER, 1)), listener));
+                fluid -> fluid.is(Fluids.WATER), listener));
         return builder.build();
     }
 
     @NotNull
     @Override
     protected IInventorySlotHolder getInitialInventory(IContentsListener listener) {
-        InventorySlotHelper builder = InventorySlotHelper.forSideWithConfig(this::getDirection, this::getConfig);
-        builder.addSlot(fissionFuelSlot = GasInventorySlot.fill(fissionFuelTank, listener, 8, 64));
-        builder.addSlot(nuclearWasteSlot = GasInventorySlot.drain(nuclearWasteTank, listener, 152, 64));
+        InventorySlotHelper builder = InventorySlotHelper.forSideWithConfig(this);
+        builder.addSlot(fissionFuelSlot = ChemicalInventorySlot.fill(fissionFuelTank, listener, 8, 64));
+        builder.addSlot(nuclearWasteSlot = ChemicalInventorySlot.drain(nuclearWasteTank, listener, 152, 64));
         builder.addSlot(fluidCoolantSlot = FluidInventorySlot.fill(coolantFluidTank, listener, 26, 64));
-        builder.addSlot(gasCoolantSlot = GasInventorySlot.fill(coolantGasTank, listener, 44, 64));
-        builder.addSlot(heatedFluidSlot = GasInventorySlot.drain(heatedFluidCoolantGasTank, listener, 134, 64));
-        builder.addSlot(heatedGasSlot = GasInventorySlot.drain(heatedGasCoolantGasTank, listener, 116, 64));
+        builder.addSlot(gasCoolantSlot = ChemicalInventorySlot.fill(coolantGasTank, listener, 44, 64));
+        builder.addSlot(heatedFluidSlot = ChemicalInventorySlot.drain(heatedFluidCoolantGasTank, listener, 134, 64));
+        builder.addSlot(heatedGasSlot = ChemicalInventorySlot.drain(heatedGasCoolantGasTank, listener, 116, 64));
         fissionFuelSlot.setSlotOverlay(SlotOverlay.MINUS);
         nuclearWasteSlot.setSlotOverlay(SlotOverlay.PLUS);
         fluidCoolantSlot.setSlotOverlay(SlotOverlay.MINUS);
@@ -166,8 +168,8 @@ public class BECompactFissionReactor extends TileEntityConfigurableMachine imple
     }
 
     @Override
-    protected void onUpdateServer() {
-        super.onUpdateServer();
+    protected boolean onUpdateServer() {
+        boolean sendUpdate = super.onUpdateServer();
         fissionFuelSlot.fillTank();
         nuclearWasteSlot.drainTank();
         fluidCoolantSlot.fillTank();
@@ -177,43 +179,39 @@ public class BECompactFissionReactor extends TileEntityConfigurableMachine imple
         HeatTransfer loss = simulate();
         lastEnvironmentLoss = loss.environmentTransfer();
         lastTransferLoss = loss.adjacentTransfer();
-        if (MekanismUtils.canFunction(this)) {
+        if (canFunction()) {
             if (heatCapacitor.getTemperature() < Double.MAX_VALUE / 4) {
                 fission();
             }
         }
         heatFluid();
         heatGas();
-        BlockEntityUtils.gasEject(this, List.of(AMEDataType.NUCLEAR_WASTE), nuclearWasteTank);
-        BlockEntityUtils.gasEject(this, List.of(AMEDataType.HEATED_FLUID_COOLANT), heatedFluidCoolantGasTank);
-        BlockEntityUtils.gasEject(this,
-                List.of(AMEDataType.HEATED_GAS_COOLANT, AMEDataType.DOUBLE_GAS_COOLANT),
-                heatedGasCoolantGasTank);
+        return sendUpdate;
     }
 
     private void fission() {
-        if (fissionFuelTank.isEmpty() || fissionFuelTank.getType() != MekanismGases.FISSILE_FUEL.get()) {
+        if (!fissionFuelTank.isTypeEqual(MekanismChemicals.FISSILE_FUEL)) {
             return;
         }
-        if ((!nuclearWasteTank.isEmpty()) && nuclearWasteTank.getType() != MekanismGases.NUCLEAR_WASTE.get()) {
+        if (!nuclearWasteTank.isEmpty() && !nuclearWasteTank.isTypeEqual(MekanismChemicals.NUCLEAR_WASTE)) {
             return;
         }
         long fuelCanUse = Math.min(efficiency, nuclearWasteTank.getNeeded());
         fuelCanUse = Math.min(fuelCanUse, fissionFuelTank.getStored());
-        heatCapacitor
-                .handleHeat(fuelCanUse * MekanismGeneratorsConfig.generators.energyPerFissionFuel.get().doubleValue());
+        if (fuelCanUse <= 0) {
+            return;
+        }
+        heatCapacitor.handleHeat((double) fuelCanUse * MekanismGeneratorsConfig.generators.energyPerFissionFuel.get());
         fissionFuelTank.extract(fuelCanUse, Action.EXECUTE, AutomationType.INTERNAL);
-        nuclearWasteTank.insert(new GasStack(MekanismGases.NUCLEAR_WASTE, fuelCanUse), Action.EXECUTE,
+        nuclearWasteTank.insert(new ChemicalStack(MekanismChemicals.NUCLEAR_WASTE, fuelCanUse), Action.EXECUTE,
                 AutomationType.INTERNAL);
     }
 
     private void heatFluid() {
-        if (coolantFluidTank.isEmpty()
-                || (!coolantFluidTank.getFluid().isFluidEqual(new FluidStack(Fluids.WATER, 1)))) {
+        if (!coolantFluidTank.getFluid().is(Fluids.WATER)) {
             return;
         }
-        if ((!heatedFluidCoolantGasTank.isEmpty())
-                && heatedFluidCoolantGasTank.getType() != MekanismGases.STEAM.get()) {
+        if (!heatedFluidCoolantGasTank.isEmpty() && !heatedFluidCoolantGasTank.isTypeEqual(MekanismChemicals.STEAM)) {
             return;
         }
         int waterCanUse = Math.min(coolantFluidTank.getFluidAmount(),
@@ -228,33 +226,38 @@ public class BECompactFissionReactor extends TileEntityConfigurableMachine imple
         }
         heatCapacitor.handleHeat(-waterCanUse * HeatUtils.getWaterThermalEnthalpy());
         coolantFluidTank.extract(waterCanUse, Action.EXECUTE, AutomationType.INTERNAL);
-        heatedFluidCoolantGasTank.insert(new GasStack(MekanismGases.STEAM, waterCanUse), Action.EXECUTE,
+        heatedFluidCoolantGasTank.insert(new ChemicalStack(MekanismChemicals.STEAM, waterCanUse), Action.EXECUTE,
                 AutomationType.INTERNAL);
     }
 
     private void heatGas() {
-        if (coolantGasTank.isEmpty()) {
+        CooledCoolant coolant = getCooledCoolant(coolantGasTank.getStack());
+        if (coolant == null || (!heatedGasCoolantGasTank.isEmpty() && !heatedGasCoolantGasTank.isTypeEqual(coolant.otherVariant()))) {
             return;
         }
-        coolantGasTank.getStack().ifAttributePresent(CooledCoolant.class, cooledCoolant -> {
-            if ((!heatedGasCoolantGasTank.isEmpty()) &&
-                    heatedGasCoolantGasTank.getType() != cooledCoolant.getHeatedGas()) {
-                return;
-            }
-            long coolantCanUse = Math.min(coolantGasTank.getStored(), heatedGasCoolantGasTank.getNeeded());
-            coolantCanUse = Math.min(coolantCanUse,
-                    (long) Math.min(
-                            (heatCapacitor.getTemperature() - 300d) / cooledCoolant.getThermalEnthalpy()
-                                    * heatCapacitor.getHeatCapacity(),
-                            Long.MAX_VALUE));
-            if (coolantCanUse <= 0) {
-                return;
-            }
-            heatCapacitor.handleHeat(-coolantCanUse * cooledCoolant.getThermalEnthalpy());
-            coolantGasTank.extract(coolantCanUse, Action.EXECUTE, AutomationType.INTERNAL);
-            heatedGasCoolantGasTank.insert(new GasStack(cooledCoolant.getHeatedGas(), coolantCanUse),
-                    Action.EXECUTE, AutomationType.INTERNAL);
-        });
+        long coolantCanUse = Math.min(coolantGasTank.getStored(), heatedGasCoolantGasTank.getNeeded());
+        coolantCanUse = Math.min(coolantCanUse,
+                (long) ((heatCapacitor.getTemperature() - 300) * heatCapacitor.getHeatCapacity() / coolant.thermalEnthalpy()));
+        if (coolantCanUse <= 0) {
+            return;
+        }
+        heatCapacitor.handleHeat(-coolantCanUse * coolant.thermalEnthalpy());
+        coolantGasTank.extract(coolantCanUse, Action.EXECUTE, AutomationType.INTERNAL);
+        heatedGasCoolantGasTank.insert(coolant.heat(coolantCanUse), Action.EXECUTE, AutomationType.INTERNAL);
+    }
+
+    @Nullable
+    @SuppressWarnings("removal")
+    public static CooledCoolant getCooledCoolant(ChemicalStack stack) {
+        if (stack.isEmpty()) {
+            return null;
+        }
+        CooledCoolant coolant = stack.getData(IMekanismDataMapTypes.INSTANCE.cooledChemicalCoolant());
+        if (coolant != null) {
+            return coolant;
+        }
+        ChemicalAttributes.CooledCoolant legacyCoolant = stack.getLegacy(ChemicalAttributes.CooledCoolant.class);
+        return legacyCoolant == null ? null : legacyCoolant.asModern();
     }
 
     public long getEfficiency() {
@@ -281,11 +284,11 @@ public class BECompactFissionReactor extends TileEntityConfigurableMachine imple
         return heatCapacitor;
     }
 
-    public IGasTank getFuelTank() {
+    public IChemicalTank getFuelTank() {
         return this.fissionFuelTank;
     }
 
-    public IGasTank getWasteTank() {
+    public IChemicalTank getWasteTank() {
         return this.nuclearWasteTank;
     }
 
@@ -293,38 +296,38 @@ public class BECompactFissionReactor extends TileEntityConfigurableMachine imple
         return this.coolantFluidTank;
     }
 
-    public IGasTank getGasCoolantTank() {
+    public IChemicalTank getGasCoolantTank() {
         return this.coolantGasTank;
     }
 
-    public IGasTank getHeatedFluidTank() {
+    public IChemicalTank getHeatedFluidTank() {
         return this.heatedFluidCoolantGasTank;
     }
 
-    public IGasTank getHeatedGasTank() {
+    public IChemicalTank getHeatedGasTank() {
         return this.heatedGasCoolantGasTank;
     }
 
-    public List<IGasTank> getGasTanks() {
+    public List<IChemicalTank> getGasTanks() {
         return List.of(fissionFuelTank, nuclearWasteTank, coolantGasTank, heatedFluidCoolantGasTank,
                 heatedGasCoolantGasTank);
     }
 
     @Override
     public void receive(int num, long value) {
-        efficiency = Math.min(tier.longValue, value);
+        efficiency = Math.clamp(value, 0, tier.longValue);
         markForSave();
     }
 
     @Override
-    public void load(@NotNull CompoundTag nbt) {
-        super.load(nbt);
-        NBTUtils.setLongIfPresent(nbt, "efficiency", value -> efficiency = value);
+    public void loadAdditional(@NotNull CompoundTag nbt, HolderLookup.Provider registries) {
+        super.loadAdditional(nbt, registries);
+        NBTUtils.setLongIfPresent(nbt, "efficiency", value -> efficiency = Math.clamp(value, 0, tier.longValue));
     }
 
     @Override
-    public void saveAdditional(@NotNull CompoundTag nbtTags) {
-        super.saveAdditional(nbtTags);
+    public void saveAdditional(@NotNull CompoundTag nbtTags, HolderLookup.Provider registries) {
+        super.saveAdditional(nbtTags, registries);
         nbtTags.putLong("efficiency", efficiency);
     }
 }

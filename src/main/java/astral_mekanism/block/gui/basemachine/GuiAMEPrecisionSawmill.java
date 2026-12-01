@@ -1,5 +1,6 @@
 package astral_mekanism.block.gui.basemachine;
 
+import mekanism.client.recipe_viewer.type.RecipeViewerRecipeType;
 import org.jetbrains.annotations.NotNull;
 
 import astral_mekanism.block.blockentity.astralmachine.BEAstralPrecisionSawmill;
@@ -13,7 +14,6 @@ import mekanism.client.gui.element.progress.ProgressType;
 import mekanism.client.gui.element.slot.GuiSlot;
 import mekanism.client.gui.element.slot.SlotType;
 import mekanism.client.gui.element.tab.GuiEnergyTab;
-import mekanism.client.jei.MekanismJEIRecipeType;
 import mekanism.common.inventory.container.tile.MekanismTileContainer;
 import mekanism.common.inventory.warning.WarningTracker.WarningType;
 import net.minecraft.client.gui.GuiGraphics;
@@ -41,7 +41,7 @@ public class GuiAMEPrecisionSawmill<BE extends BEAMEPrecisionSawmill>
                 .warning(WarningType.NO_SPACE_IN_OUTPUT,
                         tile.getWarningCheck(BEAstralPrecisionSawmill.NOT_ENOUGH_SPACE_SECONDARY_OUTPUT_ERROR));
         addRenderableWidget(new GuiProgress(tile::getActive, ProgressType.BAR, this, 78, 38)
-                .jeiCategories(MekanismJEIRecipeType.SAWING))
+                .recipeViewerCategories(RecipeViewerRecipeType.SAWING))
                 .warning(WarningType.INPUT_DOESNT_PRODUCE_OUTPUT,
                         tile.getWarningCheck(RecipeError.INPUT_DOESNT_PRODUCE_OUTPUT));
     }
@@ -49,7 +49,7 @@ public class GuiAMEPrecisionSawmill<BE extends BEAMEPrecisionSawmill>
     @Override
     protected void drawForegroundText(@NotNull GuiGraphics guiGraphics, int mouseX, int mouseY) {
         renderTitleText(guiGraphics);
-        drawString(guiGraphics, playerInventoryTitle, inventoryLabelX, inventoryLabelY, titleTextColor());
+        renderInventoryText(guiGraphics);
         super.drawForegroundText(guiGraphics, mouseX, mouseY);
     }
 

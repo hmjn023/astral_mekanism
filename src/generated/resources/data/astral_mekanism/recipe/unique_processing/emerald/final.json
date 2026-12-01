@@ -1,0 +1,11 @@
+{
+  "type": "mekanism:enriching",
+  "input": {
+    "count": 1,
+    "tag": "astral_mekanism:shining_gems/emerald"
+  },
+  "output": {
+    "count": 48,
+    "id": "minecraft:emerald"
+  }
+}

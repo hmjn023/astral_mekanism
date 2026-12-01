@@ -1,8 +1,11 @@
 package astral_mekanism.item.recipecard;
 
-import appeng.items.contents.CellConfig;
+import java.util.Set;
+
+import astral_mekanism.item.cell.AMECellConfig;
 import appeng.util.ConfigInventory;
 import me.ramidzkh.mekae2.ae2.MekanismKey;
+import me.ramidzkh.mekae2.ae2.MekanismKeyType;
 import net.minecraft.world.item.ItemStack;
 
 public class ChemicalIngredientCardItem extends AbstractCardItem {
@@ -12,7 +15,7 @@ public class ChemicalIngredientCardItem extends AbstractCardItem {
     }
 
     public ConfigInventory getConfigInventory(ItemStack is) {
-        return CellConfig.create(key -> key instanceof MekanismKey, is, 1);
+        return AMECellConfig.create(is, 1, Set.of(MekanismKeyType.TYPE));
     }
 
     public MekanismKey getKey(ItemStack is) {

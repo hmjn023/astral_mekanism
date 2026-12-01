@@ -8,18 +8,17 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import astral_mekanism.generalrecipe.IUnifiedRecipeType;
-import net.minecraft.world.Container;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.material.Fluid;
-import net.minecraftforge.fluids.FluidStack;
+import net.neoforged.neoforge.fluids.FluidStack;
 import net.pedroksl.advanced_ae.recipes.ReactionChamberRecipe;
 // NOTE:
 // This method assumes no duplicate ingredients in recipes.
 // Does NOT validate counts, only existence.
 
-public class AAEReactionRecipeCache extends GeneralInputRecipeCache<Container, ReactionChamberRecipe> {
+public class AAEReactionRecipeCache extends GeneralInputRecipeCache<ReactionChamberRecipe> {
 
     private final Map<Item, List<ReactionChamberRecipe>> itemRecipesMap;
     private final List<ReactionChamberRecipe> nonItemRecipes;
@@ -56,7 +55,8 @@ public class AAEReactionRecipeCache extends GeneralInputRecipeCache<Container, R
             return false;
         }
         initCacheIfNeeded(world);
-        return fluidRecipesMap.containsKey(fluidStack.getFluid());
+        return fluidRecipesMap.getOrDefault(fluidStack.getFluid(), List.of()).stream()
+                .anyMatch(recipe -> checkByFluid(recipe, fluidStack));
     }
 
     public boolean containsItemOther(Level world, ItemStack itemStack, List<ItemStack> itemStacks,
@@ -90,6 +90,9 @@ public class AAEReactionRecipeCache extends GeneralInputRecipeCache<Container, R
         if (fluidRecipesMap.containsKey(fluidStack.getFluid())) {
             return fluidRecipesMap.get(fluidStack.getFluid()).stream()
                     .anyMatch(r -> {
+                        if (!checkByFluid(r, fluidStack)) {
+                            return false;
+                        }
                         for (ItemStack stack : itemStacks) {
                             if (!checkByItem(r, stack)) {
                                 return false;
@@ -110,7 +113,8 @@ public class AAEReactionRecipeCache extends GeneralInputRecipeCache<Container, R
             return nonFluidRecipes.stream().filter(r -> checkByRecipe(r, itemStacks)).findFirst().orElse(null);
         }
         if (fluidRecipesMap.containsKey(fluidStack.getFluid())) {
-            return fluidRecipesMap.get(fluidStack.getFluid()).stream().filter(r -> checkByRecipe(r, itemStacks))
+            return fluidRecipesMap.get(fluidStack.getFluid()).stream()
+                    .filter(r -> checkByFluid(r, fluidStack) && checkByRecipe(r, itemStacks))
                     .findFirst().orElse(null);
         }
         return null;
@@ -118,9 +122,9 @@ public class AAEReactionRecipeCache extends GeneralInputRecipeCache<Container, R
 
     private boolean checkByFluid(ReactionChamberRecipe r, FluidStack fluidStack) {
         if (fluidStack.isEmpty()) {
-            return r.fluid.getStack().isEmpty();
+            return r.getFluid().isEmpty();
         } else {
-            return r.fluid.test(fluidStack);
+            return r.getFluid().getIngredient().test(fluidStack);
         }
     }
 
@@ -128,14 +132,14 @@ public class AAEReactionRecipeCache extends GeneralInputRecipeCache<Container, R
         if (itemStack.isEmpty()) {
             return false;
         }
-        return r.inputs.stream().filter(item -> item.getIngredient().test(itemStack)).findFirst().isPresent();
+        return r.getInputs().stream().filter(item -> item.getIngredient().test(itemStack)).findFirst().isPresent();
     }
 
     private boolean checkByRecipe(ReactionChamberRecipe r, List<ItemStack> itemStacks) {
         if (itemStacks.isEmpty()) {
             return false;
         }
-        for (var item : r.inputs) {// Ingredient implements Predicate<ItemStack>
+        for (var item : r.getInputs()) {// Ingredient implements Predicate<ItemStack>
             if (!itemStacks.stream().filter(item.getIngredient()).findFirst().isPresent()) {
                 return false;
             }
@@ -150,16 +154,17 @@ public class AAEReactionRecipeCache extends GeneralInputRecipeCache<Container, R
         Set<ReactionChamberRecipe> nonFluidSet = new HashSet<>();
         Set<ReactionChamberRecipe> nonItemSet = new HashSet<>();
         for (ReactionChamberRecipe r : recipes) {
-            if (r.fluid.getStack().isEmpty()) {
+            if (r.getFluid().isEmpty()) {
                 nonFluidSet.add(r);
             } else {
-                fluidBaseMap.putIfAbsent(r.fluid.getStack().getFluid(), new HashSet<>());
-                fluidBaseMap.get(r.fluid.getStack().getFluid()).add(r);
+                for (FluidStack stack : r.getFluid().getIngredient().getStacks()) {
+                    fluidBaseMap.computeIfAbsent(stack.getFluid(), fluid -> new HashSet<>()).add(r);
+                }
             }
-            if (r.inputs.isEmpty()) {
+            if (r.getInputs().isEmpty()) {
                 nonItemSet.add(r);
             } else {
-                for (var item : r.inputs) {
+                for (var item : r.getInputs()) {
                     for (ItemStack stack : item.getIngredient().getItems()) {
                         itemBaseMap.putIfAbsent(stack.getItem(), new HashSet<>());
                         itemBaseMap.get(stack.getItem()).add(r);
@@ -169,14 +174,14 @@ public class AAEReactionRecipeCache extends GeneralInputRecipeCache<Container, R
         }
         fluidBaseMap.forEach((fluid, set) -> {
             fluidRecipesMap.put(fluid, set.stream()
-                    .sorted(Comparator.<ReactionChamberRecipe>comparingInt(r -> r.inputs.size()).reversed())
+                    .sorted(Comparator.<ReactionChamberRecipe>comparingInt(r -> r.getInputs().size()).reversed())
                     .toList());
         });
         itemBaseMap.forEach((item, set) -> {
             itemRecipesMap.put(item, set.stream()
                     .sorted(Comparator.<ReactionChamberRecipe>comparingLong(r -> {
-                        long result = r.inputs.size();
-                        if (!r.fluid.getStack().isEmpty()) {
+                        long result = r.getInputs().size();
+                        if (!r.getFluid().isEmpty()) {
                             result += 0x7fffffff;// 液体ありを優先
                         }
                         return result;
@@ -184,11 +189,11 @@ public class AAEReactionRecipeCache extends GeneralInputRecipeCache<Container, R
                     .toList());
         });
         for (ReactionChamberRecipe reactionChamberRecipe : nonFluidSet.stream()
-                .sorted(Comparator.<ReactionChamberRecipe>comparingInt(r -> r.inputs.size()).reversed()).toList()) {
+                .sorted(Comparator.<ReactionChamberRecipe>comparingInt(r -> r.getInputs().size()).reversed()).toList()) {
             nonFluidRecipes.add(reactionChamberRecipe);
         }
         for (ReactionChamberRecipe reactionChamberRecipe : nonItemSet.stream()
-                .sorted(Comparator.<ReactionChamberRecipe>comparingInt(r -> r.inputs.size()).reversed()).toList()) {
+                .sorted(Comparator.<ReactionChamberRecipe>comparingInt(r -> r.getInputs().size()).reversed()).toList()) {
             nonItemRecipes.add(reactionChamberRecipe);
         }
     }

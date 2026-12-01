@@ -1,39 +1,37 @@
 package astral_mekanism.config;
 
-import mekanism.api.math.FloatingLong;
 import mekanism.common.config.BaseMekanismConfig;
-import mekanism.common.config.value.CachedFloatingLongValue;
-import net.minecraftforge.common.ForgeConfigSpec;
-import net.minecraftforge.fml.config.ModConfig.Type;
+import net.neoforged.neoforge.common.ModConfigSpec;
+import net.neoforged.fml.config.ModConfig.Type;
 
 public class AMEUsageConfig extends BaseMekanismConfig {
-    private final ForgeConfigSpec configSpec;
-    public final CachedFloatingLongValue greenHouse;
-    public final CachedFloatingLongValue mekanicalCherger;
-    public final CachedFloatingLongValue mekanicalInscriber;
-    public final CachedFloatingLongValue transformer;
-    public final CachedFloatingLongValue essentialCrafter;
-    public final CachedFloatingLongValue fluidInfuser;
-    public final CachedFloatingLongValue aaeReactionChamber;
+    private final ModConfigSpec configSpec;
+    public final AMEEnergyConfigValue greenHouse;
+    public final AMEEnergyConfigValue mekanicalCherger;
+    public final AMEEnergyConfigValue mekanicalInscriber;
+    public final AMEEnergyConfigValue transformer;
+    public final AMEEnergyConfigValue essentialCrafter;
+    public final AMEEnergyConfigValue fluidInfuser;
+    public final AMEEnergyConfigValue aaeReactionChamber;
 
     AMEUsageConfig() {
-        ForgeConfigSpec.Builder builder = new ForgeConfigSpec.Builder();
+        ModConfigSpec.Builder builder = new ModConfigSpec.Builder();
         builder.comment("Machine Energy Usage Config. This config is synced from server to client.").push("usage");
-        greenHouse = CachedFloatingLongValue.define(this, builder, "Energy per operation tick (Joules).",
-                "greenHouse", FloatingLong.createConst(50));
-        mekanicalCherger = CachedFloatingLongValue.define(this, builder, "Energy per operation tick (Joules).",
-                "mekanicalCherger", FloatingLong.createConst(50));
-        mekanicalInscriber = CachedFloatingLongValue.define(this, builder, "Energy per operation tick (Joules).",
-                "mekanicalInscriber", FloatingLong.createConst(50));
-        transformer = CachedFloatingLongValue.define(this, builder, "Energy per operation tick (Joules).",
-                "transformer", FloatingLong.createConst(50));
-        essentialCrafter = CachedFloatingLongValue.define(this, builder, "Energy per operation tick (Joules).",
-                "essentialCrafter", FloatingLong.createConst(50));
-        fluidInfuser = CachedFloatingLongValue.define(this, builder, "Energy per operation tick (Joules).",
-                "fluidInfuser", FloatingLong.createConst(200));
-        aaeReactionChamber = CachedFloatingLongValue.define(this, builder,
+        greenHouse = AMEEnergyConfigValue.define(this, builder, "Energy per operation tick (Joules).",
+                "greenHouse", 50L);
+        mekanicalCherger = AMEEnergyConfigValue.define(this, builder, "Energy per operation tick (Joules).",
+                "mekanicalCherger", 50L);
+        mekanicalInscriber = AMEEnergyConfigValue.define(this, builder, "Energy per operation tick (Joules).",
+                "mekanicalInscriber", 50L);
+        transformer = AMEEnergyConfigValue.define(this, builder, "Energy per operation tick (Joules).",
+                "transformer", 50L);
+        essentialCrafter = AMEEnergyConfigValue.define(this, builder, "Energy per operation tick (Joules).",
+                "essentialCrafter", 50L);
+        fluidInfuser = AMEEnergyConfigValue.define(this, builder, "Energy per operation tick (Joules).",
+                "fluidInfuser", 200L);
+        aaeReactionChamber = AMEEnergyConfigValue.define(this, builder,
                 "Energy per operation tick (Joules). Recipe require energy will added to Actual consumption. ",
-                "aaeReactionChamber", FloatingLong.createConst(1));
+                "aaeReactionChamber", 1L);
 
         builder.pop();
         configSpec = builder.build();
@@ -45,7 +43,7 @@ public class AMEUsageConfig extends BaseMekanismConfig {
     }
 
     @Override
-    public ForgeConfigSpec getConfigSpec() {
+    public ModConfigSpec getConfigSpec() {
         return configSpec;
     }
 
@@ -55,8 +53,8 @@ public class AMEUsageConfig extends BaseMekanismConfig {
     }
 
     @Override
-    public boolean addToContainer() {
-        return false;
+    public String getTranslation() {
+        return "Machine Energy Usage";
     }
 
 }

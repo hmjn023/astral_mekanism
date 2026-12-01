@@ -1,0 +1,32 @@
+{
+  "type": "mekanism:injecting",
+  "chemical_input": {
+    "type": "mekanism:compound",
+    "amount": 1,
+    "children": [
+      {
+        "chemical": "mekanismelements:aqua_regia"
+      },
+      {
+        "chemical": "astral_mekanism:aqua_regia"
+      }
+    ]
+  },
+  "item_input": {
+    "type": "neoforge:compound",
+    "children": [
+      {
+        "tag": "astral_mekanism:feedstocks/amethyst"
+      },
+      {
+        "tag": "astral_mekanism:shining_crystals/amethyst"
+      }
+    ],
+    "count": 1
+  },
+  "output": {
+    "count": 10,
+    "id": "astral_mekanism:shining_amethyst_shard"
+  },
+  "per_tick_usage": true
+}

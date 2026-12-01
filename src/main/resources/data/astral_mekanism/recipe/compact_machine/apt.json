@@ -1,0 +1,99 @@
+{
+    "type": "astral_mekanism:astral_crafting",
+    "itemInputA1": {
+        "item": "mekanism:block_refined_obsidian"
+    },
+    "itemInputA2": {
+        "item": "evolvedmekanism:alloy_subatomic"
+    },
+    "itemInputA3": {
+        "item": "evolvedmekanism:quantum_control_circuit"
+    },
+    "itemInputA4": {
+        "item": "evolvedmekanism:alloy_subatomic"
+    },
+    "itemInputA5": {
+        "item": "mekanism:block_refined_obsidian"
+    },
+    "itemInputB1": {
+        "item": "evolvedmekanism:alloy_subatomic"
+    },
+    "itemInputB2": {
+        "item": "evolvedmekanism:apt_casing",
+        "count": 13
+    },
+    "itemInputB3": {
+        "item": "mekanism:structural_glass",
+        "count": 40
+    },
+    "itemInputB4": {
+        "item": "evolvedmekanism:apt_casing",
+        "count": 13
+    },
+    "itemInputB5": {
+        "item": "evolvedmekanism:alloy_subatomic"
+    },
+    "itemInputC1": {
+        "item": "evolvedmekanism:quantum_control_circuit"
+    },
+    "itemInputC2": {
+        "item": "evolvedmekanism:apt_port",
+        "count": 3
+    },
+    "itemInputC3": {
+        "item": "mekanism:steel_casing",
+        "count": 2
+    },
+    "itemInputC4": {
+        "item": "evolvedmekanism:apt_port",
+        "count": 3
+    },
+    "itemInputC5": {
+        "item": "evolvedmekanism:quantum_control_circuit"
+    },
+    "itemInputD1": {
+        "item": "evolvedmekanism:alloy_subatomic"
+    },
+    "itemInputD2": {
+        "item": "evolvedmekanism:apt_casing",
+        "count": 13
+    },
+    "itemInputD3": {
+        "item": "mekanism:structural_glass",
+        "count": 40
+    },
+    "itemInputD4": {
+        "item": "evolvedmekanism:apt_casing",
+        "count": 13
+    },
+    "itemInputD5": {
+        "item": "evolvedmekanism:alloy_subatomic"
+    },
+    "itemInputE1": {
+        "item": "mekanism:block_refined_obsidian"
+    },
+    "itemInputE2": {
+        "item": "evolvedmekanism:alloy_subatomic"
+    },
+    "itemInputE3": {
+        "item": "evolvedmekanism:quantum_control_circuit"
+    },
+    "itemInputE4": {
+        "item": "evolvedmekanism:alloy_subatomic"
+    },
+    "itemInputE5": {
+        "item": "mekanism:block_refined_obsidian"
+    },
+    "fluidInput": {
+        "fluid": "mekanism:heavy_water",
+        "amount": 1000
+    },
+    "gasInput": {
+        "chemical": "mekanism:ethene",
+        "amount": 1000
+    },
+    "output": {
+        "id": "astral_mekanism:compact_apt",
+        "count": 1
+    }
+}

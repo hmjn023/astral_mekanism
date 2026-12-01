@@ -11,18 +11,20 @@ import astral_mekanism.item.recipecard.ChemicalIngredientCardItem;
 import astral_mekanism.util.AMEKeyUtils;
 import me.ramidzkh.mekae2.ae2.MekanismKey;
 import mekanism.api.IContentsListener;
-import mekanism.api.chemical.gas.GasStack;
-import mekanism.api.providers.IBlockProvider;
-import mekanism.api.recipes.GasToGasRecipe;
+import mekanism.api.chemical.ChemicalStack;
+import net.minecraft.core.Holder;
+import mekanism.api.recipes.ChemicalToChemicalRecipe;
 import mekanism.common.CommonWorldTickHandler;
 import mekanism.common.capabilities.holder.slot.IInventorySlotHolder;
 import mekanism.common.capabilities.holder.slot.InventorySlotHelper;
 import mekanism.common.inventory.slot.BasicInventorySlot;
 import mekanism.common.recipe.IMekanismRecipeTypeProvider;
-import mekanism.common.util.MekanismUtils;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.RecipeHolder;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
+import mekanism.api.recipes.vanilla_input.SingleChemicalRecipeInput;
 
 public abstract class BEAppliedGasToGasMachine extends BEAppliedEnergizedMachine
         implements IAppliedSingleToSingleMachine {
@@ -33,7 +35,7 @@ public abstract class BEAppliedGasToGasMachine extends BEAppliedEnergizedMachine
     private long inputAmount;
     private long outputAmount;
 
-    public BEAppliedGasToGasMachine(IBlockProvider blockProvider, BlockPos pos, BlockState state, long fePerProcess) {
+    public BEAppliedGasToGasMachine(Holder<Block> blockProvider, BlockPos pos, BlockState state, long fePerProcess) {
         super(blockProvider, pos, state, fePerProcess);
     }
 
@@ -56,7 +58,8 @@ public abstract class BEAppliedGasToGasMachine extends BEAppliedEnergizedMachine
         outputAmount = 0;
     }
 
-    private void recalculateRecipeInfo() {
+    @Override
+    protected void recalculateRecipeInfo() {
         if (cardSlot.isEmpty()) {
             removeRecipeInfo();
             return;
@@ -65,14 +68,14 @@ public abstract class BEAppliedGasToGasMachine extends BEAppliedEnergizedMachine
         if (is.getItem() instanceof ChemicalIngredientCardItem cardItem) {
             MekanismKey key = cardItem.getKey(is);
             if (key != null && hasLevel()) {
-                GasStack stack = AMEKeyUtils.getGas(key);
+                ChemicalStack stack = AMEKeyUtils.getGas(key);
                 stack.setAmount(Long.MAX_VALUE);
                 level.getRecipeManager().getAllRecipesFor(getRecipeType().getRecipeType())
-                        .stream().filter(r -> r.test(stack)).findFirst()
+                        .stream().map(RecipeHolder::value).filter(r -> r.test(stack)).findFirst()
                         .ifPresentOrElse(r -> {
                             inputKey = key;
                             inputAmount = r.getInput().getNeededAmount(stack);
-                            GasStack output = r.getOutput(stack);
+                            ChemicalStack output = r.getOutput(stack);
                             outputKey = MekanismKey.of(output);
                             outputAmount = output.getAmount();
                         }, this::removeRecipeInfo);
@@ -83,15 +86,15 @@ public abstract class BEAppliedGasToGasMachine extends BEAppliedEnergizedMachine
         return;
     }
 
-    protected abstract IMekanismRecipeTypeProvider<GasToGasRecipe, ?> getRecipeType();
+    protected abstract IMekanismRecipeTypeProvider<SingleChemicalRecipeInput, ChemicalToChemicalRecipe, ?> getRecipeType();
 
-    protected void onUpdateServer() {
-        super.onUpdateServer();
+    protected boolean onUpdateServer() {
+        boolean sendUpdate = super.onUpdateServer();
         if (CommonWorldTickHandler.flushTagAndRecipeCaches) {
             recalculateRecipeInfo();
         }
         MEStorage storage = getMeStorage();
-        if (MekanismUtils.canFunction(this) && inputAmount > 0 && storage != null) {
+        if (canFunction() && inputAmount > 0 && storage != null) {
             IActionSource source = IActionSource.ofMachine(this);
             long operations = Math.min(
                     storage.extract(inputKey, Long.MAX_VALUE, Actionable.SIMULATE, source) / inputAmount,
@@ -102,10 +105,11 @@ public abstract class BEAppliedGasToGasMachine extends BEAppliedEnergizedMachine
                 storage.insert(outputKey, operations * outputAmount, Actionable.MODULATE, source);
                 consumeEnergy(storage, source, operations);
                 setActive(true);
-                return;
+                return sendUpdate;
             }
         }
         setActive(false);
+        return sendUpdate;
     }
 
     public AEKey getInputKey() {

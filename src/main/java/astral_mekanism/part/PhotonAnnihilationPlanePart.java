@@ -1,7 +1,6 @@
 package astral_mekanism.part;
 
 import java.util.List;
-import java.util.Map;
 
 import org.jetbrains.annotations.Nullable;
 
@@ -31,21 +30,31 @@ import appeng.parts.automation.PlaneConnections;
 import appeng.parts.automation.PlaneModelData;
 import appeng.parts.automation.PlaneModels;
 import appeng.parts.automation.StackWorldBehaviors;
-import appeng.util.EnchantmentUtil;
 import appeng.util.SettingsFrom;
+import astral_mekanism.AstralMekanism;
 import astral_mekanism.registries.AMEItems;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.core.component.DataComponentMap;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtOps;
+import net.minecraft.nbt.Tag;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.enchantment.Enchantment;
+import net.minecraft.world.item.enchantment.ItemEnchantments;
 import net.minecraft.world.level.BlockGetter;
-import net.minecraftforge.client.model.data.ModelData;
+import net.neoforged.neoforge.client.model.data.ModelData;
 
 public class PhotonAnnihilationPlanePart extends AEBasePart implements IGridTickable {
 
+    private static final String ENCHANTMENTS = "enchantments";
+    private static final String LEGACY_ENCHANTMENTS = "Enchantments";
     private static final PlaneModels MODELS = new PlaneModels("part/annihilation_plane",
             "part/annihilation_plane_on");
 
@@ -66,8 +75,7 @@ public class PhotonAnnihilationPlanePart extends AEBasePart implements IGridTick
      * the fake tool used for picking up
      * blocks.
      */
-    @Nullable
-    private Map<Enchantment, Integer> enchantments;
+    private ItemEnchantments enchantments = ItemEnchantments.EMPTY;
 
     // Allows annihilation planes to stop pickup and instead go into a continuous
     // generation mode
@@ -103,48 +111,68 @@ public class PhotonAnnihilationPlanePart extends AEBasePart implements IGridTick
     }
 
     @Override
-    public void readFromNBT(CompoundTag data) {
-        super.readFromNBT(data);
-        readEnchantments(data);
+    public void readFromNBT(CompoundTag data, HolderLookup.Provider registries) {
+        super.readFromNBT(data, registries);
+        if (data.contains(ENCHANTMENTS, Tag.TAG_COMPOUND)) {
+            enchantments = ItemEnchantments.CODEC.parse(registries.createSerializationContext(NbtOps.INSTANCE),
+                    data.getCompound(ENCHANTMENTS))
+                    .resultOrPartial(error -> AstralMekanism.LOGGER.warn("Failed to load photon plane enchantments: {}", error))
+                    .orElse(ItemEnchantments.EMPTY);
+        } else {
+            enchantments = readLegacyEnchantments(data, registries);
+        }
+        pickupStrategies = null;
+    }
+
+    private static ItemEnchantments readLegacyEnchantments(CompoundTag data, HolderLookup.Provider registries) {
+        if (!data.contains(LEGACY_ENCHANTMENTS, Tag.TAG_LIST)) {
+            return ItemEnchantments.EMPTY;
+        }
+        var legacyEnchantments = data.getList(LEGACY_ENCHANTMENTS, Tag.TAG_COMPOUND);
+        var enchantmentRegistry = registries.lookupOrThrow(Registries.ENCHANTMENT);
+        var restored = new ItemEnchantments.Mutable(ItemEnchantments.EMPTY);
+        for (int index = 0; index < legacyEnchantments.size(); index++) {
+            var entry = legacyEnchantments.getCompound(index);
+            var id = ResourceLocation.tryParse(entry.getString("id"));
+            if (id != null) {
+                enchantmentRegistry.get(ResourceKey.create(Registries.ENCHANTMENT, id))
+                        .ifPresent(enchantment -> restored.set(enchantment, entry.getInt("lvl")));
+            }
+        }
+        return restored.toImmutable();
     }
 
     @Override
-    public void writeToNBT(CompoundTag data) {
-        super.writeToNBT(data);
-        writeEnchantments(data);
+    public void writeToNBT(CompoundTag data, HolderLookup.Provider registries) {
+        super.writeToNBT(data, registries);
+        data.remove(LEGACY_ENCHANTMENTS);
+        if (enchantments.isEmpty()) {
+            data.remove(ENCHANTMENTS);
+        } else {
+            ItemEnchantments.CODEC.encodeStart(registries.createSerializationContext(NbtOps.INSTANCE), enchantments)
+                    .resultOrPartial(error -> AstralMekanism.LOGGER.warn("Failed to save photon plane enchantments: {}", error))
+                    .ifPresent(tag -> data.put(ENCHANTMENTS, tag));
+        }
     }
 
     @Override
-    public void importSettings(SettingsFrom mode, CompoundTag data, @Nullable Player player) {
+    public void importSettings(SettingsFrom mode, DataComponentMap data, @Nullable Player player) {
         super.importSettings(mode, data, player);
-        // Import enchants only when the plan is placed, not from memory cards
         if (mode == SettingsFrom.DISMANTLE_ITEM) {
-            readEnchantments(data);
+            enchantments = data.getOrDefault(DataComponents.ENCHANTMENTS, ItemEnchantments.EMPTY);
         }
         pickupStrategies = null;
     }
 
     @Override
-    public void exportSettings(SettingsFrom mode, CompoundTag data) {
+    public void exportSettings(SettingsFrom mode, DataComponentMap.Builder data) {
         super.exportSettings(mode, data);
-        // Save enchants only when the actual plane is dismantled
-        if (mode == SettingsFrom.DISMANTLE_ITEM) {
-            writeEnchantments(data);
+        if (mode == SettingsFrom.DISMANTLE_ITEM && !enchantments.isEmpty()) {
+            data.set(DataComponents.ENCHANTMENTS, enchantments);
         }
     }
 
-    private void readEnchantments(CompoundTag data) {
-        enchantments = EnchantmentUtil.getEnchantments(data);
-    }
-
-    private void writeEnchantments(CompoundTag data) {
-        if (enchantments != null) {
-            EnchantmentUtil.setEnchantments(data, enchantments);
-        }
-    }
-
-    @Nullable
-    public Map<Enchantment, Integer> getEnchantments() {
+    public ItemEnchantments getEnchantments() {
         return enchantments;
     }
 
@@ -285,8 +313,7 @@ public class PhotonAnnihilationPlanePart extends AEBasePart implements IGridTick
 
     @Override
     public TickingRequest getTickingRequest(IGridNode node) {
-        return new TickingRequest(TickRates.AnnihilationPlane, false,
-                true);
+        return new TickingRequest(TickRates.AnnihilationPlane, false);
     }
 
     @Override

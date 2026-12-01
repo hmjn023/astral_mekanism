@@ -1,5 +1,6 @@
 package astral_mekanism.block.gui.appliedmachine;
 
+import mekanism.client.recipe_viewer.type.RecipeViewerRecipeType;
 import org.jetbrains.annotations.NotNull;
 
 import astral_mekanism.block.blockentity.appliedmachine.BEAppliedNeutronActivator;
@@ -8,7 +9,6 @@ import mekanism.client.gui.GuiMekanismTile;
 import mekanism.client.gui.element.GuiUpArrow;
 import mekanism.client.gui.element.progress.GuiProgress;
 import mekanism.client.gui.element.progress.ProgressType;
-import mekanism.client.jei.MekanismJEIRecipeType;
 import mekanism.common.inventory.container.tile.MekanismTileContainer;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
@@ -30,13 +30,13 @@ public class GuiAppliedNeutronActivator
         addRenderableWidget(new GuiMEKeySlot(this, 115, 34, tile::getMeStorage, tile::getOutputKey));
         addRenderableWidget(new GuiUpArrow(this, 68, 38));
         addRenderableWidget(new GuiProgress(tile::getActive, ProgressType.BAR, this, 86, 38))
-                .jeiCategories(MekanismJEIRecipeType.ACTIVATING);
+                .recipeViewerCategories(RecipeViewerRecipeType.ACTIVATING);
     }
 
     @Override
     protected void drawForegroundText(@NotNull GuiGraphics guiGraphics, int mouseX, int mouseY) {
-        drawString(guiGraphics, title, titleLabelX, titleLabelY, titleTextColor());
-        drawString(guiGraphics, playerInventoryTitle, inventoryLabelX, inventoryLabelY, titleTextColor());
+        guiGraphics.drawString(font(), title, titleLabelX, titleLabelY, titleTextColor(), false);
+        renderInventoryText(guiGraphics);
         super.drawForegroundText(guiGraphics, mouseX, mouseY);
     }
 

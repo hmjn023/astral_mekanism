@@ -1,0 +1,11 @@
+{
+  "type": "mekanism:enriching",
+  "input": {
+    "count": 1,
+    "tag": "astral_mekanism:shining_dusts/redstone"
+  },
+  "output": {
+    "count": 6,
+    "id": "minecraft:redstone"
+  }
+}

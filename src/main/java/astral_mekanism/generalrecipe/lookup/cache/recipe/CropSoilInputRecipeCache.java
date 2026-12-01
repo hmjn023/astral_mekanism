@@ -6,12 +6,11 @@ import org.jetbrains.annotations.Nullable;
 
 import astral_mekanism.generalrecipe.IUnifiedRecipeType;
 import astral_mekanism.generalrecipe.recipe.CropSoilRecipe;
-import net.minecraft.world.Container;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-import net.minecraftforge.fluids.FluidStack;
+import net.neoforged.neoforge.fluids.FluidStack;
 
-public class CropSoilInputRecipeCache extends GeneralInputRecipeCache<Container, CropSoilRecipe> {
+public class CropSoilInputRecipeCache extends GeneralInputRecipeCache<CropSoilRecipe> {
 
     private List<CropSoilRecipe> allRecipes = List.of();
 
@@ -26,18 +25,8 @@ public class CropSoilInputRecipeCache extends GeneralInputRecipeCache<Container,
     }
 
     @Override
-    public void initCacheIfNeeded(Level world) {
-        createCache(world);
-    }
-
-    private void createCache(Level world) {
-        if (allRecipes.isEmpty() && world != null) {
-            allRecipes = CropSoilRecipe.getAllRecipes(world.getRecipeManager());
-        }
-    }
-
-    @Override
     protected void initCache(List<CropSoilRecipe> recipes) {
+        allRecipes = recipes;
     }
 
     public boolean containsRecipeCrop(Level world, ItemStack cropStack) {
@@ -61,7 +50,7 @@ public class CropSoilInputRecipeCache extends GeneralInputRecipeCache<Container,
             return false;
         }
         initCacheIfNeeded(world);
-        return allRecipes.stream().filter(r -> r.getWater().test(fluidStack)).findFirst().isPresent();
+        return allRecipes.stream().anyMatch(recipe -> recipe.getWater().testType(fluidStack));
     }
 
     public boolean containsCropOther(Level world, ItemStack cropStack, ItemStack soilStack, FluidStack fluidStack) {

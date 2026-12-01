@@ -9,9 +9,9 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-import com.jerry.mekanism_extras.common.registries.ExtraBlockTypes;
-import com.jerry.mekanism_extras.common.tier.ExtraFactoryTier;
-import com.jerry.mekanism_extras.common.util.ExtraEnumUtils;
+import com.jerry.mekextras.common.registries.ExtraBlockTypes;
+import com.jerry.mekextras.common.tier.ExtraFactoryTier;
+import com.jerry.mekextras.common.util.ExtraEnumUtils;
 
 import astral_mekanism.enums.AMEUpgrade;
 import mekanism.api.Upgrade;

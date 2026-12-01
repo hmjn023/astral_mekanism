@@ -6,20 +6,20 @@ import java.util.function.BiPredicate;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import com.jerry.mekanism_extras.api.ExtraUpgrade;
+import com.jerry.mekextras.api.ExtraUpgrade;
 
 import astral_mekanism.integration.AMEEmpowered;
 import astral_mekanism.recipes.cachedRecipe.FormulizedItemGasToItemCachedRecipe;
+import astral_mekanism.util.AMESideConfig;
 import mekanism.api.AutomationType;
 import mekanism.api.IContentsListener;
 import mekanism.api.Upgrade;
-import mekanism.api.chemical.ChemicalTankBuilder;
-import mekanism.api.chemical.gas.Gas;
-import mekanism.api.chemical.gas.GasStack;
-import mekanism.api.chemical.gas.IGasTank;
-import mekanism.api.math.FloatingLong;
-import mekanism.api.providers.IBlockProvider;
-import mekanism.api.recipes.ItemStackGasToItemStackRecipe;
+import mekanism.api.chemical.BasicChemicalTank;
+import mekanism.api.chemical.ChemicalStack;
+import mekanism.api.chemical.IChemicalTank;
+import mekanism.api.functions.ConstantPredicates;
+import net.minecraft.core.Holder;
+import mekanism.api.recipes.ItemStackChemicalToItemStackRecipe;
 import mekanism.api.recipes.cache.CachedRecipe;
 import mekanism.api.recipes.cache.CachedRecipe.OperationTracker.RecipeError;
 import mekanism.api.recipes.inputs.IInputHandler;
@@ -45,25 +45,25 @@ import mekanism.common.inventory.container.sync.SyncableInt;
 import mekanism.common.inventory.slot.EnergyInventorySlot;
 import mekanism.common.inventory.slot.InputInventorySlot;
 import mekanism.common.inventory.slot.OutputInventorySlot;
-import mekanism.common.inventory.slot.chemical.GasInventorySlot;
+import mekanism.common.inventory.slot.chemical.ChemicalInventorySlot;
 import mekanism.common.inventory.warning.WarningTracker.WarningType;
 import mekanism.common.lib.transmitter.TransmissionType;
 import mekanism.common.recipe.lookup.IDoubleRecipeLookupHandler.ItemChemicalRecipeLookupHandler;
 import mekanism.common.recipe.lookup.IRecipeLookupHandler.ConstantUsageRecipeLookupHandler;
-import mekanism.common.tile.component.TileComponentConfig;
 import mekanism.common.tile.component.TileComponentEjector;
 import mekanism.common.tile.prefab.TileEntityProgressMachine;
 import mekanism.common.util.MekanismUtils;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 
 public abstract class BEEssentialItemGasToItemProgressMachine
-        extends TileEntityProgressMachine<ItemStackGasToItemStackRecipe> implements
-        ItemChemicalRecipeLookupHandler<Gas, GasStack, ItemStackGasToItemStackRecipe>,
+        extends TileEntityProgressMachine<ItemStackChemicalToItemStackRecipe> implements
+        ItemChemicalRecipeLookupHandler<ItemStackChemicalToItemStackRecipe>,
         ConstantUsageRecipeLookupHandler {
 
     private static final List<RecipeError> TRACKED_ERROR_TYPES = List.of(
@@ -78,11 +78,11 @@ public abstract class BEEssentialItemGasToItemProgressMachine
     @WrappingComputerMethod(wrapper = ComputerChemicalTankWrapper.class, methodNames = { "getChemical",
             "getChemicalCapacity", "getChemicalNeeded",
             "getChemicalFilledPercentage" }, docPlaceholder = "gas tank")
-    public IGasTank gasTank;
+    public IChemicalTank gasTank;
 
     protected final IOutputHandler<@NotNull ItemStack> outputHandler;
     protected final IInputHandler<@NotNull ItemStack> itemInputHandler;
-    protected final IInputHandler<GasStack> gasInputHandler;
+    protected final IInputHandler<ChemicalStack> gasInputHandler;
 
     protected final int baseMultiply;
     protected int multiply;
@@ -93,19 +93,18 @@ public abstract class BEEssentialItemGasToItemProgressMachine
     @WrappingComputerMethod(wrapper = ComputerIInventorySlotWrapper.class, methodNames = "getOutput", docPlaceholder = "output slot")
     OutputInventorySlot outputSlot;
     @WrappingComputerMethod(wrapper = ComputerIInventorySlotWrapper.class, methodNames = "getChemicalItem", docPlaceholder = "secondary input slot")
-    GasInventorySlot secondarySlot;
+    ChemicalInventorySlot secondarySlot;
     @WrappingComputerMethod(wrapper = ComputerIInventorySlotWrapper.class, methodNames = "getEnergyItem", docPlaceholder = "energy slot")
     EnergyInventorySlot energySlot;
     protected int baselineMaxOperations = 1;
 
-    public BEEssentialItemGasToItemProgressMachine(IBlockProvider blockProvider, BlockPos pos, BlockState state,
+    public BEEssentialItemGasToItemProgressMachine(Holder<Block> blockProvider, BlockPos pos, BlockState state,
             int baseMultiply) {
         super(blockProvider, pos, state, TRACKED_ERROR_TYPES, 200);
-        configComponent = new TileComponentConfig(this, TransmissionType.ITEM, TransmissionType.GAS,
-                TransmissionType.ENERGY);
-        configComponent.setupItemIOExtraConfig(inputSlot, outputSlot, secondarySlot, energySlot);
-        configComponent.setupInputConfig(TransmissionType.GAS, gasTank);
-        configComponent.setupInputConfig(TransmissionType.ENERGY, energyContainer);
+
+        AMESideConfig.setupItemIOExtraConfig(configComponent, inputSlot, outputSlot, secondarySlot, energySlot);
+        AMESideConfig.setupInputConfig(configComponent, TransmissionType.CHEMICAL, gasTank);
+        AMESideConfig.setupInputConfig(configComponent, TransmissionType.ENERGY, energyContainer);
 
         ejectorComponent = new TileComponentEjector(this);
         ejectorComponent.setOutputData(configComponent, TransmissionType.ITEM);
@@ -120,12 +119,12 @@ public abstract class BEEssentialItemGasToItemProgressMachine
 
     @NotNull
     @Override
-    public IChemicalTankHolder<Gas, GasStack, IGasTank> getInitialGasTanks(IContentsListener listener,
-            IContentsListener recipeCacheListener) {
-        ChemicalTankHelper<Gas, GasStack, IGasTank> builder = ChemicalTankHelper
-                .forSideGasWithConfig(this::getDirection, this::getConfig);
-        BiPredicate<@NotNull Gas, @NotNull AutomationType> canExtract = ChemicalTankBuilder.GAS.notExternal;
-        builder.addTank(gasTank = ChemicalTankBuilder.GAS.create(MAX_GAS, canExtract,
+    public IChemicalTankHolder getInitialChemicalTanks(IContentsListener listener,
+            IContentsListener recipeCacheListener, IContentsListener recipeCacheUnpauseListener) {
+        ChemicalTankHelper builder = ChemicalTankHelper
+                .forSideWithConfig(this);
+        BiPredicate<@NotNull ChemicalStack, @NotNull AutomationType> canExtract = ConstantPredicates.notExternal();
+        builder.addTank(gasTank = BasicChemicalTank.createModern(MAX_GAS, canExtract,
                 (gas, automationType) -> containsRecipeBA(inputSlot.getStack(), gas),
                 this::containsRecipeB, recipeCacheListener));
         return builder.build();
@@ -134,23 +133,23 @@ public abstract class BEEssentialItemGasToItemProgressMachine
     @NotNull
     @Override
     protected IEnergyContainerHolder getInitialEnergyContainers(IContentsListener listener,
-            IContentsListener recipeCacheListener) {
-        EnergyContainerHelper builder = EnergyContainerHelper.forSideWithConfig(this::getDirection, this::getConfig);
-        builder.addContainer(energyContainer = MachineEnergyContainer.input(this, listener));
+            IContentsListener recipeCacheListener, IContentsListener recipeCacheUnpauseListener) {
+        EnergyContainerHelper builder = EnergyContainerHelper.forSideWithConfig(this);
+        builder.addContainer(energyContainer = MachineEnergyContainer.input(this, recipeCacheUnpauseListener));
         return builder.build();
     }
 
     @NotNull
     @Override
     protected IInventorySlotHolder getInitialInventory(IContentsListener listener,
-            IContentsListener recipeCacheListener) {
-        InventorySlotHelper builder = InventorySlotHelper.forSideWithConfig(this::getDirection, this::getConfig);
+            IContentsListener recipeCacheListener, IContentsListener recipeCacheUnpauseListener) {
+        InventorySlotHelper builder = InventorySlotHelper.forSideWithConfig(this);
         builder.addSlot(inputSlot = InputInventorySlot.at(item -> containsRecipeAB(item, gasTank.getStack()),
                 this::containsRecipeA, recipeCacheListener, 64, 17))
                 .tracksWarnings(slot -> slot.warning(WarningType.NO_MATCHING_RECIPE,
                         getWarningCheck(RecipeError.NOT_ENOUGH_INPUT)));
-        builder.addSlot(secondarySlot = GasInventorySlot.fillOrConvert(gasTank, this::getLevel, listener, 64, 53));
-        builder.addSlot(outputSlot = OutputInventorySlot.at(listener, 116, 35))
+        builder.addSlot(secondarySlot = ChemicalInventorySlot.fillOrConvert(gasTank, this::getLevel, listener, 64, 53));
+        builder.addSlot(outputSlot = OutputInventorySlot.at(recipeCacheUnpauseListener, 116, 35))
                 .tracksWarnings(slot -> slot.warning(WarningType.NO_SPACE_IN_OUTPUT,
                         getWarningCheck(RecipeError.NOT_ENOUGH_OUTPUT_SPACE)));
         builder.addSlot(
@@ -159,28 +158,29 @@ public abstract class BEEssentialItemGasToItemProgressMachine
     }
 
     @Override
-    protected void onUpdateServer() {
-        super.onUpdateServer();
+    protected boolean onUpdateServer() {
+        boolean sendUpdate = super.onUpdateServer();
         energySlot.fillContainerOrConvert();
         secondarySlot.fillTankOrConvert();
         recipeCacheLookupMonitor.updateAndProcess();
+        return sendUpdate;
     }
 
     @Nullable
     @Override
-    public ItemStackGasToItemStackRecipe getRecipe(int cacheIndex) {
+    public ItemStackChemicalToItemStackRecipe getRecipe(int cacheIndex) {
         return findFirstRecipe(itemInputHandler, gasInputHandler);
     }
 
     @NotNull
     @Override
-    public CachedRecipe<ItemStackGasToItemStackRecipe> createNewCachedRecipe(
-            @NotNull ItemStackGasToItemStackRecipe recipe, int cacheIndex) {
+    public CachedRecipe<ItemStackChemicalToItemStackRecipe> createNewCachedRecipe(
+            @NotNull ItemStackChemicalToItemStackRecipe recipe, int cacheIndex) {
 
-        CachedRecipe<ItemStackGasToItemStackRecipe> cachedRecipe = new FormulizedItemGasToItemCachedRecipe(recipe,
+        CachedRecipe<ItemStackChemicalToItemStackRecipe> cachedRecipe = new FormulizedItemGasToItemCachedRecipe(recipe,
                 recheckAllRecipeErrors, itemInputHandler, gasInputHandler, outputHandler, multiply)
                 .setErrorsChanged(this::onErrorsChanged)
-                .setCanHolderFunction(() -> MekanismUtils.canFunction(this))
+                .setCanHolderFunction(this::canFunction)
                 .setActive(this::setActive)
                 .setEnergyRequirements(energyContainer::getEnergyPerTick, energyContainer)
                 .setRequiredTicks(this::getTicksRequired)
@@ -195,9 +195,9 @@ public abstract class BEEssentialItemGasToItemProgressMachine
         super.recalculateUpgrades(upgrade);
         if (upgrade == ExtraUpgrade.STACK) {
             baselineMaxOperations = 1 << upgradeComponent.getUpgrades(ExtraUpgrade.STACK);
-        } else if (upgrade == Upgrade.GAS) {
+        } else if (upgrade == Upgrade.CHEMICAL) {
             multiply = (int) Math.min(1, (baseMultiply * Math.pow(MekanismConfig.general.maxUpgradeMultiplier.get(),
-                    -upgradeComponent.getUpgrades(Upgrade.GAS) / 8d)));
+                    -upgradeComponent.getUpgrades(Upgrade.CHEMICAL) / 8d)));
         } else if (AMEEmpowered.empoweredIsLoaded()) {
             AMEEmpowered.recalculateUpgrades(this, upgrade, baseTicksRequired, v -> ticksRequired = v);
         } else if (upgrade == Upgrade.SPEED) {
@@ -220,27 +220,27 @@ public abstract class BEEssentialItemGasToItemProgressMachine
     }
 
     @Override
-    public boolean isConfigurationDataCompatible(BlockEntityType<?> tileType) {
+    public boolean isConfigurationDataCompatible(Block block) {
         // Allow exact match or factories of the same type (as we will just ignore the
         // extra data)
-        return super.isConfigurationDataCompatible(tileType)
-                || MekanismUtils.isSameTypeFactory(getBlockType(), tileType);
+        return super.isConfigurationDataCompatible(block)
+                || MekanismUtils.isSameTypeFactory(getBlockHolder(), block);
     }
 
     @Override
-    public void load(@NotNull CompoundTag nbt) {
-        super.load(nbt);
+    public void loadAdditional(@NotNull CompoundTag nbt, HolderLookup.Provider registries) {
+        super.loadAdditional(nbt, registries);
     }
 
     @Override
-    public void saveAdditional(@NotNull CompoundTag nbtTags) {
-        super.saveAdditional(nbtTags);
+    public void saveAdditional(@NotNull CompoundTag nbtTags, HolderLookup.Provider registries) {
+        super.saveAdditional(nbtTags, registries);
     }
 
     // Methods relating to IComputerTile
     @ComputerMethod(methodDescription = ComputerConstants.DESCRIPTION_GET_ENERGY_USAGE)
-    FloatingLong getEnergyUsage() {
-        return getActive() ? energyContainer.getEnergyPerTick() : FloatingLong.ZERO;
+    long getEnergyUsage() {
+        return getActive() ? energyContainer.getEnergyPerTick() : 0L;
     }
 
     @ComputerMethod(requiresPublicSecurity = true, methodDescription = "Empty the contents of the gas tank into the environment")

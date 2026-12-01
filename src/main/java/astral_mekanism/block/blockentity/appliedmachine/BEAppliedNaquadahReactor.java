@@ -1,8 +1,8 @@
 package astral_mekanism.block.blockentity.appliedmachine;
 
-import com.jerry.generator_extras.common.config.GenLoadConfig;
-import com.jerry.generator_extras.common.genregistries.ExtraGenGases;
-import com.jerry.mekanism_extras.common.registries.ExtraGases;
+import com.jerry.genextras.common.config.GeneratorsExtraConfig;
+import com.jerry.genextras.common.registries.GenExtraChemicals;
+import com.jerry.mekextras.common.registries.ExtraChemicals;
 
 import appeng.api.config.Actionable;
 import appeng.api.networking.security.IActionSource;
@@ -10,42 +10,43 @@ import appeng.api.storage.MEStorage;
 import astral_mekanism.AMEConstants;
 import astral_mekanism.block.blockentity.appliedmachine.prefab.BEAbstractAppliedMixingReactor;
 import me.ramidzkh.mekae2.ae2.MekanismKey;
-import mekanism.api.providers.IBlockProvider;
+import net.minecraft.core.Holder;
 import mekanism.common.util.HeatUtils;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 
 public class BEAppliedNaquadahReactor extends BEAbstractAppliedMixingReactor {
 
-    public BEAppliedNaquadahReactor(IBlockProvider blockProvider, BlockPos pos, BlockState state) {
+    public BEAppliedNaquadahReactor(Holder<Block> blockProvider, BlockPos pos, BlockState state) {
         super(blockProvider, pos, state);
     }
 
     @Override
     protected MekanismKey getMixedFuelKey() {
-        return MekanismKey.of(ExtraGases.NAQUADAH_URANIUM_FUEL.getStack(1));
+        return MekanismKey.of(ExtraChemicals.NAQUADAH_URANIUM_FUEL.asStack(1));
     }
 
     @Override
     protected MekanismKey getLeftFuelKey() {
-        return MekanismKey.of(ExtraGases.RICH_NAQUADAH_FUEL.getStack(1));
+        return MekanismKey.of(ExtraChemicals.RICH_NAQUADAH_FUEL.asStack(1));
     }
 
     @Override
     protected MekanismKey getRightFuelKey() {
-        return MekanismKey.of(ExtraGases.RICH_URANIUM_FUEL.getStack(1));
+        return MekanismKey.of(ExtraChemicals.RICH_URANIUM_FUEL.asStack(1));
     }
 
     @Override
     protected MekanismKey getSteamKey() {
-        return MekanismKey.of(ExtraGenGases.POLONIUM_CONTAINING_STEAM.getStack(1));
+        return MekanismKey.of(GenExtraChemicals.POLONIUM_CONTAINING_STEAM.asStack(1));
     }
 
     @Override
     protected void heat(long burned) {
         heatCapacitor
-                .handleHeat(GenLoadConfig.generatorConfig.energyPerReactorFuel.get().multiply(burned).doubleValue());
+                .handleHeat((double) GeneratorsExtraConfig.extraGenerators.energyPerReactorFuel.get() * burned);
     }
 
     @Override
@@ -79,7 +80,7 @@ public class BEAppliedNaquadahReactor extends BEAbstractAppliedMixingReactor {
 
     @Override
     protected double getInverseConductionCoefficient() {
-        return 1 / GenLoadConfig.generatorConfig.reactorCasingThermalConductivity.get();
+        return 1 / GeneratorsExtraConfig.extraGenerators.reactorCasingThermalConductivity.get();
     }
 
 }

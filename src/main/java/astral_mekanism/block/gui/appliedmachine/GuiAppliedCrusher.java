@@ -1,8 +1,9 @@
 package astral_mekanism.block.gui.appliedmachine;
 
+import mekanism.client.recipe_viewer.type.IRecipeViewerRecipeType;
+import mekanism.client.recipe_viewer.type.RecipeViewerRecipeType;
 import astral_mekanism.block.blockentity.appliedmachine.BEAppliedCrusher;
 import astral_mekanism.block.gui.appliedmachine.prefab.GuiAppliedSingleToSingleEnergizedMachine;
-import mekanism.client.jei.MekanismJEIRecipeType;
 import mekanism.common.inventory.container.tile.MekanismTileContainer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
@@ -14,8 +15,8 @@ public class GuiAppliedCrusher extends GuiAppliedSingleToSingleEnergizedMachine<
     }
 
     @Override
-    protected MekanismJEIRecipeType<?>[] getJEIJeiRecipeTypes() {
-        return new MekanismJEIRecipeType[] { MekanismJEIRecipeType.CRUSHING };
+    protected IRecipeViewerRecipeType<?>[] getJEIJeiRecipeTypes() {
+        return new IRecipeViewerRecipeType[] { RecipeViewerRecipeType.CRUSHING };
     }
 
 }

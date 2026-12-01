@@ -11,7 +11,7 @@ import mekanism.client.gui.element.bar.GuiChemicalBar;
 import mekanism.client.gui.element.bar.GuiVerticalPowerBar;
 import mekanism.client.gui.element.gauge.GaugeType;
 import mekanism.client.gui.element.gauge.GuiFluidGauge;
-import mekanism.client.gui.element.gauge.GuiGasGauge;
+import mekanism.client.gui.element.gauge.GuiChemicalGauge;
 import mekanism.client.gui.element.progress.GuiProgress;
 import mekanism.client.gui.element.progress.ProgressType;
 import mekanism.client.gui.element.tab.GuiEnergyTab;
@@ -38,12 +38,12 @@ public class GuiInfusingCondensentrator<BE extends BEAbstractInfusingCondensentr
         addRenderableWidget(new GuiProgress(tile::getActive, ProgressType.RIGHT, this, 72, 37))
                 .warning(WarningType.INPUT_DOESNT_PRODUCE_OUTPUT,
                         tile.getWarningCheck(RecipeError.INPUT_DOESNT_PRODUCE_OUTPUT))
-                .jeiCategories(AMEJEIRecipeType.INFUSING_CONDENSE);
-        addRenderableWidget(new GuiChemicalBar<>(this,
-                GuiChemicalBar.getProvider(tile.getInfusionTank(), tile.getInfusionTanks(null)), 7, 15, 4, 52, false))
+                .recipeViewerCategories(AMEJEIRecipeType.INFUSING_CONDENSE);
+        addRenderableWidget(new GuiChemicalBar(this,
+                GuiChemicalBar.getProvider(tile.getInfusionTank(), tile.getChemicalTanks(null)), 7, 15, 4, 52, false))
                 .warning(WarningType.NO_MATCHING_RECIPE, tile.getWarningCheck(RecipeError.NOT_ENOUGH_SECONDARY_INPUT));
         addRenderableWidget(new GuiDumpButton<>(this, tile, 16, 59));
-        addRenderableWidget(new GuiGasGauge(tile::getGasTank, () -> tile.getGasTanks(null),
+        addRenderableWidget(new GuiChemicalGauge(tile::getGasTank, () -> tile.getChemicalTanks(null),
                 GaugeType.STANDARD, this, 50, 12));
         addRenderableWidget(new GuiFluidGauge(tile::getOutputTank, () -> tile.getFluidTanks(null),
                 GaugeType.STANDARD, this, 108, 12));
@@ -52,7 +52,7 @@ public class GuiInfusingCondensentrator<BE extends BEAbstractInfusingCondensentr
     @Override
     protected void drawForegroundText(@NotNull GuiGraphics guiGraphics, int mouseX, int mouseY) {
         renderTitleText(guiGraphics);
-        drawString(guiGraphics, playerInventoryTitle, inventoryLabelX, inventoryLabelY, titleTextColor());
+        renderInventoryText(guiGraphics);
         super.drawForegroundText(guiGraphics, mouseX, mouseY);
     }
 

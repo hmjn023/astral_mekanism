@@ -1,0 +1,17 @@
+{
+    "type": "evolvedmekanism:chemixing",
+    "extra_input": {
+        "item": "ae2:singularity",
+        "count": 16
+    },
+    "chemical_input": {
+        "amount": 1000,
+        "chemical": "astral_mekanism:astral_ether"
+    },
+    "main_input": {
+        "item": "minecraft:diamond"
+    },
+    "output": {
+        "id": "astral_mekanism:astral_diamond"
+    }
+}

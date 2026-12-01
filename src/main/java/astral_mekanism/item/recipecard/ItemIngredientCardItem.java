@@ -1,7 +1,10 @@
 package astral_mekanism.item.recipecard;
 
+import java.util.Set;
+
 import appeng.api.stacks.AEItemKey;
-import appeng.items.contents.CellConfig;
+import appeng.api.stacks.AEKeyType;
+import astral_mekanism.item.cell.AMECellConfig;
 import appeng.util.ConfigInventory;
 import net.minecraft.world.item.ItemStack;
 
@@ -12,7 +15,7 @@ public class ItemIngredientCardItem extends AbstractCardItem {
     }
 
     public ConfigInventory getConfigInventory(ItemStack is) {
-        return CellConfig.create(AEItemKey::is, is, 1);
+        return AMECellConfig.create(is, 1, Set.of(AEKeyType.items()));
     }
 
     public AEItemKey getKey(ItemStack is) {

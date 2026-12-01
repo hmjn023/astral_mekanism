@@ -4,28 +4,29 @@ import java.util.function.Predicate;
 
 import org.jetbrains.annotations.Nullable;
 
-import com.jerry.mekanism_extras.api.ExtraUpgrade;
+import com.jerry.mekextras.api.ExtraUpgrade;
 
 import astral_mekanism.block.blockentity.basemachine.BEAMEElectrolyticSeparator;
 import astral_mekanism.integration.AMEEmpowered;
 import mekanism.api.IContentsListener;
 import mekanism.api.Upgrade;
 import mekanism.api.math.MathUtils;
-import mekanism.api.providers.IBlockProvider;
+import net.minecraft.core.Holder;
 import mekanism.common.capabilities.fluid.BasicFluidTank;
 import mekanism.common.capabilities.fluid.VariableCapacityFluidTank;
 import mekanism.common.inventory.container.MekanismContainer;
 import mekanism.common.inventory.container.sync.SyncableInt;
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraftforge.fluids.FluidStack;
+import net.neoforged.neoforge.fluids.FluidStack;
 
 public class BEEnchantedElectrolyticSeparator extends BEAMEElectrolyticSeparator {
 
     private int baselineMaxOperations = 200;
     private int fluidTankCapacity = 200 * 5000;
 
-    public BEEnchantedElectrolyticSeparator(IBlockProvider blockProvider, BlockPos pos, BlockState state) {
+    public BEEnchantedElectrolyticSeparator(Holder<Block> blockProvider, BlockPos pos, BlockState state) {
         super(blockProvider, pos, state);
     }
 

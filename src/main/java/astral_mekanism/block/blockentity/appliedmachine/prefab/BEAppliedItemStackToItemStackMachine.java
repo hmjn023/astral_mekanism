@@ -10,17 +10,19 @@ import appeng.api.storage.MEStorage;
 import astral_mekanism.block.blockentity.interf.applied.IAppliedSingleToSingleMachine;
 import astral_mekanism.item.recipecard.ItemIngredientCardItem;
 import mekanism.api.IContentsListener;
-import mekanism.api.providers.IBlockProvider;
+import net.minecraft.core.Holder;
 import mekanism.api.recipes.ItemStackToItemStackRecipe;
 import mekanism.common.CommonWorldTickHandler;
 import mekanism.common.capabilities.holder.slot.IInventorySlotHolder;
 import mekanism.common.capabilities.holder.slot.InventorySlotHelper;
 import mekanism.common.inventory.slot.BasicInventorySlot;
 import mekanism.common.recipe.IMekanismRecipeTypeProvider;
-import mekanism.common.util.MekanismUtils;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.RecipeHolder;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.item.crafting.SingleRecipeInput;
 
 public abstract class BEAppliedItemStackToItemStackMachine extends BEAppliedEnergizedMachine
         implements IAppliedSingleToSingleMachine {
@@ -31,7 +33,7 @@ public abstract class BEAppliedItemStackToItemStackMachine extends BEAppliedEner
     private long inputAmount;
     private long outputAmount;
 
-    public BEAppliedItemStackToItemStackMachine(IBlockProvider blockProvider, BlockPos pos, BlockState state,
+    public BEAppliedItemStackToItemStackMachine(Holder<Block> blockProvider, BlockPos pos, BlockState state,
             long fePerProcess) {
         super(blockProvider, pos, state, fePerProcess);
     }
@@ -55,7 +57,8 @@ public abstract class BEAppliedItemStackToItemStackMachine extends BEAppliedEner
         outputAmount = 0;
     }
 
-    private void recalculateRecipeInfo() {
+    @Override
+    protected void recalculateRecipeInfo() {
         if (cardSlot.isEmpty()) {
             removeRecipeInfo();
             return;
@@ -66,7 +69,7 @@ public abstract class BEAppliedItemStackToItemStackMachine extends BEAppliedEner
             if (key != null && hasLevel()) {
                 ItemStack stack = key.toStack(0x3fffffff);
                 level.getRecipeManager().getAllRecipesFor(getRecipeType().getRecipeType())
-                        .stream().filter(r -> r.test(stack)).findFirst()
+                        .stream().map(RecipeHolder::value).filter(r -> r.test(stack)).findFirst()
                         .ifPresentOrElse(r -> {
                             inputKey = key;
                             inputAmount = r.getInput().getNeededAmount(stack);
@@ -81,15 +84,15 @@ public abstract class BEAppliedItemStackToItemStackMachine extends BEAppliedEner
         return;
     }
 
-    protected abstract IMekanismRecipeTypeProvider<ItemStackToItemStackRecipe, ?> getRecipeType();
+    protected abstract IMekanismRecipeTypeProvider<SingleRecipeInput, ItemStackToItemStackRecipe, ?> getRecipeType();
 
-    protected void onUpdateServer() {
-        super.onUpdateServer();
+    protected boolean onUpdateServer() {
+        boolean sendUpdate = super.onUpdateServer();
         if (CommonWorldTickHandler.flushTagAndRecipeCaches) {
             recalculateRecipeInfo();
         }
         MEStorage storage = getMeStorage();
-        if (MekanismUtils.canFunction(this) && inputAmount > 0 && storage != null) {
+        if (canFunction() && inputAmount > 0 && storage != null) {
             IActionSource source = IActionSource.ofMachine(this);
             long operations = Math.min(
                     storage.extract(inputKey, Long.MAX_VALUE, Actionable.SIMULATE, source) / inputAmount,
@@ -100,10 +103,11 @@ public abstract class BEAppliedItemStackToItemStackMachine extends BEAppliedEner
                 storage.insert(outputKey, operations * outputAmount, Actionable.MODULATE, source);
                 consumeEnergy(storage, source, operations);
                 setActive(true);
-                return;
+                return sendUpdate;
             }
         }
         setActive(false);
+        return sendUpdate;
     }
 
     public AEKey getInputKey() {

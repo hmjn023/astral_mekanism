@@ -6,7 +6,7 @@ import astral_mekanism.block.block.AttributeIntTier;
 import astral_mekanism.block.blockentity.elements.MekanicalMagmaBlockHeatCapacitor;
 import mekanism.api.IContentsListener;
 import mekanism.api.heat.HeatAPI.HeatTransfer;
-import mekanism.api.providers.IBlockProvider;
+import net.minecraft.core.Holder;
 import mekanism.common.block.attribute.Attribute;
 import mekanism.common.capabilities.heat.CachedAmbientTemperature;
 import mekanism.common.capabilities.holder.heat.HeatCapacitorHelper;
@@ -15,6 +15,7 @@ import mekanism.common.inventory.container.MekanismContainer;
 import mekanism.common.inventory.container.sync.SyncableDouble;
 import mekanism.common.tile.base.TileEntityMekanism;
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 
 public class BEMekanicalMagmaBlock extends TileEntityMekanism {
@@ -24,13 +25,13 @@ public class BEMekanicalMagmaBlock extends TileEntityMekanism {
     private double lastEnvironmentLoss;
     private double lastTransferLoss;
 
-    public BEMekanicalMagmaBlock(IBlockProvider blockProvider, BlockPos pos, BlockState state) {
+    public BEMekanicalMagmaBlock(Holder<Block> blockProvider, BlockPos pos, BlockState state) {
         super(blockProvider, pos, state);
     }
 
     @Override
     protected void presetVariables() {
-        tier = Attribute.get(getBlockType(), AttributeIntTier.class).tier;
+        tier = Attribute.get(getBlockHolder().value(), AttributeIntTier.class).tier;
     }
 
     @Nullable
@@ -42,11 +43,12 @@ public class BEMekanicalMagmaBlock extends TileEntityMekanism {
     }
 
     @Override
-    protected void onUpdateServer(){
-        super.onUpdateServer();
+    protected boolean onUpdateServer() {
+        boolean sendUpdate = super.onUpdateServer();
         HeatTransfer loss = simulate();
         lastEnvironmentLoss = loss.environmentTransfer();
         lastTransferLoss = loss.adjacentTransfer();
+        return sendUpdate;
     }
 
     public double getLastTransferLoss() {

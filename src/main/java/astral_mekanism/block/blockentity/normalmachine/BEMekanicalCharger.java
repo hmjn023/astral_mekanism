@@ -5,7 +5,7 @@ import java.util.List;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import com.jerry.mekanism_extras.api.ExtraUpgrade;
+import com.jerry.mekextras.api.ExtraUpgrade;
 
 import appeng.recipes.handlers.ChargerRecipe;
 import astral_mekanism.block.blockentity.base.BlockEntityProgressMachine;
@@ -17,10 +17,11 @@ import astral_mekanism.generalrecipe.cachedrecipe.MekanicalChargingCachedRecipe;
 import astral_mekanism.generalrecipe.lookup.cache.recipe.SingleInputGeneralRecipeCache.GeneralSingleItem;
 import astral_mekanism.generalrecipe.lookup.handler.IUnifiedSingelRecipeLookupHandler;
 import astral_mekanism.integration.AMEEmpowered;
+import astral_mekanism.util.AMESideConfig;
 import mekanism.api.IContentsListener;
 import mekanism.api.Upgrade;
-import mekanism.api.math.FloatingLong;
-import mekanism.api.providers.IBlockProvider;
+import net.minecraft.core.Holder;
+import net.minecraft.core.HolderLookup;
 import mekanism.api.recipes.cache.CachedRecipe.OperationTracker.RecipeError;
 import mekanism.api.recipes.inputs.IInputHandler;
 import mekanism.api.recipes.inputs.InputHelper;
@@ -36,18 +37,17 @@ import mekanism.common.inventory.slot.InputInventorySlot;
 import mekanism.common.inventory.slot.OutputInventorySlot;
 import mekanism.common.inventory.warning.WarningTracker.WarningType;
 import mekanism.common.lib.transmitter.TransmissionType;
-import mekanism.common.tile.component.TileComponentConfig;
 import mekanism.common.tile.component.TileComponentEjector;
 import mekanism.common.upgrade.MachineUpgradeData;
 import mekanism.common.util.MekanismUtils;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.Container;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 
 public class BEMekanicalCharger extends BlockEntityProgressMachine<ChargerRecipe> implements
-        IUnifiedSingelRecipeLookupHandler<ItemStack, ChargerRecipe, GeneralSingleItem<Container, ChargerRecipe>>,
+        IUnifiedSingelRecipeLookupHandler<ItemStack, ChargerRecipe, GeneralSingleItem<ChargerRecipe>>,
         IEnergizedMachine {
     private static final List<RecipeError> TRACKED_ERROR_TYPES = List.of(
             RecipeError.NOT_ENOUGH_ENERGY,
@@ -62,13 +62,13 @@ public class BEMekanicalCharger extends BlockEntityProgressMachine<ChargerRecipe
     EnergyInventorySlot energySlot;
     private MachineEnergyContainer<BEMekanicalCharger> energyContainer;
 
-    private FloatingLong energyUsed = FloatingLong.ZERO;
+    private long energyUsed = 0L;
 
-    public BEMekanicalCharger(IBlockProvider blockProvider, BlockPos pos, BlockState state) {
+    public BEMekanicalCharger(Holder<Block> blockProvider, BlockPos pos, BlockState state) {
         super(blockProvider, pos, state, TRACKED_ERROR_TYPES, 10);
-        configComponent = new TileComponentConfig(this, TransmissionType.ITEM, TransmissionType.ENERGY);
-        configComponent.setupItemIOConfig(inputSlot, outputSlot, energySlot);
-        configComponent.setupInputConfig(TransmissionType.ENERGY, energyContainer);
+
+        AMESideConfig.setupItemIOConfig(configComponent, inputSlot, outputSlot, energySlot);
+        AMESideConfig.setupInputConfig(configComponent, TransmissionType.ENERGY, energyContainer);
 
         ejectorComponent = new TileComponentEjector(this);
         ejectorComponent.setOutputData(configComponent, TransmissionType.ITEM);
@@ -81,7 +81,7 @@ public class BEMekanicalCharger extends BlockEntityProgressMachine<ChargerRecipe
     @Override
     protected IEnergyContainerHolder getInitialEnergyContainers(IContentsListener listener,
             IContentsListener recipeCacheListener) {
-        EnergyContainerHelper builder = EnergyContainerHelper.forSideWithConfig(this::getDirection, this::getConfig);
+        EnergyContainerHelper builder = EnergyContainerHelper.forSideWithConfig(this);
         builder.addContainer(energyContainer = MachineEnergyContainer.input(this, listener));
         return builder.build();
     }
@@ -90,7 +90,7 @@ public class BEMekanicalCharger extends BlockEntityProgressMachine<ChargerRecipe
     @Override
     protected IInventorySlotHolder getInitialInventory(IContentsListener listener,
             IContentsListener recipeCacheListener) {
-        InventorySlotHelper builder = InventorySlotHelper.forSideWithConfig(this::getDirection, this::getConfig);
+        InventorySlotHelper builder = InventorySlotHelper.forSideWithConfig(this);
         builder.addSlot(inputSlot = InputInventorySlot.at(this::containsRecipe, recipeCacheListener, 64, 17))
                 .tracksWarnings(slot -> slot.warning(WarningType.NO_MATCHING_RECIPE,
                         getWarningCheck(RecipeError.NOT_ENOUGH_INPUT)));
@@ -103,31 +103,32 @@ public class BEMekanicalCharger extends BlockEntityProgressMachine<ChargerRecipe
     }
 
     @Override
-    protected void onUpdateServer() {
-        super.onUpdateServer();
+    protected boolean onUpdateServer() {
+        boolean sendUpdate = super.onUpdateServer();
         energySlot.fillContainerOrConvert();
         energyUsed = recipeCacheLookupMonitor.updateAndProcess(energyContainer);
+        return sendUpdate;
     }
 
     @NotNull
     @Override
-    public MachineUpgradeData getUpgradeData() {
-        return new MachineUpgradeData(redstone, getControlType(), getEnergyContainer(), getOperatingTicks(), energySlot,
+    public MachineUpgradeData getUpgradeData(HolderLookup.Provider registries) {
+        return new MachineUpgradeData(registries, redstone, getControlType(), getEnergyContainer(), getOperatingTicks(), energySlot,
                 inputSlot, outputSlot, getComponents());
     }
 
-    public FloatingLong getEnergyUsage() {
-        return getActive() ? energyUsed : FloatingLong.ZERO;
+    public long getEnergyUsage() {
+        return getActive() ? energyUsed : 0L;
     }
 
     @Override
-    public boolean isConfigurationDataCompatible(BlockEntityType<?> tileType) {
-        return super.isConfigurationDataCompatible(tileType)
-                || MekanismUtils.isSameTypeFactory(getBlockType(), tileType);
+    public boolean isConfigurationDataCompatible(Block block) {
+        return super.isConfigurationDataCompatible(block)
+                || MekanismUtils.isSameTypeFactory(getBlockHolder(), block);
     }
 
     @Override
-    public @NotNull IUnifiedRecipeTypeProvider<ChargerRecipe, GeneralSingleItem<Container, ChargerRecipe>> getRecipeType() {
+    public @NotNull IUnifiedRecipeTypeProvider<ChargerRecipe, GeneralSingleItem<ChargerRecipe>> getRecipeType() {
         return GeneralRecipeType.CHARGING;
     }
 
@@ -141,7 +142,7 @@ public class BEMekanicalCharger extends BlockEntityProgressMachine<ChargerRecipe
             int cacheIndex) {
         return new MekanicalChargingCachedRecipe(recipe, recheckAllRecipeErrors, inputHandler, outputHandler)
                 .setErrorsChanged(this::onErrorsChanged)
-                .setCanHolderFunction(() -> MekanismUtils.canFunction(this))
+                .setCanHolderFunction(this::canFunction)
                 .setActive(this::setActive)
                 .setEnergyRequirements(energyContainer::getEnergyPerTick, energyContainer)
                 .setRequiredTicks(this::getTicksRequired)

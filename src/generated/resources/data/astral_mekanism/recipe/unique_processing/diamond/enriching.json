@@ -1,0 +1,11 @@
+{
+  "type": "mekanism:enriching",
+  "input": {
+    "count": 1,
+    "tag": "astral_mekanism:shining_dusts/diamond"
+  },
+  "output": {
+    "count": 6,
+    "id": "mekanism:dust_diamond"
+  }
+}

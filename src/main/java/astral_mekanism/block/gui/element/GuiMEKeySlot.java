@@ -1,5 +1,6 @@
 package astral_mekanism.block.gui.element;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Supplier;
 
@@ -55,13 +56,13 @@ public class GuiMEKeySlot extends GuiElement {
             if (key == null) {
                 return;
             }
-            List<Component> tooltips = AEKeyRendering.getTooltip(key);
+            List<Component> tooltips = new ArrayList<>(AEKeyRendering.getTooltip(key));
             MEStorage storage = storageSupplier.get();
             if (storage != null) {
                 tooltips.add(Tooltips.getAmountTooltip(ButtonToolTips.Amount, key,
                         storage.extract(key, Long.MAX_VALUE, Actionable.SIMULATE, IActionSource.empty())));
             }
-            guiGraphics.renderComponentTooltip(getFont(), tooltips, mouseX, mouseY);
+            guiGraphics.renderComponentTooltip(font(), tooltips, mouseX, mouseY);
         }
     }
 }

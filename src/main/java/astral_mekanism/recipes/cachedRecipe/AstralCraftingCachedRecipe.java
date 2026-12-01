@@ -6,18 +6,18 @@ import java.util.function.BooleanSupplier;
 import org.jetbrains.annotations.Nullable;
 
 import astral_mekanism.recipes.recipe.AstralCraftingRecipe;
-import mekanism.api.chemical.gas.GasStack;
+import mekanism.api.chemical.ChemicalStack;
 import mekanism.api.recipes.cache.CachedRecipe;
 import mekanism.api.recipes.inputs.IInputHandler;
 import mekanism.api.recipes.outputs.IOutputHandler;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.fluids.FluidStack;
+import net.neoforged.neoforge.fluids.FluidStack;
 
 public class AstralCraftingCachedRecipe extends CachedRecipe<AstralCraftingRecipe> {
 
     private final IInputHandler<ItemStack>[] itemInputHandlers;
     private final IInputHandler<FluidStack> fluidInputHandler;
-    private final IInputHandler<GasStack> gasInputHandler;
+    private final IInputHandler<ChemicalStack> gasInputHandler;
     private final IOutputHandler<ItemStack> outputHandler;
 
     @Nullable
@@ -25,14 +25,14 @@ public class AstralCraftingCachedRecipe extends CachedRecipe<AstralCraftingRecip
     @Nullable
     private FluidStack fluidRecipeInput;
     @Nullable
-    private GasStack gasRecipeInput;
+    private ChemicalStack gasRecipeInput;
     @Nullable
     private ItemStack recipeOutput;
 
     @SuppressWarnings("unchecked")
     public AstralCraftingCachedRecipe(AstralCraftingRecipe recipe, BooleanSupplier recheckAllErrors,
             IInputHandler<ItemStack>[] itemInputHandlers, IInputHandler<FluidStack> fluidInputHandler,
-            IInputHandler<GasStack> gasInputHandler, IOutputHandler<ItemStack> outputHandler) {
+            IInputHandler<ChemicalStack> gasInputHandler, IOutputHandler<ItemStack> outputHandler) {
         super(recipe, recheckAllErrors);
 
         this.itemInputHandlers = new IInputHandler[25];

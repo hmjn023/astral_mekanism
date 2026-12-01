@@ -23,7 +23,7 @@ public enum AppliedMixingReactorMode {
     }
 
     public AppliedMixingReactorMode getPrev() {
-        return MODES[(ordinal() - 1) % MODES.length];
+        return MODES[Math.floorMod(ordinal() - 1, MODES.length)];
     }
 
     public static AppliedMixingReactorMode byIndex(int i){

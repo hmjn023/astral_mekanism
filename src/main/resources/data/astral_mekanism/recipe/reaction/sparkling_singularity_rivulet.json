@@ -1,0 +1,23 @@
+{
+    "type": "mekanism:reaction",
+    "duration": 60,
+    "energy_required": 10000,
+    "fluid_input": {
+        "amount": 100,
+        "fluid": "astral_mekanism:wisdom_rivulet"
+    },
+    "chemical_input": {
+        "amount": 100,
+        "chemical": "astral_mekanism:singularity_acid"
+    },
+    "chemical_output": {
+        "amount": 100,
+        "id": "astral_mekanism:sparkling_singularity_rivulet"
+    },
+    "item_input": {
+        "item": "mekanism:pellet_antimatter"
+    },
+    "item_output": {
+        "id": "mekanism:pellet_antimatter"
+    }
+}

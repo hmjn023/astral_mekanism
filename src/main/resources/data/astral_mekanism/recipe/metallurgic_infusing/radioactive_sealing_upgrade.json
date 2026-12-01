@@ -1,0 +1,14 @@
+{
+    "type": "mekanism:metallurgic_infusing",
+    "item_input": {
+        "item": "astral_mekanism:ame_upgrade_base"
+    },
+    "chemical_input": {
+        "chemical": "mekanism_extras:lead",
+        "amount": 1000000
+    },
+    "output": {
+        "id": "astral_mekanism:radioactive_sealing_upgrade"
+    },
+    "per_tick_usage": false
+}

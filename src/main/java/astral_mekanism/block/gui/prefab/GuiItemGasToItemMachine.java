@@ -1,5 +1,6 @@
 package astral_mekanism.block.gui.prefab;
 
+import mekanism.client.recipe_viewer.type.IRecipeViewerRecipeType;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -13,9 +14,8 @@ import mekanism.client.gui.element.GuiInnerScreen;
 import mekanism.client.gui.element.bar.GuiBar.IBarInfoHandler;
 import mekanism.client.gui.element.gauge.GaugeType;
 import mekanism.client.gui.element.gauge.GuiEnergyGauge;
-import mekanism.client.gui.element.gauge.GuiGasGauge;
+import mekanism.client.gui.element.gauge.GuiChemicalGauge;
 import mekanism.client.gui.element.tab.GuiEnergyTab;
-import mekanism.client.jei.MekanismJEIRecipeType;
 import mekanism.common.MekanismLang;
 import mekanism.common.inventory.container.tile.MekanismTileContainer;
 import mekanism.common.tile.prefab.TileEntityConfigurableMachine;
@@ -36,7 +36,7 @@ public abstract class GuiItemGasToItemMachine<BE extends TileEntityConfigurableM
     @Override
     protected void addGuiElements() {
         super.addGuiElements();
-        addRenderableWidget(new GuiGasGauge(tile::getInputTank, () -> tile.getGasTanks(null),
+        addRenderableWidget(new GuiChemicalGauge(tile::getInputTank, () -> tile.getChemicalTanks(null),
                 GaugeType.SMALL_MED, this, 7, 11));
         addRenderableWidget(new GuiEnergyGauge(tile.getEnergyContainer(), GaugeType.SMALL_MED, this, 151, 11));
         addRenderableWidget(new GuiCustomDynamicHorizontalRateBar(this, new IBarInfoHandler() {
@@ -59,17 +59,17 @@ public abstract class GuiItemGasToItemMachine<BE extends TileEntityConfigurableM
                         .translate(EnergyDisplay.of(EMConfig.general.aptEnergyConsumption.getOrDefault())));
             }
             return list;
-        }).jeiCategories(jei()));
+        }).recipeViewerCategories(jei()));
         addRenderableWidget(new GuiEnergyTab(this, tile.getEnergyContainer(), tile::getEnergyUsage));
     }
 
     @Override
     protected void drawForegroundText(@NotNull GuiGraphics guiGraphics, int mouseX, int mouseY) {
         renderTitleText(guiGraphics);
-        drawString(guiGraphics, playerInventoryTitle, inventoryLabelX, inventoryLabelY, titleTextColor());
+        renderInventoryText(guiGraphics);
         super.drawForegroundText(guiGraphics, mouseX, mouseY);
     }
 
-    public abstract MekanismJEIRecipeType<?> jei();
+    public abstract IRecipeViewerRecipeType<?> jei();
 
 }

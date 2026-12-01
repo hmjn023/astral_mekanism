@@ -1,0 +1,98 @@
+{
+    "type": "astral_mekanism:astral_crafting",
+    "itemInputA1": {
+        "item": "mekanism:block_refined_obsidian"
+    },
+    "itemInputA2": {
+        "item": "astral_mekanism:alloy_enchanted"
+    },
+    "itemInputA3": {
+        "item": "astral_mekanism:enhanced_control_circuit"
+    },
+    "itemInputA4": {
+        "item": "astral_mekanism:alloy_enchanted"
+    },
+    "itemInputA5": {
+        "item": "mekanism:block_refined_obsidian"
+    },
+    "itemInputB1": {
+        "item": "astral_mekanism:alloy_elastic"
+    },
+    "itemInputB2": {
+        "item": "mekanismgenerators:fusion_reactor_frame",
+        "count": 9
+    },
+    "itemInputB3": {
+        "item": "mekanismgenerators:reactor_glass",
+        "count": 12
+    },
+    "itemInputB4": {
+        "item": "mekanismgenerators:fusion_reactor_frame",
+        "count": 9
+    },
+    "itemInputB5": {
+        "item": "astral_mekanism:alloy_elastic"
+    },
+    "itemInputC1": {
+        "item": "astral_mekanism:vibration_control_circuit"
+    },
+    "itemInputC2": {
+        "item": "mekanismgenerators:fusion_reactor_port",
+        "count": 3
+    },
+    "itemInputC3": {
+        "item": "mekanismgenerators:fusion_reactor_controller"
+    },
+    "itemInputC4": {
+        "item": "mekanismgenerators:fusion_reactor_port",
+        "count": 3
+    },
+    "itemInputC5": {
+        "item": "astral_mekanism:vibration_control_circuit"
+    },
+    "itemInputD1": {
+        "item": "astral_mekanism:alloy_elastic"
+    },
+    "itemInputD2": {
+        "item": "mekanismgenerators:fusion_reactor_frame",
+        "count": 9
+    },
+    "itemInputD3": {
+        "item": "mekanismgenerators:reactor_glass",
+        "count": 12
+    },
+    "itemInputD4": {
+        "item": "mekanismgenerators:fusion_reactor_frame",
+        "count": 9
+    },
+    "itemInputD5": {
+        "item": "astral_mekanism:alloy_elastic"
+    },
+    "itemInputE1": {
+        "item": "mekanism:block_refined_obsidian"
+    },
+    "itemInputE2": {
+        "item": "astral_mekanism:alloy_enchanted"
+    },
+    "itemInputE3": {
+        "item": "astral_mekanism:enhanced_control_circuit"
+    },
+    "itemInputE4": {
+        "item": "astral_mekanism:alloy_enchanted"
+    },
+    "itemInputE5": {
+        "item": "mekanism:block_refined_obsidian"
+    },
+    "fluidInput": {
+        "fluid": "mekanism:heavy_water",
+        "amount": 1000
+    },
+    "gasInput": {
+        "chemical": "mekanism:ethene",
+        "amount": 1000
+    },
+    "output": {
+        "id": "astral_mekanism:essential_compact_fusion_reactor",
+        "count": 1
+    }
+}

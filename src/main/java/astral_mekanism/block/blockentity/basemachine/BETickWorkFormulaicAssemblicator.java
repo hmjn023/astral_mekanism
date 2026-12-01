@@ -9,12 +9,13 @@ import org.jetbrains.annotations.Nullable;
 
 import astral_mekanism.block.blockentity.interf.IAMEFormulaicAssemblicator;
 import astral_mekanism.block.blockentity.interf.IHasCustomSizeContainer;
+import astral_mekanism.util.AMESideConfig;
 import mekanism.api.Action;
 import mekanism.api.AutomationType;
 import mekanism.api.IContentsListener;
 import mekanism.api.inventory.IInventorySlot;
-import mekanism.api.math.FloatingLong;
-import mekanism.api.providers.IBlockProvider;
+import mekanism.api.math.MathUtils;
+import net.minecraft.core.Holder;
 import mekanism.api.recipes.cache.CachedRecipe.OperationTracker.RecipeError;
 import mekanism.common.capabilities.energy.MachineEnergyContainer;
 import mekanism.common.capabilities.holder.energy.EnergyContainerHelper;
@@ -23,23 +24,26 @@ import mekanism.common.capabilities.holder.slot.IInventorySlotHolder;
 import mekanism.common.capabilities.holder.slot.InventorySlotHelper;
 import mekanism.common.config.MekanismConfig;
 import mekanism.common.inventory.container.MekanismContainer;
-import mekanism.common.inventory.container.sync.list.SyncableStringList;
+import mekanism.common.inventory.container.sync.list.SyncableResourceKeyList;
 import mekanism.common.inventory.slot.EnergyInventorySlot;
 import mekanism.common.inventory.slot.InputInventorySlot;
 import mekanism.common.inventory.slot.OutputInventorySlot;
 import mekanism.common.lib.transmitter.TransmissionType;
-import mekanism.common.tile.component.TileComponentConfig;
 import mekanism.common.tile.component.TileComponentEjector;
 import mekanism.common.tile.prefab.TileEntityConfigurableMachine;
-import mekanism.common.util.MekanismUtils;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.CraftingRecipe;
 import net.minecraft.world.item.crafting.Ingredient;
+import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.item.crafting.ShapedRecipe;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 
 public abstract class BETickWorkFormulaicAssemblicator extends TileEntityConfigurableMachine
@@ -69,21 +73,21 @@ public abstract class BETickWorkFormulaicAssemblicator extends TileEntityConfigu
     private final ItemStack[] savedRemainingItems;
     private final boolean[] marksRemainingItemChange;
     private final boolean[] marksNeedSorting;
-    private FloatingLong lastEnergyUsed;
-    private String savedRecipeNameSpace;
-    private String savedRecipePath;
+    private long lastEnergyUsed;
+    private ResourceLocation savedRecipeId;
     private boolean tryingLoadRecipe;
 
-    protected final FloatingLong energyPerCraft = MekanismConfig.usage.formulaicAssemblicator.getOrDefault();
+    protected final long energyPerCraft = MekanismConfig.usage.formulaicAssemblicator.getOrDefault();
 
-    public BETickWorkFormulaicAssemblicator(IBlockProvider blockProvider, BlockPos pos, BlockState state) {
+    public BETickWorkFormulaicAssemblicator(Holder<Block> blockProvider, BlockPos pos, BlockState state) {
         super(blockProvider, pos, state);
         List<IInventorySlot> outputSlots = new ArrayList<>();
         outputSlots.add(outputSlot);
         outputSlots.addAll(Arrays.asList(secondaryOutputSlots));
-        configComponent = new TileComponentConfig(this, TransmissionType.ITEM, TransmissionType.ENERGY);
-        configComponent.setupItemIOConfig(List.<IInventorySlot>of(inputSlots), outputSlots, energySlot, false);
-        configComponent.setupInputConfig(TransmissionType.ENERGY, energyContainer);
+
+        AMESideConfig.setupItemIOConfig(configComponent, List.<IInventorySlot>of(inputSlots),
+                outputSlots, energySlot, false);
+        AMESideConfig.setupInputConfig(configComponent, TransmissionType.ENERGY, energyContainer);
         ejectorComponent = new TileComponentEjector(this).setOutputData(configComponent, TransmissionType.ITEM);
         savedRecipe = null;
         savedIngredients = new Ingredient[9];
@@ -95,16 +99,14 @@ public abstract class BETickWorkFormulaicAssemblicator extends TileEntityConfigu
         Arrays.fill(marksRemainingItemChange, false);
         marksNeedSorting = new boolean[9];
         Arrays.fill(marksNeedSorting, false);
-        lastEnergyUsed = FloatingLong.ZERO;
-        savedRecipeNameSpace = "";
-        savedRecipePath = "";
+        lastEnergyUsed = 0L;
         tryingLoadRecipe = false;
     }
 
     @NotNull
     @Override
     protected IEnergyContainerHolder getInitialEnergyContainers(IContentsListener listener) {
-        EnergyContainerHelper builder = EnergyContainerHelper.forSideWithConfig(this::getDirection, this::getConfig);
+        EnergyContainerHelper builder = EnergyContainerHelper.forSideWithConfig(this);
         builder.addContainer(energyContainer = MachineEnergyContainer.input(this, listener));
         return builder.build();
     }
@@ -112,7 +114,7 @@ public abstract class BETickWorkFormulaicAssemblicator extends TileEntityConfigu
     @NotNull
     @Override
     protected IInventorySlotHolder getInitialInventory(IContentsListener listener) {
-        InventorySlotHelper builder = InventorySlotHelper.forSideWithConfig(this::getDirection, this::getConfig);
+        InventorySlotHelper builder = InventorySlotHelper.forSideWithConfig(this);
         inputSlots = new IInventorySlot[9];
         secondaryOutputSlots = new IInventorySlot[9];
         for (int y = 0; y < 3; y++) {
@@ -144,19 +146,20 @@ public abstract class BETickWorkFormulaicAssemblicator extends TileEntityConfigu
     }
 
     @Override
-    protected void onUpdateServer() {
-        super.onUpdateServer();
+    protected boolean onUpdateServer() {
+        boolean sendUpdate = super.onUpdateServer();
         if (tryingLoadRecipe) {
             tryLoadRecipe();
         }
         energySlot.fillContainerOrConvert();
-        if (MekanismUtils.canFunction(this)) {
+        if (canFunction()) {
             runSort();
             setRemainingItems();
             setActive(runCraft());
         } else {
             setActive(false);
         }
+        return sendUpdate;
     }
 
     private void runSort() {
@@ -180,7 +183,7 @@ public abstract class BETickWorkFormulaicAssemblicator extends TileEntityConfigu
             long totalAmount = stack.getCount();
             for (int j = 0; j < 9; j++) {
                 if (i != j && !marksNeedSorting[j] && savedIngredients[j].test(stack)) {
-                    if (inputSlots[j].isEmpty() || ItemStack.isSameItemSameTags(stack, inputSlots[j].getStack())) {
+                    if (inputSlots[j].isEmpty() || ItemStack.isSameItemSameComponents(stack, inputSlots[j].getStack())) {
                         targetSlots.add(inputSlots[j]);
                         marksNeedSorting[j] = true;
                         totalAmount += inputSlots[j].getCount();
@@ -211,13 +214,15 @@ public abstract class BETickWorkFormulaicAssemblicator extends TileEntityConfigu
             return false;
         }
         int operations = getBaselineMaxOperations();
-        if (outputSlot.isEmpty() || ItemStack.isSameItemSameTags(savedOutputItem, outputSlot.getStack())) {
+        if (outputSlot.isEmpty() || ItemStack.isSameItemSameComponents(savedOutputItem, outputSlot.getStack())) {
             operations = Math.min(operations,
                     (outputSlot.getLimit(savedOutputItem) - outputSlot.getCount()) / savedOutputItem.getCount());
         } else {
             return false;
         }
-        operations = Math.min(operations, energyContainer.getEnergy().divideToInt(energyPerCraft));
+        if (energyPerCraft > 0L) {
+            operations = (int) Math.min(operations, energyContainer.getEnergy() / energyPerCraft);
+        }
         for (int i = 0; i < 9; i++) {
             if (savedIngredients[i].isEmpty()) {
                 if (!inputSlots[i].isEmpty()) {
@@ -230,7 +235,7 @@ public abstract class BETickWorkFormulaicAssemblicator extends TileEntityConfigu
             }
             if (!savedRemainingItems[i].isEmpty()) {
                 if (secondaryOutputSlots[i].isEmpty()
-                        || ItemStack.isSameItemSameTags(secondaryOutputSlots[i].getStack(), savedRemainingItems[i])) {
+                        || ItemStack.isSameItemSameComponents(secondaryOutputSlots[i].getStack(), savedRemainingItems[i])) {
                     operations = Math.min(operations,
                             (savedRemainingItems[i].getMaxStackSize() - secondaryOutputSlots[i].getCount())
                                     / savedRemainingItems[i].getCount());
@@ -252,7 +257,7 @@ public abstract class BETickWorkFormulaicAssemblicator extends TileEntityConfigu
                         Action.EXECUTE, AutomationType.INTERNAL);
             }
         }
-        lastEnergyUsed = energyPerCraft.multiply(operations);
+        lastEnergyUsed = MathUtils.multiplyClamped(energyPerCraft, operations);
         energyContainer.extract(lastEnergyUsed, Action.EXECUTE, AutomationType.INTERNAL);
         return true;
     }
@@ -260,29 +265,26 @@ public abstract class BETickWorkFormulaicAssemblicator extends TileEntityConfigu
     protected abstract int getBaselineMaxOperations();
 
     @Override
-    public void saveAdditional(@NotNull CompoundTag nbtTags) {
-        super.saveAdditional(nbtTags);
-        nbtTags.putBoolean(NBT_RECIPE_ISNULL, savedRecipe == null);
-        if (savedRecipe != null) {
-            nbtTags.putString(NBT_SAVED_RECIPE_NAMESPACE, savedRecipe.getId().getNamespace());
-            nbtTags.putString(NBT_SAVED_RECIPE_PATH, savedRecipe.getId().getPath());
-        } else {
-            nbtTags.putString(NBT_SAVED_RECIPE_NAMESPACE, "null");
-            nbtTags.putString(NBT_SAVED_RECIPE_PATH, "null");
+    public void saveAdditional(@NotNull CompoundTag nbtTags, HolderLookup.Provider registries) {
+        super.saveAdditional(nbtTags, registries);
+        nbtTags.putBoolean(NBT_RECIPE_ISNULL, savedRecipeId == null);
+        if (savedRecipeId != null) {
+            nbtTags.putString(NBT_SAVED_RECIPE_NAMESPACE, savedRecipeId.getNamespace());
+            nbtTags.putString(NBT_SAVED_RECIPE_PATH, savedRecipeId.getPath());
         }
 
     }
 
     @Override
-    public void load(@NotNull CompoundTag nbt) {
-        super.load(nbt);
+    public void loadAdditional(@NotNull CompoundTag nbt, HolderLookup.Provider registries) {
+        super.loadAdditional(nbt, registries);
         if (nbt.contains(NBT_RECIPE_ISNULL)) {
             if (nbt.getBoolean(NBT_RECIPE_ISNULL)) {
                 setSavedRecipe(null);
             } else if (nbt.contains(NBT_SAVED_RECIPE_NAMESPACE) && nbt.contains(NBT_SAVED_RECIPE_PATH)) {
                 tryingLoadRecipe = true;
-                savedRecipeNameSpace = nbt.getString(NBT_SAVED_RECIPE_NAMESPACE);
-                savedRecipePath = nbt.getString(NBT_SAVED_RECIPE_PATH);
+                savedRecipeId = ResourceLocation.tryBuild(nbt.getString(NBT_SAVED_RECIPE_NAMESPACE),
+                        nbt.getString(NBT_SAVED_RECIPE_PATH));
             } else {
                 setSavedRecipe(null);
             }
@@ -290,51 +292,36 @@ public abstract class BETickWorkFormulaicAssemblicator extends TileEntityConfigu
     }
 
     private void tryLoadRecipe() {
-        List<CraftingRecipe> recipes = level.getRecipeManager().getAllRecipesFor(RecipeType.CRAFTING);
-        if (!recipes.isEmpty()) {
+        if (!level.getRecipeManager().getAllRecipesFor(RecipeType.CRAFTING).isEmpty()) {
             tryingLoadRecipe = false;
-            recipes.stream().filter(
-                    r -> r.getId().getNamespace().equals(savedRecipeNameSpace)
-                            && r.getId().getPath().equals(savedRecipePath))
-                    .findFirst().ifPresentOrElse(this::setSavedRecipe, () -> setSavedRecipe(null));
+            setSavedRecipe(savedRecipeId);
         }
     }
 
     @Override
     public void addContainerTrackers(MekanismContainer container) {
         super.addContainerTrackers(container);
-        container.track(SyncableStringList.create(
-                () -> savedRecipe != null
-                        ? List.of(savedRecipe.getId().getNamespace(), savedRecipe.getId().getPath())
-                        : List.of(),
-                v -> {
-                    if (v.size() != 2) {
-                        setSavedRecipe(null);
-                    } else {
-                        level.getRecipeManager()
-                                .byKey(new ResourceLocation(v.get(0), v.get(1)))
-                                .ifPresentOrElse(r -> {
-                                    if (r != null && r instanceof CraftingRecipe recipe) {
-                                        setSavedRecipe(recipe);
-                                    } else {
-                                        setSavedRecipe(null);
-                                    }
-                                }, () -> setSavedRecipe(null));
-                        ;
-                    }
-                }));
+        container.track(SyncableResourceKeyList.create(Registries.RECIPE,
+                () -> savedRecipeId == null ? List.of() : List.of(ResourceKey.create(Registries.RECIPE, savedRecipeId)),
+                recipes -> setSavedRecipe(recipes.isEmpty() ? null : recipes.getFirst().location())));
     }
 
-    public FloatingLong getEnergyUsage() {
-        return getActive() ? lastEnergyUsed : FloatingLong.ZERO;
+    public long getEnergyUsage() {
+        return getActive() ? lastEnergyUsed : 0L;
     }
 
     public MachineEnergyContainer<BETickWorkFormulaicAssemblicator> getEnergyContainer() {
         return energyContainer;
     }
 
-    public void setSavedRecipe(CraftingRecipe recipe) {
-        savedRecipe = recipe;
+    @Override
+    public void setSavedRecipe(@Nullable ResourceLocation recipeId) {
+        savedRecipeId = recipeId;
+        savedRecipe = recipeId == null || level == null ? null : level.getRecipeManager().byKey(recipeId)
+                .map(RecipeHolder::value)
+                .filter(CraftingRecipe.class::isInstance)
+                .map(CraftingRecipe.class::cast)
+                .orElse(null);
         if (savedRecipe == null) {
             Arrays.fill(savedIngredients, Ingredient.EMPTY);
             savedOutputItem = ItemStack.EMPTY;
@@ -349,16 +336,15 @@ public abstract class BETickWorkFormulaicAssemblicator extends TileEntityConfigu
                 }
             }
             savedOutputItem = savedRecipe.getResultItem(getLevel().registryAccess());
-            savedRecipeNameSpace = savedRecipe.getId().getNamespace();
-            savedRecipePath = savedRecipe.getId().getPath();
         } else {
             int size = savedRecipe.getIngredients().size();
             for (int i = 0; i < 9; i++) {
                 savedIngredients[i] = i < size ? savedRecipe.getIngredients().get(i) : Ingredient.EMPTY;
             }
             savedOutputItem = savedRecipe.getResultItem(getLevel().registryAccess());
-            savedRecipeNameSpace = savedRecipe.getId().getNamespace();
-            savedRecipePath = savedRecipe.getId().getPath();
+        }
+        if (level != null && !level.isClientSide) {
+            setChanged();
         }
     }
 

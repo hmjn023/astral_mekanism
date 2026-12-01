@@ -1,0 +1,102 @@
+{
+    "type": "astral_mekanism:astral_crafting",
+    "itemInputA1": {
+        "item": "mekanism_extras:lead_coated_laser_focus_matrix",
+        "count": 36
+    },
+    "itemInputA2": {
+        "item": "mekanism_extras:alloy_thermonuclear"
+    },
+    "itemInputA3": {
+        "item": "mekanism_extras:supreme_control_circuit"
+    },
+    "itemInputA4": {
+        "item": "mekanism_extras:alloy_thermonuclear"
+    },
+    "itemInputA5": {
+        "item": "mekanism_extras:lead_coated_laser_focus_matrix",
+        "count": 36
+    },
+    "itemInputB1": {
+        "item": "astral_mekanism:alloy_elastic"
+    },
+    "itemInputB2": {
+        "item": "mekanism_extras:naquadah_reactor_casing",
+        "count": 27
+    },
+    "itemInputB3": {
+        "item": "mekanism_extras:lead_coated_laser_focus_matrix",
+        "count": 36
+    },
+    "itemInputB4": {
+        "item": "mekanism_extras:naquadah_reactor_casing",
+        "count": 27
+    },
+    "itemInputB5": {
+        "item": "astral_mekanism:alloy_elastic"
+    },
+    "itemInputC1": {
+        "item": "astral_mekanism:vibration_control_circuit"
+    },
+    "itemInputC2": {
+        "item": "mekanism_extras:naquadah_reactor_port",
+        "count": 3
+    },
+    "itemInputC3": {
+        "item": "mekanism_extras:naquadah_reactor_controller"
+    },
+    "itemInputC4": {
+        "item": "mekanism_extras:naquadah_reactor_port",
+        "count": 3
+    },
+    "itemInputC5": {
+        "item": "astral_mekanism:vibration_control_circuit"
+    },
+    "itemInputD1": {
+        "item": "astral_mekanism:alloy_elastic"
+    },
+    "itemInputD2": {
+        "item": "mekanism_extras:naquadah_reactor_casing",
+        "count": 27
+    },
+    "itemInputD3": {
+        "item": "mekanism_extras:lead_coated_laser_focus_matrix",
+        "count": 36
+    },
+    "itemInputD4": {
+        "item": "mekanism_extras:naquadah_reactor_casing",
+        "count": 27
+    },
+    "itemInputD5": {
+        "item": "astral_mekanism:alloy_elastic"
+    },
+    "itemInputE1": {
+        "item": "mekanism_extras:lead_coated_laser_focus_matrix",
+        "count": 36
+    },
+    "itemInputE2": {
+        "item": "mekanism_extras:alloy_thermonuclear"
+    },
+    "itemInputE3": {
+        "item": "mekanism_extras:supreme_control_circuit"
+    },
+    "itemInputE4": {
+        "item": "mekanism_extras:alloy_thermonuclear"
+    },
+    "itemInputE5": {
+        "item": "mekanism_extras:lead_coated_laser_focus_matrix",
+        "count": 36
+    },
+    "fluidInput": {
+        "fluid": "mekanism:heavy_water",
+        "amount": 1000
+    },
+    "gasInput": {
+        "chemical": "mekanism:ethene",
+        "amount": 1000
+    },
+    "output": {
+        "id": "astral_mekanism:essential_compact_naquadah_reactor",
+        "count": 1
+    }
+}

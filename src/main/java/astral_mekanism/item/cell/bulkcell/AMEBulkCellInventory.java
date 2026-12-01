@@ -3,6 +3,10 @@ package astral_mekanism.item.cell.bulkcell;
 import java.math.BigInteger;
 import java.util.function.Function;
 
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.DataResult;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+
 import appeng.api.config.Actionable;
 import appeng.api.networking.security.IActionSource;
 import appeng.api.stacks.AEKey;
@@ -10,9 +14,16 @@ import appeng.api.stacks.KeyCounter;
 import appeng.api.storage.cells.CellState;
 import appeng.api.storage.cells.ISaveProvider;
 import appeng.api.storage.cells.StorageCell;
+import astral_mekanism.item.cell.AMECellConfig;
+import astral_mekanism.registries.AMEDataComponents;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.CustomData;
 
 public class AMEBulkCellInventory<AEKEY extends AEKey> implements StorageCell {
 
@@ -26,26 +37,55 @@ public class AMEBulkCellInventory<AEKEY extends AEKey> implements StorageCell {
     private final Function<AEKey, AEKEY> caster;
 
     private AEKEY sortedKey;
-    private final AEKEY filerKey;
+    private final AEKEY filterKey;
+    private final boolean hasUnreadableContents;
     private BigInteger unitCount;
     private boolean isPersisted = true;
 
-    public AMEBulkCellInventory(ItemStack stack, ISaveProvider container, Function<AEKey, AEKEY> caster,
-            Function<CompoundTag, AEKEY> reader) {
+    public AMEBulkCellInventory(ItemStack stack, ISaveProvider container, Function<AEKey, AEKEY> caster) {
         this.container = container;
         this.stack = stack;
         this.caster = caster;
         AMEBulkCellItem<?> item = (AMEBulkCellItem<?>) stack.getItem();
-        this.filerKey = caster.apply(item.getConfigInventory(stack).getKey(0));
-        this.sortedKey = getTag().contains(KEY) ? reader.apply(getTag().getCompound(KEY)) : null;
-        unitCount = !getTag().getString(UNIT_COUNT).isEmpty()
-                ? new BigInteger(getTag().getString(UNIT_COUNT))
-                : BigInteger.ZERO;
-
+        filterKey = caster.apply(item.getConfigInventory(stack).getKey(0));
+        Contents contents = stack.get(AMEDataComponents.BULK_CELL_CONTENTS.get());
+        if (contents == null) {
+            CompoundTag legacyTag = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
+            sortedKey = caster.apply(AMECellConfig.readLegacyKey(legacyTag.getCompound(KEY)));
+            unitCount = parseQuantity(legacyTag.getString(UNIT_COUNT)).result().orElse(BigInteger.ZERO);
+        } else {
+            sortedKey = caster.apply(contents.key());
+            unitCount = contents.quantity();
+        }
+        hasUnreadableContents = unitCount.signum() > 0 && sortedKey == null;
+        if (unitCount.signum() <= 0 || sortedKey == null) {
+            sortedKey = null;
+            unitCount = BigInteger.ZERO;
+        }
     }
 
-    private CompoundTag getTag() {
-        return stack.getOrCreateTag();
+    private static DataResult<BigInteger> parseQuantity(String value) {
+        try {
+            BigInteger parsed = new BigInteger(value);
+            if (parsed.signum() > 0) {
+                return DataResult.success(parsed);
+            }
+        } catch (NumberFormatException ignored) {
+            return DataResult.error(() -> "Invalid bulk cell quantity");
+        }
+        return DataResult.error(() -> "Bulk cell quantity must be positive");
+    }
+
+    public record Contents(AEKey key, BigInteger quantity) {
+        private static final Codec<BigInteger> QUANTITY_CODEC =
+                Codec.STRING.comapFlatMap(AMEBulkCellInventory::parseQuantity, BigInteger::toString);
+        public static final Codec<Contents> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+                AEKey.CODEC.fieldOf(KEY).forGetter(Contents::key),
+                QUANTITY_CODEC.fieldOf(UNIT_COUNT).forGetter(Contents::quantity)).apply(instance, Contents::new));
+        public static final StreamCodec<RegistryFriendlyByteBuf, Contents> STREAM_CODEC = StreamCodec.composite(
+                AEKey.STREAM_CODEC, Contents::key,
+                ByteBufCodecs.STRING_UTF8.map(BigInteger::new, BigInteger::toString), Contents::quantity,
+                Contents::new);
     }
 
     private long clampedLong(BigInteger toClamp, long limit) {
@@ -54,11 +94,14 @@ public class AMEBulkCellInventory<AEKEY extends AEKey> implements StorageCell {
 
     @Override
     public CellState getStatus() {
+        if (hasUnreadableContents) {
+            return CellState.FULL;
+        }
         if (sortedKey == null || unitCount.signum() < 1) {
             return CellState.EMPTY;
         }
 
-        if (!sortedKey.equals(filerKey)) {
+        if (!sortedKey.equals(filterKey)) {
             return CellState.FULL;
         }
 
@@ -74,7 +117,7 @@ public class AMEBulkCellInventory<AEKEY extends AEKey> implements StorageCell {
     }
 
     public AEKEY getFilterKey() {
-        return filerKey;
+        return filterKey;
     }
 
     @Override
@@ -85,22 +128,22 @@ public class AMEBulkCellInventory<AEKEY extends AEKey> implements StorageCell {
     @Override
     public long insert(AEKey what, long amount, Actionable mode, IActionSource source) {
         AEKEY key = caster.apply(what);
-        if (amount == 0 || key == null) {
+        if (hasUnreadableContents || amount <= 0 || key == null) {
             return 0;
         }
-        if (filerKey == null) {
+        if (filterKey == null) {
             return 0;
         }
-        if (!what.equals(filerKey)) {
+        if (!what.equals(filterKey)) {
             return 0;
         }
-        if (sortedKey != null && !filerKey.equals(sortedKey)) {
+        if (sortedKey != null && !filterKey.equals(sortedKey)) {
             return 0;
         }
         var units = BigInteger.valueOf(amount);
         if (mode == Actionable.MODULATE) {
             if (sortedKey == null) {
-                sortedKey = filerKey;
+                sortedKey = filterKey;
             }
 
             unitCount = unitCount.add(units);
@@ -112,16 +155,16 @@ public class AMEBulkCellInventory<AEKEY extends AEKey> implements StorageCell {
     @Override
     public long extract(AEKey what, long amount, Actionable mode, IActionSource source) {
         AEKEY key = caster.apply(what);
-        if (amount == 0 || key == null) {
+        if (hasUnreadableContents || amount <= 0 || key == null) {
             return 0;
         }
-        if (filerKey == null) {
+        if (filterKey == null) {
             return 0;
         }
-        if (!what.equals(filerKey)) {
+        if (!what.equals(filterKey)) {
             return 0;
         }
-        if (sortedKey != null && !filerKey.equals(sortedKey)) {
+        if (sortedKey != null && !filterKey.equals(sortedKey)) {
             return 0;
         }
         var units = BigInteger.valueOf(amount);
@@ -157,11 +200,16 @@ public class AMEBulkCellInventory<AEKEY extends AEKey> implements StorageCell {
             return;
         }
         if (sortedKey == null || unitCount.signum() < 1) {
-            getTag().remove(KEY);
-            getTag().remove(UNIT_COUNT);
+            stack.remove(AMEDataComponents.BULK_CELL_CONTENTS.get());
         } else {
-            getTag().put(KEY, sortedKey.toTagGeneric());
-            getTag().putString(UNIT_COUNT, unitCount.toString());
+            stack.set(AMEDataComponents.BULK_CELL_CONTENTS.get(), new Contents(sortedKey, unitCount));
+        }
+        CustomData legacy = stack.get(DataComponents.CUSTOM_DATA);
+        if (legacy != null && (legacy.contains(KEY) || legacy.contains(UNIT_COUNT))) {
+            CustomData.update(DataComponents.CUSTOM_DATA, stack, tag -> {
+                tag.remove(KEY);
+                tag.remove(UNIT_COUNT);
+            });
         }
         isPersisted = true;
     }
@@ -177,13 +225,13 @@ public class AMEBulkCellInventory<AEKEY extends AEKey> implements StorageCell {
     public boolean isPreferredStorageFor(AEKey what, IActionSource source) {
         AEKEY key = caster.apply(what);
         return key != null
-                ? key.equals(sortedKey) || key.equals(filerKey)
+                ? key.equals(sortedKey) || key.equals(filterKey)
                 : false;
     }
 
     @Override
     public boolean canFitInsideCell() {
-        return filerKey == null && sortedKey == null && unitCount.signum() < 1;
+        return !hasUnreadableContents && filterKey == null && sortedKey == null && unitCount.signum() < 1;
     }
 
     @Override

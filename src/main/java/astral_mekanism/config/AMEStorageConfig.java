@@ -1,40 +1,38 @@
 package astral_mekanism.config;
 
-import mekanism.api.math.FloatingLong;
 import mekanism.common.config.BaseMekanismConfig;
-import mekanism.common.config.value.CachedFloatingLongValue;
-import net.minecraftforge.common.ForgeConfigSpec;
-import net.minecraftforge.fml.config.ModConfig.Type;
+import net.neoforged.neoforge.common.ModConfigSpec;
+import net.neoforged.fml.config.ModConfig.Type;
 
 public class AMEStorageConfig extends BaseMekanismConfig {
 
-    private final ForgeConfigSpec configSpec;
-    public final CachedFloatingLongValue greenHouse;
-    public final CachedFloatingLongValue mekanicalCherger;
-    public final CachedFloatingLongValue mekanicalInscriber;
-    public final CachedFloatingLongValue transformer;
-    public final CachedFloatingLongValue essentialCrafter;
-    public final CachedFloatingLongValue fluidInfuser;
-    public final CachedFloatingLongValue aaeReactionChamber;
+    private final ModConfigSpec configSpec;
+    public final AMEEnergyConfigValue greenHouse;
+    public final AMEEnergyConfigValue mekanicalCherger;
+    public final AMEEnergyConfigValue mekanicalInscriber;
+    public final AMEEnergyConfigValue transformer;
+    public final AMEEnergyConfigValue essentialCrafter;
+    public final AMEEnergyConfigValue fluidInfuser;
+    public final AMEEnergyConfigValue aaeReactionChamber;
 
     AMEStorageConfig() {
-        ForgeConfigSpec.Builder builder = new ForgeConfigSpec.Builder();
+        ModConfigSpec.Builder builder = new ModConfigSpec.Builder();
         builder.comment("Machine Energy Storage Config. This config is synced from server to client.").push("storage");
-        greenHouse = CachedFloatingLongValue.define(this, builder, "Base energy storage (Joules).",
-                "greenHouse", FloatingLong.createConst(20000));
-        mekanicalCherger = CachedFloatingLongValue.define(this, builder, "Base energy storage (Joules).",
-                "mekanicalCherger", FloatingLong.createConst(20000));
-        mekanicalInscriber = CachedFloatingLongValue.define(this, builder, "Base energy storage (Joules).",
-                "mekanicalInscriber", FloatingLong.createConst(20000));
-        transformer = CachedFloatingLongValue.define(this, builder, "Base energy storage (Joules).",
-                "transformer", FloatingLong.createConst(2000000));
-        essentialCrafter = CachedFloatingLongValue.define(this, builder, "Base energy storage (Joules).",
-                "essentialCrafter", FloatingLong.createConst(20000));
-        fluidInfuser = CachedFloatingLongValue.define(this, builder, "Base energy storage (Joules).",
-                "fluidInfuser", FloatingLong.createConst(80000));
-        aaeReactionChamber = CachedFloatingLongValue.define(this, builder,
+        greenHouse = AMEEnergyConfigValue.define(this, builder, "Base energy storage (Joules).",
+                "greenHouse", 20000L);
+        mekanicalCherger = AMEEnergyConfigValue.define(this, builder, "Base energy storage (Joules).",
+                "mekanicalCherger", 20000L);
+        mekanicalInscriber = AMEEnergyConfigValue.define(this, builder, "Base energy storage (Joules).",
+                "mekanicalInscriber", 20000L);
+        transformer = AMEEnergyConfigValue.define(this, builder, "Base energy storage (Joules).",
+                "transformer", 2000000L);
+        essentialCrafter = AMEEnergyConfigValue.define(this, builder, "Base energy storage (Joules).",
+                "essentialCrafter", 20000L);
+        fluidInfuser = AMEEnergyConfigValue.define(this, builder, "Base energy storage (Joules).",
+                "fluidInfuser", 80000L);
+        aaeReactionChamber = AMEEnergyConfigValue.define(this, builder,
                 "Base energy storage (Joules).",
-                "aaeReactionChamber", FloatingLong.createConst(8000000000l));
+                "aaeReactionChamber", 8000000000L);
         builder.pop();
         configSpec = builder.build();
     }
@@ -45,7 +43,7 @@ public class AMEStorageConfig extends BaseMekanismConfig {
     }
 
     @Override
-    public ForgeConfigSpec getConfigSpec() {
+    public ModConfigSpec getConfigSpec() {
         return configSpec;
     }
 
@@ -55,8 +53,8 @@ public class AMEStorageConfig extends BaseMekanismConfig {
     }
 
     @Override
-    public boolean addToContainer() {
-        return false;
+    public String getTranslation() {
+        return "Machine Energy Storage";
     }
 
 }

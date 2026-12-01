@@ -1,0 +1,35 @@
+{
+    "type": "astral_mekanism:mekanical_transform",
+    "itemInputA": {
+        "item": "minecraft:nether_star"
+    },
+    "itemInputB": {
+        "item": "mekanism:pellet_antimatter",
+        "count": 64
+    },
+    "itemInputC": {
+        "item": "mekanism:pellet_antimatter",
+        "count": 64
+    },
+    "fluidInputA": {
+        "fluid": "mekanism_extras:polonium-208",
+        "amount": 1000
+    },
+    "fluidInputB": {
+        "fluid": "mekanismgenerators:fusion_fuel",
+        "amount": 1000
+    },
+    "outputItem": {
+        "id": "astral_mekanism:crystal_antimatter",
+        "count": 1
+    },
+    "outputFluid": {
+        "amount": 1000,
+        "id": "mekanism:lithium"
+    },
+    "itemAIsCatalyst": false,
+    "itemBIsCatalyst": false,
+    "itemCIsCatalyst": false,
+    "fluidAIsCatalyst": false,
+    "fluidBIsCatalyst": false
+}

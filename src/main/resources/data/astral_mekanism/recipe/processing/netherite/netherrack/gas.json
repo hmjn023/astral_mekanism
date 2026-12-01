@@ -1,0 +1,24 @@
+{
+    "type": "mekanism:reaction",
+    "duration": 400,
+    "energy_required": 200,
+    "fluid_input": {
+        "amount": 1000,
+        "fluid": "astral_mekanism:red_lava"
+    },
+    "chemical_input": {
+        "amount": 1000,
+        "chemical": "mekanism:sodium"
+    },
+    "chemical_output": {
+        "amount": 1000,
+        "id": "astral_mekanism:netherrack"
+    },
+    "item_input": {
+        "item": "mekanism_extras:enriched_radiance"
+    },
+    "item_output": {
+        "count": 2,
+        "id": "minecraft:blackstone"
+    }
+}

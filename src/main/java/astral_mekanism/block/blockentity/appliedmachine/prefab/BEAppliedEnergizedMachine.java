@@ -2,65 +2,85 @@ package astral_mekanism.block.blockentity.appliedmachine.prefab;
 
 import com.glodblock.github.appflux.common.me.key.FluxKey;
 import com.glodblock.github.appflux.common.me.key.type.EnergyType;
-import com.glodblock.github.appflux.config.AFConfig;
 
 import appeng.api.config.Actionable;
 import appeng.api.networking.security.IActionSource;
 import appeng.api.storage.MEStorage;
 import astral_mekanism.block.blockentity.base.BENetworkMekanismMachine;
 import astral_mekanism.integration.AMEEmpowered;
+import me.ramidzkh.mekae2.ae2.MekanismKey;
+import mekanism.api.Action;
 import mekanism.api.Upgrade;
-import mekanism.api.providers.IBlockProvider;
+import mekanism.api.chemical.ChemicalStack;
+import mekanism.api.chemical.IChemicalTank;
+import mekanism.api.energy.IEnergyConversionHelper;
+import mekanism.api.math.MathUtils;
 import mekanism.common.config.MekanismConfig;
 import mekanism.common.inventory.container.MekanismContainer;
-import mekanism.common.inventory.container.sync.SyncableDouble;
+import mekanism.common.inventory.container.sync.SyncableLong;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 
-public class BEAppliedEnergizedMachine extends BENetworkMekanismMachine {
+public abstract class BEAppliedEnergizedMachine extends BENetworkMekanismMachine {
 
     private final long fePerProcess;
-    private final int fePerByte;
-    private double feBytesPerProcess;
+    private long fePerOperation;
     public final FluxKey feKey;
 
-    public BEAppliedEnergizedMachine(IBlockProvider blockProvider, BlockPos pos, BlockState state, long fePerProcess) {
+    public BEAppliedEnergizedMachine(Holder<Block> blockProvider, BlockPos pos, BlockState state, long fePerProcess) {
         super(blockProvider, pos, state);
         feKey = FluxKey.of(EnergyType.FE);
         this.fePerProcess = fePerProcess;
-        this.fePerByte = AFConfig.getFluxPerByte();
-        this.feBytesPerProcess = ((double) this.fePerProcess) / fePerByte;
+        fePerOperation = Math.max(1, fePerProcess);
+    }
+
+    @Override
+    public void onReady() {
+        super.onReady();
+        recalculateRecipeInfo();
+    }
+
+    protected abstract void recalculateRecipeInfo();
+
+    protected static long forgeEnergy(long energy) {
+        return IEnergyConversionHelper.INSTANCE.feConversion().convertTo(energy);
     }
 
     @Override
     public void recalculateUpgrades(Upgrade upgrade) {
-        if (AMEEmpowered.empoweredIsLoaded()) {
-            if (upgrade == Upgrade.ENERGY || AMEEmpowered.isEmpoweredEnergy(upgrade)) {
-                feBytesPerProcess = fePerProcess
-                        * Math.pow(MekanismConfig.general.maxUpgradeMultiplier.get(),
-                                -upgradeComponent.getUpgrades(Upgrade.ENERGY) / 8d)
-                        * Math.pow(20, -AMEEmpowered.getEmpoweredEnergies(this) / 8d)
-                        / fePerByte;
-            }
-        } else if (upgrade == Upgrade.ENERGY) {
-            feBytesPerProcess = fePerProcess
-                    * Math.pow(MekanismConfig.general.maxUpgradeMultiplier.get(),
-                            -upgradeComponent.getUpgrades(Upgrade.ENERGY) / 8d)
-                    / fePerByte;
+        boolean empowered = AMEEmpowered.empoweredIsLoaded();
+        if (upgrade != Upgrade.ENERGY && !(empowered && AMEEmpowered.isEmpoweredEnergy(upgrade))) {
+            return;
         }
+        double energy = fePerProcess * Math.pow(MekanismConfig.general.maxUpgradeMultiplier.get(),
+                -upgradeComponent.getUpgrades(Upgrade.ENERGY) / 8d);
+        if (empowered) {
+            energy *= Math.pow(20, -AMEEmpowered.getEmpoweredEnergies(this) / 8d);
+        }
+        fePerOperation = Math.max(1, MathUtils.ceilToLong(energy));
     }
 
     @Override
     public void addContainerTrackers(MekanismContainer container) {
         super.addContainerTrackers(container);
-        container.track(SyncableDouble.create(() -> feBytesPerProcess, value -> feBytesPerProcess = value));
+        container.track(SyncableLong.create(() -> fePerOperation, value -> fePerOperation = value));
     }
 
     protected long getSupportableOperations(MEStorage storage, IActionSource source) {
-        return (long) (storage.extract(feKey, Long.MAX_VALUE, Actionable.SIMULATE, source) / feBytesPerProcess);
+        return storage.extract(feKey, Long.MAX_VALUE, Actionable.SIMULATE, source) / fePerOperation;
     }
 
     protected void consumeEnergy(MEStorage storage, IActionSource source, long operations) {
-        storage.extract(feKey, (long) (operations * feBytesPerProcess), Actionable.MODULATE, source);
+        storage.extract(feKey, MathUtils.multiplyClamped(operations, fePerOperation), Actionable.MODULATE, source);
+    }
+
+    protected static void flushChemicalOutput(MEStorage storage, IChemicalTank pending, IActionSource source) {
+        if (!pending.isEmpty()) {
+            ChemicalStack stack = pending.getStack();
+            long inserted = storage.insert(MekanismKey.of(stack), stack.getAmount(), Actionable.MODULATE, source);
+            pending.shrinkStack(inserted, Action.EXECUTE);
+        }
     }
 }

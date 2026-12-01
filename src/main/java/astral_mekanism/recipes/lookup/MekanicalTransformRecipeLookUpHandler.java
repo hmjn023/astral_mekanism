@@ -7,64 +7,64 @@ import astral_mekanism.recipes.recipe.MekanicalTransformRecipe;
 import mekanism.api.recipes.inputs.IInputHandler;
 import mekanism.common.recipe.lookup.IRecipeLookupHandler.IRecipeTypedLookupHandler;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.fluids.FluidStack;
+import net.neoforged.neoforge.fluids.FluidStack;
 
 public interface MekanicalTransformRecipeLookUpHandler
         extends IRecipeTypedLookupHandler<MekanicalTransformRecipe, MekanicalTransformRecipeCache> {
 
     default boolean containsRecipeIAOther(ItemStack inputIA, ItemStack inputIB, ItemStack inputIC, FluidStack inputFA,
             FluidStack inputFB) {
-        return getRecipeType().getInputCache().containsInputIAOther(getHandlerWorld(), inputIA, inputIB, inputIC,
+        return getRecipeType().getInputCache().containsInputIAOther(getLevel(), inputIA, inputIB, inputIC,
                 inputFA, inputFB);
     }
 
     default boolean containsRecipeIBOther(ItemStack inputIA, ItemStack inputIB, ItemStack inputIC, FluidStack inputFA,
             FluidStack inputFB) {
-        return getRecipeType().getInputCache().containsInputIBOther(getHandlerWorld(), inputIA, inputIB, inputIC,
+        return getRecipeType().getInputCache().containsInputIBOther(getLevel(), inputIA, inputIB, inputIC,
                 inputFA, inputFB);
     }
 
     default boolean containsRecipeICOther(ItemStack inputIA, ItemStack inputIB, ItemStack inputIC, FluidStack inputFA,
             FluidStack inputFB) {
-        return getRecipeType().getInputCache().containsInputICOther(getHandlerWorld(), inputIA, inputIB, inputIC,
+        return getRecipeType().getInputCache().containsInputICOther(getLevel(), inputIA, inputIB, inputIC,
                 inputFA, inputFB);
     }
 
     default boolean containsRecipeFAOther(ItemStack inputIA, ItemStack inputIB, ItemStack inputIC, FluidStack inputFA,
             FluidStack inputFB) {
-        return getRecipeType().getInputCache().containsInputFAOther(getHandlerWorld(), inputIA, inputIB, inputIC,
+        return getRecipeType().getInputCache().containsInputFAOther(getLevel(), inputIA, inputIB, inputIC,
                 inputFA, inputFB);
     }
 
     default boolean containsRecipeFBOther(ItemStack inputIA, ItemStack inputIB, ItemStack inputIC, FluidStack inputFA,
             FluidStack inputFB) {
-        return getRecipeType().getInputCache().containsInputFBOther(getHandlerWorld(), inputIA, inputIB, inputIC,
+        return getRecipeType().getInputCache().containsInputFBOther(getLevel(), inputIA, inputIB, inputIC,
                 inputFA, inputFB);
     }
 
     default boolean containsRecipeIA(ItemStack input) {
-        return getRecipeType().getInputCache().containsInputIA(getHandlerWorld(), input);
+        return getRecipeType().getInputCache().containsInputIA(getLevel(), input);
     }
 
     default boolean containsRecipeIB(ItemStack input) {
-        return getRecipeType().getInputCache().containsInputIB(getHandlerWorld(), input);
+        return getRecipeType().getInputCache().containsInputIB(getLevel(), input);
     }
 
     default boolean containsRecipeIC(ItemStack input) {
-        return getRecipeType().getInputCache().containsInputIC(getHandlerWorld(), input);
+        return getRecipeType().getInputCache().containsInputIC(getLevel(), input);
     }
 
     default boolean containsRecipeFA(FluidStack input) {
-        return getRecipeType().getInputCache().containsInputFA(getHandlerWorld(), input);
+        return getRecipeType().getInputCache().containsInputFA(getLevel(), input);
     }
 
     default boolean containsRecipeFB(FluidStack input) {
-        return getRecipeType().getInputCache().containsInputFB(getHandlerWorld(), input);
+        return getRecipeType().getInputCache().containsInputFB(getLevel(), input);
     }
 
     default @Nullable MekanicalTransformRecipe findFirstRecipe(ItemStack inputIA, ItemStack inputIB, ItemStack inputIC,
             FluidStack inputFA, FluidStack inputFB) {
-        return getRecipeType().getInputCache().findFirstRecipe(getHandlerWorld(), inputIA, inputIB, inputIC, inputFA,
+        return getRecipeType().getInputCache().findFirstRecipe(getLevel(), inputIA, inputIB, inputIC, inputFA,
                 inputFB);
     }
 

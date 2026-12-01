@@ -10,19 +10,7 @@ import org.jetbrains.annotations.Nullable;
 import astral_mekanism.generalrecipe.lookup.handler.IUnifiedRecipeLookUpHandler;
 import astral_mekanism.generalrecipe.lookup.monitor.UnifiedRecipeCacheLookupMonitor;
 import mekanism.api.IContentsListener;
-import mekanism.api.chemical.gas.Gas;
-import mekanism.api.chemical.gas.GasStack;
-import mekanism.api.chemical.gas.IGasTank;
-import mekanism.api.chemical.infuse.IInfusionTank;
-import mekanism.api.chemical.infuse.InfuseType;
-import mekanism.api.chemical.infuse.InfusionStack;
-import mekanism.api.chemical.pigment.IPigmentTank;
-import mekanism.api.chemical.pigment.Pigment;
-import mekanism.api.chemical.pigment.PigmentStack;
-import mekanism.api.chemical.slurry.ISlurryTank;
-import mekanism.api.chemical.slurry.Slurry;
-import mekanism.api.chemical.slurry.SlurryStack;
-import mekanism.api.providers.IBlockProvider;
+import net.minecraft.core.Holder;
 import mekanism.api.recipes.cache.CachedRecipe.OperationTracker.RecipeError;
 import mekanism.common.capabilities.heat.CachedAmbientTemperature;
 import mekanism.common.capabilities.holder.chemical.IChemicalTankHolder;
@@ -35,6 +23,7 @@ import mekanism.common.tile.prefab.TileEntityConfigurableMachine;
 import mekanism.common.tile.prefab.TileEntityRecipeMachine;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.item.crafting.Recipe;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 
 public abstract class BlockEntityRecipeMachine<RECIPE extends Recipe<?>> extends TileEntityConfigurableMachine
@@ -47,7 +36,7 @@ public abstract class BlockEntityRecipeMachine<RECIPE extends Recipe<?>> extends
     @Nullable
     private IContentsListener recipeCacheSaveOnlyListener;
 
-    protected BlockEntityRecipeMachine(IBlockProvider blockProvider, BlockPos pos, BlockState state,
+    protected BlockEntityRecipeMachine(Holder<Block> blockProvider, BlockPos pos, BlockState state,
             List<RecipeError> errorTypes) {
         super(blockProvider, pos, state);
         this.recheckAllRecipeErrors = TileEntityRecipeMachine.shouldRecheckAllErrors(this);
@@ -106,55 +95,13 @@ public abstract class BlockEntityRecipeMachine<RECIPE extends Recipe<?>> extends
     
     @Nullable
     @Override
-    public final IChemicalTankHolder<Gas, GasStack, IGasTank> getInitialGasTanks(IContentsListener listener) {
-        return getInitialGasTanks(listener,
+    public final IChemicalTankHolder getInitialChemicalTanks(IContentsListener listener) {
+        return getInitialChemicalTanks(listener,
                 listener == this ? recipeCacheLookupMonitor : getRecipeCacheSaveOnlyListener());
     }
 
     @Nullable
-    protected IChemicalTankHolder<Gas, GasStack, IGasTank> getInitialGasTanks(IContentsListener listener,
-            IContentsListener recipeCacheListener) {
-        return null;
-    }
-
-    @Nullable
-    @Override
-    public final IChemicalTankHolder<InfuseType, InfusionStack, IInfusionTank> getInitialInfusionTanks(
-            IContentsListener listener) {
-        return getInitialInfusionTanks(listener,
-                listener == this ? recipeCacheLookupMonitor : getRecipeCacheSaveOnlyListener());
-    }
-
-    @Nullable
-    protected IChemicalTankHolder<InfuseType, InfusionStack, IInfusionTank> getInitialInfusionTanks(
-            IContentsListener listener, IContentsListener recipeCacheListener) {
-        return null;
-    }
-
-    @Nullable
-    @Override
-    public final IChemicalTankHolder<Pigment, PigmentStack, IPigmentTank> getInitialPigmentTanks(
-            IContentsListener listener) {
-        return getInitialPigmentTanks(listener,
-                listener == this ? recipeCacheLookupMonitor : getRecipeCacheSaveOnlyListener());
-    }
-
-    @Nullable
-    protected IChemicalTankHolder<Pigment, PigmentStack, IPigmentTank> getInitialPigmentTanks(
-            IContentsListener listener, IContentsListener recipeCacheListener) {
-        return null;
-    }
-
-    @Nullable
-    @Override
-    public final IChemicalTankHolder<Slurry, SlurryStack, ISlurryTank> getInitialSlurryTanks(
-            IContentsListener listener) {
-        return getInitialSlurryTanks(listener,
-                listener == this ? recipeCacheLookupMonitor : getRecipeCacheSaveOnlyListener());
-    }
-
-    @Nullable
-    protected IChemicalTankHolder<Slurry, SlurryStack, ISlurryTank> getInitialSlurryTanks(IContentsListener listener,
+    protected IChemicalTankHolder getInitialChemicalTanks(IContentsListener listener,
             IContentsListener recipeCacheListener) {
         return null;
     }

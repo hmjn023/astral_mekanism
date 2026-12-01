@@ -3,17 +3,18 @@ package astral_mekanism.block.blockentity.normalmachine;
 import astral_mekanism.block.blockentity.basemachine.BEAbstractInfusingCondensentrator;
 import astral_mekanism.integration.AMEEmpowered;
 import mekanism.api.Upgrade;
-import mekanism.api.providers.IBlockProvider;
+import net.minecraft.core.Holder;
 import mekanism.common.inventory.container.MekanismContainer;
 import mekanism.common.inventory.container.sync.SyncableInt;
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 
 public class BEInfusingCondensentrator extends BEAbstractInfusingCondensentrator {
 
     private int baselineMaxOperations;
 
-    public BEInfusingCondensentrator(IBlockProvider blockProvider, BlockPos pos, BlockState state) {
+    public BEInfusingCondensentrator(Holder<Block> blockProvider, BlockPos pos, BlockState state) {
         super(blockProvider, pos, state);
         baselineMaxOperations = 100;
     }

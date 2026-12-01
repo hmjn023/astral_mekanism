@@ -1,0 +1,15 @@
+{
+    "type": "mekanism:metallurgic_infusing",
+    "item_input": {
+        "tag": "c:crystals/tin"
+    },
+    "chemical_input": {
+        "chemical": "astral_mekanism:utility_infuse",
+        "amount": 100
+    },
+    "output": {
+        "id": "astral_mekanism:alloy_elastic",
+        "count": 32
+    },
+    "per_tick_usage": false
+}

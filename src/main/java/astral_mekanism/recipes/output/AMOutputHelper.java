@@ -7,9 +7,6 @@ import mekanism.api.AutomationType;
 import mekanism.api.annotations.NothingNullByDefault;
 import mekanism.api.chemical.ChemicalStack;
 import mekanism.api.chemical.IChemicalTank;
-import mekanism.api.chemical.infuse.IInfusionTank;
-import mekanism.api.chemical.merged.BoxedChemicalStack;
-import mekanism.api.chemical.merged.MergedChemicalTank;
 import mekanism.api.fluid.IExtendedFluidTank;
 import mekanism.api.inventory.IInventorySlot;
 import mekanism.api.math.MathUtils;
@@ -19,7 +16,7 @@ import mekanism.api.recipes.cache.CachedRecipe.OperationTracker.RecipeError;
 import mekanism.api.recipes.outputs.IOutputHandler;
 import mekanism.common.capabilities.fluid.BasicFluidTank;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.fluids.FluidStack;
+import net.neoforged.neoforge.fluids.FluidStack;
 
 @NothingNullByDefault
 public class AMOutputHelper {
@@ -88,40 +85,23 @@ public class AMOutputHelper {
         };
     }
 
-    public static IOutputHandler<BoxedChemicalStack> getOutputHandler(MergedChemicalTank chemicalTank,
+    public static IOutputHandler<ChemicalStack> getOutputHandler(IChemicalTank tank,
             RecipeError notEnoughSpaceError) {
-        return new IOutputHandler<BoxedChemicalStack>() {
-
+        return new IOutputHandler<ChemicalStack>() {
             @Override
-            public void handleOutput(BoxedChemicalStack toOutput, int operations) {
-                handleOutput(chemicalTank.getTankForType(toOutput.getChemicalType()), toOutput.getChemicalStack(),
-                        operations);
-            }
-
-            @SuppressWarnings("unchecked")
-            private <STACK extends ChemicalStack<?>> void handleOutput(IChemicalTank<?, ?> tank, STACK stack,
-                    int operations) {
-                AMOutputHelper.handleOutput((IChemicalTank<?, STACK>) tank, stack, operations);
+            public void handleOutput(ChemicalStack toOutput, int operations) {
+                AMOutputHelper.handleOutput(tank, toOutput, operations);
             }
 
             @Override
-            public void calculateOperationsCanSupport(OperationTracker tracker, BoxedChemicalStack toOutput) {
-                calculateOperationsRoomFor(tracker, chemicalTank.getTankForType(toOutput.getChemicalType()),
-                        toOutput.getChemicalStack());
+            public void calculateOperationsCanSupport(OperationTracker tracker, ChemicalStack toOutput) {
+                AMOutputHelper.calculateOperationsCanSupport(tracker, notEnoughSpaceError, tank, toOutput);
             }
-
-            @SuppressWarnings("unchecked")
-            private <STACK extends ChemicalStack<?>> void calculateOperationsRoomFor(OperationTracker tracker,
-                    IChemicalTank<?, ?> tank, STACK stack) {
-                AMOutputHelper.calculateOperationsCanSupport(tracker, notEnoughSpaceError,
-                        (IChemicalTank<?, STACK>) tank, stack);
-            }
-
         };
     }
 
     public static IOutputHandler<ItemInfuseOutput> getOutputHandler(IInventorySlot slot, RecipeError notEnoughItemSpace,
-            IInfusionTank tank, RecipeError notEnoughInfusionSpace) {
+            IChemicalTank tank, RecipeError notEnoughInfusionSpace) {
         return new IOutputHandler<ItemInfuseOutput>() {
 
             @Override
@@ -156,17 +136,17 @@ public class AMOutputHelper {
             // This should not happen
             return;
         }
-        fluidTank.insert(new FluidStack(toOutput, toOutput.getAmount() * operations), Action.EXECUTE,
+        fluidTank.insert(toOutput.copyWithAmount(toOutput.getAmount() * operations), Action.EXECUTE,
                 AutomationType.INTERNAL);
     }
 
-    private static <STACK extends ChemicalStack<?>> void handleOutput(IChemicalTank<?, STACK> tank, STACK toOutput,
+    private static void handleOutput(IChemicalTank tank, ChemicalStack toOutput,
             int operations) {
         if (operations == 0) {
             // This should not happen
             return;
         }
-        STACK output = tank.createStack(toOutput, toOutput.getAmount() * operations);
+        ChemicalStack output = toOutput.copyWithAmount(toOutput.getAmount() * operations);
         tank.insert(output, Action.EXECUTE, AutomationType.INTERNAL);
     }
 
@@ -192,7 +172,7 @@ public class AMOutputHelper {
     private static void calculateOperationsCanSupport(OperationTracker tracker, RecipeError notEnoughSpace,
             IExtendedFluidTank tank, FluidStack toOutput) {
         if (!toOutput.isEmpty()) {
-            FluidStack maxOutput = new FluidStack(toOutput, Integer.MAX_VALUE);
+            FluidStack maxOutput = toOutput.copyWithAmount(Integer.MAX_VALUE);
             FluidStack remainder = tank.insert(maxOutput, Action.SIMULATE, AutomationType.INTERNAL);
             int amountUsed = maxOutput.getAmount() - remainder.getAmount();
             int operations = amountUsed / toOutput.getAmount();
@@ -207,17 +187,17 @@ public class AMOutputHelper {
         }
     }
 
-    static <STACK extends ChemicalStack<?>> void calculateOperationsCanSupport(OperationTracker tracker,
-            RecipeError notEnoughSpace, IChemicalTank<?, STACK> tank,
-            STACK toOutput) {
+    static void calculateOperationsCanSupport(OperationTracker tracker,
+            RecipeError notEnoughSpace, IChemicalTank tank,
+            ChemicalStack toOutput) {
         // If our output is empty, we have nothing to add, so we treat it as being able
         // to fit all
         if (!toOutput.isEmpty()) {
             // Copy the stack and make it be max size
-            STACK maxOutput = tank.createStack(toOutput, Long.MAX_VALUE);
+            ChemicalStack maxOutput = toOutput.copyWithAmount(Long.MAX_VALUE);
             // Divide the amount we can actually use by the amount one output operation is
             // equal to, capping it at the max we were told about
-            STACK remainder = tank.insert(maxOutput, Action.SIMULATE, AutomationType.INTERNAL);
+            ChemicalStack remainder = tank.insert(maxOutput, Action.SIMULATE, AutomationType.INTERNAL);
             long amountUsed = maxOutput.getAmount() - remainder.getAmount();
             // Divide the amount we can actually use by the amount one output operation is
             // equal to, capping it at the max we were told about

@@ -1,10 +1,11 @@
 package astral_mekanism.block.gui.basemachine;
 
+import astral_mekanism.block.gui.element.AMEGuiText;
 import org.jetbrains.annotations.NotNull;
 
 import astral_mekanism.block.blockentity.astralmachine.BEAstralSolidifier;
 import astral_mekanism.block.blockentity.basemachine.BEAMESolidifier;
-import fr.iglee42.evolvedmekanism.jei.EMJEI;
+import fr.iglee42.evolvedmekanism.jei.JEIRecipeTypes;
 import mekanism.api.recipes.cache.CachedRecipe.OperationTracker.RecipeError;
 import mekanism.client.gui.GuiConfigurableTile;
 import mekanism.client.gui.element.bar.GuiVerticalPowerBar;
@@ -42,7 +43,7 @@ public class GuiAMESolidifier<BE extends BEAMESolidifier>
         addRenderableWidget(new GuiVerticalPowerBar(this, tile.getEnergyContainer(), 163, 16)
                 .warning(WarningType.NOT_ENOUGH_ENERGY, tile.getWarningCheck(RecipeError.NOT_ENOUGH_ENERGY)));
         addRenderableWidget(new GuiProgress(tile::getActive, ProgressType.RIGHT, this, 77, 38))
-                .jeiCategories(EMJEI.SOLIDIFICATION)
+                .recipeViewerCategories(JEIRecipeTypes.SOLIDIFICATION)
                 .warning(WarningType.INPUT_DOESNT_PRODUCE_OUTPUT,
                         tile.getWarningCheck(RecipeError.INPUT_DOESNT_PRODUCE_OUTPUT));
     }
@@ -50,8 +51,8 @@ public class GuiAMESolidifier<BE extends BEAMESolidifier>
     @Override
     protected void drawForegroundText(@NotNull GuiGraphics guiGraphics, int mouseX, int mouseY) {
         float widthThird = imageWidth / 3F;
-        drawTextScaledBound(guiGraphics, title, widthThird - 7, titleLabelY, titleTextColor(), 2 * widthThird);
-        drawString(guiGraphics, playerInventoryTitle, inventoryLabelX, inventoryLabelY, titleTextColor());
+        AMEGuiText.drawFitted(this, guiGraphics, title, widthThird - 7, titleLabelY, titleTextColor(), 2 * widthThird);
+        renderInventoryText(guiGraphics);
         super.drawForegroundText(guiGraphics, mouseX, mouseY);
     }
 

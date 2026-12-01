@@ -1,0 +1,99 @@
+{
+    "type": "astral_mekanism:astral_crafting",
+    "itemInputA1": {
+        "item": "mekanism:block_steel"
+    },
+    "itemInputA2": {
+        "item": "astral_mekanism:alloy_convergent"
+    },
+    "itemInputA3": {
+        "item": "astral_mekanism:resonance_control_circuit"
+    },
+    "itemInputA4": {
+        "item": "astral_mekanism:alloy_convergent"
+    },
+    "itemInputA5": {
+        "item": "mekanism:block_steel"
+    },
+    "itemInputB1": {
+        "item": "astral_mekanism:alloy_convergent"
+    },
+    "itemInputB2": {
+        "item": "mekanism:sps_casing",
+        "count": 15
+    },
+    "itemInputB3": {
+        "item": "mekanism:structural_glass",
+        "count": 60
+    },
+    "itemInputB4": {
+        "item": "mekanism:sps_casing",
+        "count": 15
+    },
+    "itemInputB5": {
+        "item": "astral_mekanism:alloy_convergent"
+    },
+    "itemInputC1": {
+        "item": "astral_mekanism:resonance_control_circuit"
+    },
+    "itemInputC2": {
+        "item": "mekanism:sps_port",
+        "count": 3
+    },
+    "itemInputC3": {
+        "item": "mekanism:supercharged_coil",
+        "count": 2
+    },
+    "itemInputC4": {
+        "item": "mekanism:sps_port",
+        "count": 3
+    },
+    "itemInputC5": {
+        "item": "astral_mekanism:resonance_control_circuit"
+    },
+    "itemInputD1": {
+        "item": "astral_mekanism:alloy_convergent"
+    },
+    "itemInputD2": {
+        "item": "mekanism:sps_casing",
+        "count": 15
+    },
+    "itemInputD3": {
+        "item": "mekanism:structural_glass",
+        "count": 60
+    },
+    "itemInputD4": {
+        "item": "mekanism:sps_casing",
+        "count": 15
+    },
+    "itemInputD5": {
+        "item": "astral_mekanism:alloy_convergent"
+    },
+    "itemInputE1": {
+        "item": "mekanism:block_steel"
+    },
+    "itemInputE2": {
+        "item": "astral_mekanism:alloy_convergent"
+    },
+    "itemInputE3": {
+        "item": "astral_mekanism:resonance_control_circuit"
+    },
+    "itemInputE4": {
+        "item": "astral_mekanism:alloy_convergent"
+    },
+    "itemInputE5": {
+        "item": "mekanism:block_steel"
+    },
+    "fluidInput": {
+        "fluid": "mekanism:heavy_water",
+        "amount": 1000
+    },
+    "gasInput": {
+        "chemical": "mekanism:ethene",
+        "amount": 1000
+    },
+    "output": {
+        "id": "astral_mekanism:compact_sps",
+        "count": 1
+    }
+}

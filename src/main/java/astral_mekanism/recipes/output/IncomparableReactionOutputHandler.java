@@ -2,8 +2,8 @@ package astral_mekanism.recipes.output;
 
 import mekanism.api.Action;
 import mekanism.api.AutomationType;
-import mekanism.api.chemical.gas.GasStack;
-import mekanism.api.chemical.gas.IGasTank;
+import mekanism.api.chemical.ChemicalStack;
+import mekanism.api.chemical.IChemicalTank;
 import mekanism.api.inventory.IInventorySlot;
 import mekanism.api.recipes.PressurizedReactionRecipe.PressurizedReactionRecipeOutput;
 import mekanism.api.recipes.cache.CachedRecipe.OperationTracker;
@@ -14,10 +14,10 @@ import net.minecraft.world.item.ItemStack;
 public class IncomparableReactionOutputHandler implements IOutputHandler<PressurizedReactionRecipeOutput> {
     private final IInventorySlot slot;
     private final RecipeError slotNotEnoughSpaceError;
-    private final IGasTank tank;
+    private final IChemicalTank tank;
     private final RecipeError tankNotEnoughSpaceError;
 
-    public IncomparableReactionOutputHandler(IInventorySlot slot, RecipeError slotNotEnoughSpaceError, IGasTank tank,
+    public IncomparableReactionOutputHandler(IInventorySlot slot, RecipeError slotNotEnoughSpaceError, IChemicalTank tank,
             RecipeError tankNotEnoughSpaceError) {
         this.slot = slot;
         this.slotNotEnoughSpaceError = slotNotEnoughSpaceError;
@@ -27,8 +27,8 @@ public class IncomparableReactionOutputHandler implements IOutputHandler<Pressur
 
     @Override
     public void handleOutput(PressurizedReactionRecipeOutput toOutput, int operations) {
-        if (!toOutput.gas().isEmpty()) {
-            GasStack gas = toOutput.gas().copy();
+        if (!toOutput.chemical().isEmpty()) {
+            ChemicalStack gas = toOutput.chemical().copy();
             gas.setAmount(gas.getAmount() * operations);
             tank.insert(gas, Action.EXECUTE, AutomationType.INTERNAL);
         }
@@ -54,8 +54,8 @@ public class IncomparableReactionOutputHandler implements IOutputHandler<Pressur
                 }
             }
         }
-        if (!toOutput.gas().isEmpty()) {
-            AMOutputHelper.calculateOperationsCanSupport(tracker, tankNotEnoughSpaceError, tank, toOutput.gas());
+        if (!toOutput.chemical().isEmpty()) {
+            AMOutputHelper.calculateOperationsCanSupport(tracker, tankNotEnoughSpaceError, tank, toOutput.chemical());
         }
     }
 }

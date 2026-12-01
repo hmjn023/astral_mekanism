@@ -2,12 +2,12 @@ package astral_mekanism.block.blockentity.enchantedmachine.electric;
 
 import org.jetbrains.annotations.NotNull;
 
-import com.jerry.mekanism_extras.api.ExtraUpgrade;
+import com.jerry.mekextras.api.ExtraUpgrade;
 
 import astral_mekanism.block.blockentity.basemachine.BEAMEElectricMachine;
 import astral_mekanism.integration.AMEEmpowered;
 import mekanism.api.Upgrade;
-import mekanism.api.providers.IBlockProvider;
+import net.minecraft.core.Holder;
 import mekanism.api.recipes.ItemStackToItemStackRecipe;
 import mekanism.common.inventory.container.MekanismContainer;
 import mekanism.common.inventory.container.sync.SyncableInt;
@@ -15,17 +15,19 @@ import mekanism.common.recipe.IMekanismRecipeTypeProvider;
 import mekanism.common.recipe.MekanismRecipeType;
 import mekanism.common.recipe.lookup.cache.InputRecipeCache.SingleItem;
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.item.crafting.SingleRecipeInput;
 
 public class BEEnchantedEnrichmentChamber extends BEAMEElectricMachine {
     private int baselineMaxOperations = 1;
 
-    public BEEnchantedEnrichmentChamber(IBlockProvider blockProvider, BlockPos pos, BlockState state) {
+    public BEEnchantedEnrichmentChamber(Holder<Block> blockProvider, BlockPos pos, BlockState state) {
         super(blockProvider, pos, state, "mekanism:enrichment_chamber");
     }
 
     @Override
-    public @NotNull IMekanismRecipeTypeProvider<ItemStackToItemStackRecipe, SingleItem<ItemStackToItemStackRecipe>> getRecipeType() {
+    public @NotNull IMekanismRecipeTypeProvider<SingleRecipeInput, ItemStackToItemStackRecipe, SingleItem<ItemStackToItemStackRecipe>> getRecipeType() {
         return MekanismRecipeType.ENRICHING;
     }
 

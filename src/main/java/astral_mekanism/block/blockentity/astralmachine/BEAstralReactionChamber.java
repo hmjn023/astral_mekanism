@@ -17,12 +17,13 @@ import astral_mekanism.generalrecipe.cachedrecipe.ICachedRecipe;
 import astral_mekanism.generalrecipe.lookup.cache.recipe.AAEReactionRecipeCache;
 import astral_mekanism.recipes.output.AMOutputHelper;
 import astral_mekanism.recipes.output.ItemFluidOutput;
+import astral_mekanism.util.AMESideConfig;
 import mekanism.api.IContentsListener;
 import mekanism.api.RelativeSide;
 import mekanism.api.fluid.IExtendedFluidTank;
 import mekanism.api.inventory.IInventorySlot;
-import mekanism.api.math.FloatingLong;
-import mekanism.api.providers.IBlockProvider;
+import mekanism.api.math.MathUtils;
+import net.minecraft.core.Holder;
 import mekanism.api.recipes.cache.CachedRecipe.OperationTracker.RecipeError;
 import mekanism.api.recipes.inputs.IInputHandler;
 import mekanism.api.recipes.inputs.InputHelper;
@@ -36,17 +37,16 @@ import mekanism.common.capabilities.holder.fluid.IFluidTankHolder;
 import mekanism.common.capabilities.holder.slot.IInventorySlotHolder;
 import mekanism.common.capabilities.holder.slot.InventorySlotHelper;
 import mekanism.common.inventory.container.MekanismContainer;
-import mekanism.common.inventory.container.sync.SyncableFloatingLong;
+import mekanism.common.inventory.container.sync.SyncableLong;
 import mekanism.common.inventory.slot.EnergyInventorySlot;
 import mekanism.common.inventory.slot.InputInventorySlot;
 import mekanism.common.inventory.slot.OutputInventorySlot;
 import mekanism.common.lib.transmitter.TransmissionType;
-import mekanism.common.tile.component.TileComponentConfig;
-import mekanism.common.util.MekanismUtils;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraftforge.fluids.FluidStack;
+import net.neoforged.neoforge.fluids.FluidStack;
 import net.pedroksl.advanced_ae.recipes.ReactionChamberRecipe;
 
 public class BEAstralReactionChamber extends BlockEntityRecipeMachine<ReactionChamberRecipe>
@@ -65,18 +65,18 @@ public class BEAstralReactionChamber extends BlockEntityRecipeMachine<ReactionCh
     private final IInputHandler<FluidStack> fluidHandler;
     private final IOutputHandler<ItemFluidOutput> outputHandler;
 
-    private FloatingLong recipeEnergyRequierd = FloatingLong.ZERO;
-    private FloatingLong lastEnergyUsage = FloatingLong.ZERO;
+    private long recipeEnergyRequired = 0L;
+    private long lastEnergyUsage = 0L;
 
     @SuppressWarnings("unchecked")
-    public BEAstralReactionChamber(IBlockProvider blockProvider, BlockPos pos, BlockState state) {
+    public BEAstralReactionChamber(Holder<Block> blockProvider, BlockPos pos, BlockState state) {
         super(blockProvider, pos, state, TRACKED_ERROR_TYPES);
-        configComponent = new TileComponentConfig(this, TransmissionType.ITEM, TransmissionType.FLUID,
-                TransmissionType.ENERGY);
-        configComponent.setupItemIOConfig(List.<IInventorySlot>of(inputSlots), List.<IInventorySlot>of(outputSlot),
+
+        AMESideConfig.setupItemIOConfig(configComponent, List.<IInventorySlot>of(inputSlots),
+                List.<IInventorySlot>of(outputSlot),
                 energySlot, false);
-        configComponent.setupIOConfig(TransmissionType.FLUID, inputTank, outputTank, RelativeSide.RIGHT);
-        configComponent.setupInputConfig(TransmissionType.ENERGY, energyContainer);
+        AMESideConfig.setupIOConfig(configComponent, TransmissionType.FLUID, inputTank, outputTank, RelativeSide.RIGHT);
+        AMESideConfig.setupInputConfig(configComponent, TransmissionType.ENERGY, energyContainer);
         ejectorComponent = new ExtendedComponentEjector(this, () -> 0x7fffffff)
                 .setOutputData(configComponent, TransmissionType.ITEM, TransmissionType.FLUID)
                 .setCanFluidTankEject((tank, type) -> tank == outputTank && type.canOutput());
@@ -93,7 +93,7 @@ public class BEAstralReactionChamber extends BlockEntityRecipeMachine<ReactionCh
     @Override
     protected IInventorySlotHolder getInitialInventory(IContentsListener listener,
             IContentsListener recipeCacheListener) {
-        InventorySlotHelper builder = InventorySlotHelper.forSideWithConfig(this::getDirection, this::getConfig);
+        InventorySlotHelper builder = InventorySlotHelper.forSideWithConfig(this);
         inputSlots = new InputInventorySlot[9];
         for (int i = 0; i < 9; i++) {
             int p = i;
@@ -112,7 +112,7 @@ public class BEAstralReactionChamber extends BlockEntityRecipeMachine<ReactionCh
     @Override
     protected IFluidTankHolder getInitialFluidTanks(IContentsListener listener,
             IContentsListener recipeCacheListener) {
-        FluidTankHelper builder = FluidTankHelper.forSideWithConfig(this::getDirection, this::getConfig);
+        FluidTankHelper builder = FluidTankHelper.forSideWithConfig(this);
         builder.addTank(inputTank = BasicFluidTank.input(0x7fffffff,
                 stack -> containsFluidOther(getItems(), stack),
                 this::containsFluid, recipeCacheListener));
@@ -124,7 +124,7 @@ public class BEAstralReactionChamber extends BlockEntityRecipeMachine<ReactionCh
     @Override
     protected IEnergyContainerHolder getInitialEnergyContainers(IContentsListener listener,
             IContentsListener recipeCacheListener) {
-        EnergyContainerHelper builder = EnergyContainerHelper.forSideWithConfig(this::getDirection, this::getConfig);
+        EnergyContainerHelper builder = EnergyContainerHelper.forSideWithConfig(this);
         builder.addContainer(energyContainer = EnergyRequiredRecipeMachineEnergyContainer.createInput(this, listener));
         return builder.build();
     }
@@ -142,10 +142,11 @@ public class BEAstralReactionChamber extends BlockEntityRecipeMachine<ReactionCh
     }
 
     @Override
-    protected void onUpdateServer() {
-        super.onUpdateServer();
+    protected boolean onUpdateServer() {
+        boolean sendUpdate = super.onUpdateServer();
         energySlot.fillContainerOrConvert();
         lastEnergyUsage = recipeCacheLookupMonitor.updateAndProcess(energyContainer);
+        return sendUpdate;
     }
 
     @Override
@@ -163,7 +164,7 @@ public class BEAstralReactionChamber extends BlockEntityRecipeMachine<ReactionCh
             int cacheIndex) {
         return new AAEReactionCachedRecipe(recipe, recheckAllRecipeErrors, itemHandlers, fluidHandler, outputHandler)
                 .setErrorsChanged(this::onErrorsChanged)
-                .setCanHolderFunction(() -> MekanismUtils.canFunction(this))
+                .setCanHolderFunction(this::canFunction)
                 .setEnergyRequirements(energyContainer::getEnergyPerTick, energyContainer)
                 .setActive(this::setActive)
                 .setBaselineMaxOperations(() -> 0x7fffffff)
@@ -172,7 +173,8 @@ public class BEAstralReactionChamber extends BlockEntityRecipeMachine<ReactionCh
 
     @Override
     public void onCachedRecipeChanged(ICachedRecipe<ReactionChamberRecipe> cachedRecipe, int cacheIndex) {
-        recipeEnergyRequierd = FloatingLong.create(cachedRecipe.getRecipe().getEnergy() * 5l);
+        recipeEnergyRequired = cachedRecipe == null ? 0L : MathUtils.multiplyClamped(cachedRecipe.getRecipe().getEnergy(), 5L);
+        energyContainer.updateEnergyPerTick();
     }
 
     @Override
@@ -191,8 +193,8 @@ public class BEAstralReactionChamber extends BlockEntityRecipeMachine<ReactionCh
     }
 
     @Override
-    public FloatingLong getRecipeEnergyRequired() {
-        return recipeEnergyRequierd;
+    public long getRecipeEnergyRequired() {
+        return recipeEnergyRequired;
     }
 
     @Override
@@ -201,7 +203,7 @@ public class BEAstralReactionChamber extends BlockEntityRecipeMachine<ReactionCh
     }
 
     @Override
-    public FloatingLong getEnergyUsage() {
+    public long getEnergyUsage() {
         return lastEnergyUsage;
     }
 
@@ -213,7 +215,7 @@ public class BEAstralReactionChamber extends BlockEntityRecipeMachine<ReactionCh
     @Override
     public void addContainerTrackers(MekanismContainer container) {
         super.addContainerTrackers(container);
-        container.track(SyncableFloatingLong.create(this::getEnergyUsage, v -> lastEnergyUsage = v));
+        container.track(SyncableLong.create(this::getEnergyUsage, v -> lastEnergyUsage = v));
     }
 
 }

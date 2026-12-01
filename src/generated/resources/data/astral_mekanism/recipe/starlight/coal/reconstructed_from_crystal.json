@@ -1,0 +1,20 @@
+{
+  "type": "astral_mekanism:reconstruction",
+  "duration": 1,
+  "fluidInput": {
+    "amount": 1920,
+    "fluid": "astral_mekanism:refined_astral_ether"
+  },
+  "gasInput": {
+    "amount": 1920,
+    "chemical": "mekanism:antimatter"
+  },
+  "gasOutput": {
+    "amount": 1920,
+    "id": "astral_mekanism:reconstructed_coal"
+  },
+  "itemInput": {
+    "count": 1,
+    "tag": "astral_mekanism:shining_crystals/coal"
+  }
+}

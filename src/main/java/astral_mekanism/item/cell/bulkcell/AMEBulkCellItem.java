@@ -4,60 +4,61 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 import org.jetbrains.annotations.NotNull;
 
 import appeng.api.config.FuzzyMode;
 import appeng.api.stacks.AEFluidKey;
 import appeng.api.stacks.AEKey;
+import appeng.api.stacks.AEKeyType;
 import appeng.api.stacks.GenericStack;
-import appeng.api.storage.AEKeyFilter;
 import appeng.api.storage.cells.ICellWorkbenchItem;
 import appeng.api.upgrades.IUpgradeInventory;
 import appeng.api.upgrades.UpgradeInventories;
 import appeng.core.AEConfig;
 import appeng.core.localization.Tooltips;
 import appeng.items.AEBaseItem;
-import appeng.items.contents.CellConfig;
 import appeng.items.storage.StorageCellTooltipComponent;
 import appeng.util.ConfigInventory;
+import astral_mekanism.item.cell.AMECellConfig;
 import gripe._90.megacells.definition.MEGATranslations;
 import me.ramidzkh.mekae2.ae2.MekanismKey;
+import me.ramidzkh.mekae2.ae2.MekanismKeyType;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.inventory.tooltip.TooltipComponent;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
-import net.minecraft.world.level.Level;
 
 public class AMEBulkCellItem<AEKEY extends AEKey> extends AEBaseItem implements ICellWorkbenchItem {
 
     private final Class<AEKEY> clazz;
     private final AMEBulkCellHandler<AEKEY> handler;
-    private final AEKeyFilter filter;
+    private final AEKeyType type;
 
     public AMEBulkCellItem(Properties properties,
             Class<AEKEY> clazz,
             AMEBulkCellHandler<AEKEY> handler,
-            AEKeyFilter filter) {
+            AEKeyType type) {
         super(properties.stacksTo(1));
         this.clazz = clazz;
         this.handler = handler;
-        this.filter = filter;
+        this.type = type;
     }
 
     public static AMEBulkCellItem<AEFluidKey> createFluid(Properties properties) {
         return new AMEBulkCellItem<>(properties,
                 AEFluidKey.class,
                 AMEBulkCellHandler.FLUID_HANDLER,
-                AEFluidKey.filter());
+                AEKeyType.fluids());
     }
 
     public static AMEBulkCellItem<MekanismKey> createChemical(Properties properties) {
         return new AMEBulkCellItem<>(properties,
                 MekanismKey.class,
                 AMEBulkCellHandler.CHEMICAL_HANDLER,
-                key -> key instanceof MekanismKey);
+                MekanismKeyType.TYPE);
     }
 
     public <K extends AEKey> boolean classCheck(Class<K> clazz) {
@@ -66,7 +67,7 @@ public class AMEBulkCellItem<AEKEY extends AEKey> extends AEBaseItem implements 
 
     @Override
     public ConfigInventory getConfigInventory(ItemStack is) {
-        return CellConfig.create(filter, is, 1);
+        return AMECellConfig.create(is, 1, Set.of(type));
     }
 
     @Override
@@ -75,7 +76,7 @@ public class AMEBulkCellItem<AEKEY extends AEKey> extends AEBaseItem implements 
     }
 
     @Override
-    public void appendHoverText(ItemStack is, Level level, @NotNull List<Component> lines, @NotNull TooltipFlag adv) {
+    public void appendHoverText(ItemStack is, TooltipContext context, @NotNull List<Component> lines, @NotNull TooltipFlag adv) {
         var inv = handler.getCellInventory(is, null);
         if (inv != null) {
             var storedKey = inv.getSortedKey();

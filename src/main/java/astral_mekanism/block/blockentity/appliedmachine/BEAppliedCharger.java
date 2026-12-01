@@ -7,21 +7,22 @@ import appeng.api.networking.security.IActionSource;
 import appeng.api.stacks.AEItemKey;
 import appeng.api.stacks.AEKey;
 import appeng.api.storage.MEStorage;
-import appeng.recipes.handlers.ChargerRecipe;
+import appeng.recipes.AERecipeTypes;
 import astral_mekanism.block.blockentity.appliedmachine.prefab.BEAppliedEnergizedMachine;
 import astral_mekanism.block.blockentity.interf.applied.IAppliedSingleToSingleMachine;
 import astral_mekanism.config.AMEConfig;
 import astral_mekanism.item.recipecard.ItemIngredientCardItem;
+import mekanism.api.math.MathUtils;
 import mekanism.api.IContentsListener;
-import mekanism.api.providers.IBlockProvider;
+import net.minecraft.core.Holder;
 import mekanism.common.CommonWorldTickHandler;
 import mekanism.common.capabilities.holder.slot.IInventorySlotHolder;
 import mekanism.common.capabilities.holder.slot.InventorySlotHelper;
-import mekanism.common.config.MekanismConfig;
 import mekanism.common.inventory.slot.BasicInventorySlot;
-import mekanism.common.util.MekanismUtils;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.RecipeHolder;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 
 public class BEAppliedCharger extends BEAppliedEnergizedMachine implements IAppliedSingleToSingleMachine {
@@ -32,9 +33,8 @@ public class BEAppliedCharger extends BEAppliedEnergizedMachine implements IAppl
     private long inputAmount;
     private long outputAmount;
 
-    public BEAppliedCharger(IBlockProvider blockProvider, BlockPos pos, BlockState state) {
-        super(blockProvider, pos, state, AMEConfig.usage.mekanicalCherger.get().multiply(60)
-                .divideToLong(MekanismConfig.general.forgeConversionRate.get()));
+    public BEAppliedCharger(Holder<Block> blockProvider, BlockPos pos, BlockState state) {
+        super(blockProvider, pos, state, forgeEnergy(MathUtils.multiplyClamped(AMEConfig.usage.mekanicalCherger.get(), 60)));
     }
 
     @NotNull
@@ -56,7 +56,8 @@ public class BEAppliedCharger extends BEAppliedEnergizedMachine implements IAppl
         outputAmount = 0;
     }
 
-    private void recalculateRecipeInfo() {
+    @Override
+    protected void recalculateRecipeInfo() {
         if (cardSlot.isEmpty()) {
             removeRecipeInfo();
             return;
@@ -66,12 +67,12 @@ public class BEAppliedCharger extends BEAppliedEnergizedMachine implements IAppl
             AEItemKey key = cardItem.getKey(is);
             if (key != null && hasLevel()) {
                 ItemStack stack = key.toStack(0x3fffffff);
-                level.getRecipeManager().getAllRecipesFor(ChargerRecipe.TYPE)
-                        .stream().filter(r -> r.ingredient.test(stack)).findFirst()
+                level.getRecipeManager().getAllRecipesFor(AERecipeTypes.CHARGER)
+                        .stream().map(RecipeHolder::value).filter(r -> r.getIngredient().test(stack)).findFirst()
                         .ifPresentOrElse(r -> {
                             inputKey = key;
                             inputAmount = 1;
-                            outputKey = AEItemKey.of(r.result);
+                            outputKey = AEItemKey.of(r.getResultItem());
                             outputAmount = 1;
                         }, this::removeRecipeInfo);
                 return;
@@ -82,14 +83,14 @@ public class BEAppliedCharger extends BEAppliedEnergizedMachine implements IAppl
     }
 
     @Override
-    protected void onUpdateServer() {
-        super.onUpdateServer();
-        super.onUpdateServer();
+    protected boolean onUpdateServer() {
+        boolean sendUpdate = super.onUpdateServer();
+        sendUpdate |= super.onUpdateServer();
         if (CommonWorldTickHandler.flushTagAndRecipeCaches) {
             recalculateRecipeInfo();
         }
         MEStorage storage = getMeStorage();
-        if (MekanismUtils.canFunction(this) && inputAmount > 0 && storage != null) {
+        if (canFunction() && inputAmount > 0 && storage != null) {
             IActionSource source = IActionSource.ofMachine(this);
             long operations = Math.min(
                     storage.extract(inputKey, Long.MAX_VALUE, Actionable.SIMULATE, source) / inputAmount,
@@ -100,10 +101,11 @@ public class BEAppliedCharger extends BEAppliedEnergizedMachine implements IAppl
                 storage.insert(outputKey, operations * outputAmount, Actionable.MODULATE, source);
                 consumeEnergy(storage, source, operations);
                 setActive(true);
-                return;
+                return sendUpdate;
             }
         }
         setActive(false);
+        return sendUpdate;
     }
 
     public AEKey getInputKey() {

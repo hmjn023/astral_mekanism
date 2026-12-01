@@ -11,18 +11,20 @@ import astral_mekanism.block.blockentity.appliedmachine.prefab.BEAppliedEnergize
 import astral_mekanism.block.blockentity.interf.applied.IAppliedSingleToSingleMachine;
 import astral_mekanism.item.recipecard.ItemIngredientCardItem;
 import me.ramidzkh.mekae2.ae2.MekanismKey;
+import mekanism.api.math.MathUtils;
 import mekanism.api.IContentsListener;
-import mekanism.api.chemical.gas.GasStack;
-import mekanism.api.providers.IBlockProvider;
+import mekanism.api.chemical.ChemicalStack;
+import net.minecraft.core.Holder;
 import mekanism.common.CommonWorldTickHandler;
 import mekanism.common.capabilities.holder.slot.IInventorySlotHolder;
 import mekanism.common.capabilities.holder.slot.InventorySlotHelper;
 import mekanism.common.config.MekanismConfig;
 import mekanism.common.inventory.slot.BasicInventorySlot;
 import mekanism.common.recipe.MekanismRecipeType;
-import mekanism.common.util.MekanismUtils;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.RecipeHolder;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 
 public class BEAppliedChemicalOxidizer extends BEAppliedEnergizedMachine implements IAppliedSingleToSingleMachine {
@@ -33,9 +35,8 @@ public class BEAppliedChemicalOxidizer extends BEAppliedEnergizedMachine impleme
     private long inputAmount;
     private long outputAmount;
 
-    public BEAppliedChemicalOxidizer(IBlockProvider blockProvider, BlockPos pos, BlockState state) {
-        super(blockProvider, pos, state, MekanismConfig.usage.oxidationChamber.get().multiply(200)
-                .divideToLong(MekanismConfig.general.forgeConversionRate.get()));
+    public BEAppliedChemicalOxidizer(Holder<Block> blockProvider, BlockPos pos, BlockState state) {
+        super(blockProvider, pos, state, forgeEnergy(MathUtils.multiplyClamped(MekanismConfig.usage.chemicalOxidizer.get(), 200)));
     }
 
     @NotNull
@@ -57,7 +58,8 @@ public class BEAppliedChemicalOxidizer extends BEAppliedEnergizedMachine impleme
         outputAmount = 0;
     }
 
-    private void recalculateRecipeInfo() {
+    @Override
+    protected void recalculateRecipeInfo() {
         if (cardSlot.isEmpty()) {
             removeRecipeInfo();
             return;
@@ -68,11 +70,11 @@ public class BEAppliedChemicalOxidizer extends BEAppliedEnergizedMachine impleme
             if (key != null && hasLevel()) {
                 ItemStack stack = key.toStack(0x3fffffff);
                 level.getRecipeManager().getAllRecipesFor(MekanismRecipeType.OXIDIZING.get())
-                        .stream().filter(r -> r.test(stack)).findFirst()
+                        .stream().map(RecipeHolder::value).filter(r -> r.test(stack)).findFirst()
                         .ifPresentOrElse(r -> {
                             inputKey = key;
                             inputAmount = r.getInput().getNeededAmount(stack);
-                            GasStack output = r.getOutput(stack);
+                            ChemicalStack output = r.getOutput(stack);
                             outputKey = MekanismKey.of(output);
                             outputAmount = output.getAmount();
                         }, this::removeRecipeInfo);
@@ -84,14 +86,14 @@ public class BEAppliedChemicalOxidizer extends BEAppliedEnergizedMachine impleme
     }
 
     @Override
-    protected void onUpdateServer() {
-        super.onUpdateServer();
-        super.onUpdateServer();
+    protected boolean onUpdateServer() {
+        boolean sendUpdate = super.onUpdateServer();
+        sendUpdate |= super.onUpdateServer();
         if (CommonWorldTickHandler.flushTagAndRecipeCaches) {
             recalculateRecipeInfo();
         }
         MEStorage storage = getMeStorage();
-        if (MekanismUtils.canFunction(this) && inputAmount > 0 && storage != null) {
+        if (canFunction() && inputAmount > 0 && storage != null) {
             IActionSource source = IActionSource.ofMachine(this);
             long operations = Math.min(
                     storage.extract(inputKey, Long.MAX_VALUE, Actionable.SIMULATE, source) / inputAmount,
@@ -102,10 +104,11 @@ public class BEAppliedChemicalOxidizer extends BEAppliedEnergizedMachine impleme
                 storage.insert(outputKey, operations * outputAmount, Actionable.MODULATE, source);
                 consumeEnergy(storage, source, operations);
                 setActive(true);
-                return;
+                return sendUpdate;
             }
         }
         setActive(false);
+        return sendUpdate;
     }
 
     public AEKey getInputKey() {

@@ -1,0 +1,24 @@
+{
+    "type": "mekanism:reaction",
+    "duration": 60,
+    "energy_required": 10000,
+    "fluid_input": {
+        "amount": 100,
+        "tag": "c:sodium"
+    },
+    "chemical_input": {
+        "amount": 100,
+        "chemical": "astral_mekanism:singularity_acid"
+    },
+    "chemical_output": {
+        "amount": 200,
+        "id": "mekanismelements:beryllium"
+    },
+    "item_input": {
+        "item": "minecraft:emerald"
+    },
+    "item_output": {
+        "id": "minecraft:glass",
+        "count": 64
+    }
+}

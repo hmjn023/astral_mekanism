@@ -8,7 +8,9 @@ import mekanism.api.recipes.ingredients.FluidStackIngredient;
 import mekanism.api.recipes.ingredients.creator.IngredientCreatorAccess;
 import mekanism.generators.common.registries.GeneratorsFluids;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraftforge.fluids.FluidStack;
+import net.minecraft.world.level.material.Fluid;
+import net.neoforged.neoforge.fluids.FluidStack;
+import net.neoforged.neoforge.fluids.crafting.FluidIngredient;
 
 public class AMEConstants {
     public static final String MODID = "astral_mekanism";
@@ -31,13 +33,13 @@ public class AMEConstants {
             stack) -> recipe.circumstance.isFluid()
                     ? recipe.circumstance.getFluidsForRendering().stream()
                             .anyMatch(fluid -> fluid.isSame(stack.getFluid()))
-                    : GeneratorsFluids.FUSION_FUEL.getFluidStack(1).isFluidEqual(stack);
+                    : FluidStack.isSameFluidSameComponents(GeneratorsFluids.FUSION_FUEL.asStack(1), stack);
 
     public static final Function<TransformRecipe, FluidStackIngredient> transformFluidExtractor = r -> r.circumstance
             .isFluid()
                     ? IngredientCreatorAccess.fluid()
-                            .from(r.circumstance.getFluidsForRendering().stream()
-                                    .map(fluid -> IngredientCreatorAccess.fluid().from(fluid, 1000)))
-                    : IngredientCreatorAccess.fluid().from(GeneratorsFluids.FUSION_FUEL.getFluidStack(1000));
+                            .from(FluidIngredient.of(r.circumstance.getFluidsForRendering().toArray(Fluid[]::new)),
+                                    1000)
+                    : IngredientCreatorAccess.fluid().from(GeneratorsFluids.FUSION_FUEL.asStack(1000));
 
 }

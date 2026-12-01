@@ -6,15 +6,16 @@ import org.jetbrains.annotations.Nullable;
 
 import astral_mekanism.block.blockentity.basemachine.BEAMEElectrolyticSeparator;
 import mekanism.api.IContentsListener;
-import mekanism.api.providers.IBlockProvider;
+import net.minecraft.core.Holder;
 import mekanism.common.capabilities.fluid.BasicFluidTank;
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraftforge.fluids.FluidStack;
+import net.neoforged.neoforge.fluids.FluidStack;
 
 public class BEAstralElectrolyticSeparator extends BEAMEElectrolyticSeparator {
 
-    public BEAstralElectrolyticSeparator(IBlockProvider blockProvider, BlockPos pos, BlockState state) {
+    public BEAstralElectrolyticSeparator(Holder<Block> blockProvider, BlockPos pos, BlockState state) {
         super(blockProvider, pos, state);
     }
 

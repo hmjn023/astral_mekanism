@@ -7,6 +7,7 @@ import org.jetbrains.annotations.Nullable;
 
 import astral_mekanism.block.blockentity.interf.IEnergizedMachine;
 import astral_mekanism.recipes.output.IncomparableItemOutputHandler;
+import astral_mekanism.util.AMESideConfig;
 import fr.iglee42.evolvedmekanism.interfaces.EMInputRecipeCache.TripleItem;
 import fr.iglee42.evolvedmekanism.interfaces.ThreeInputCachedRecipe;
 import fr.iglee42.evolvedmekanism.interfaces.TripleItemRecipeLookupHandler;
@@ -15,8 +16,7 @@ import fr.iglee42.evolvedmekanism.registries.EMRecipeType;
 import fr.iglee42.evolvedmekanism.tiles.LimitedInputInventorySlot;
 import mekanism.api.IContentsListener;
 import mekanism.api.inventory.IInventorySlot;
-import mekanism.api.math.FloatingLong;
-import mekanism.api.providers.IBlockProvider;
+import net.minecraft.core.Holder;
 import mekanism.api.recipes.cache.CachedRecipe;
 import mekanism.api.recipes.cache.CachedRecipe.OperationTracker.RecipeError;
 import mekanism.api.recipes.inputs.IInputHandler;
@@ -29,7 +29,7 @@ import mekanism.common.capabilities.holder.slot.IInventorySlotHolder;
 import mekanism.common.capabilities.holder.slot.InventorySlotHelper;
 import mekanism.common.inventory.container.MekanismContainer;
 import mekanism.common.inventory.container.slot.ContainerSlotType;
-import mekanism.common.inventory.container.sync.SyncableFloatingLong;
+import mekanism.common.inventory.container.sync.SyncableLong;
 import mekanism.common.inventory.slot.EnergyInventorySlot;
 import mekanism.common.inventory.slot.InputInventorySlot;
 import mekanism.common.inventory.slot.OutputInventorySlot;
@@ -42,10 +42,11 @@ import mekanism.common.tile.component.config.ConfigInfo;
 import mekanism.common.tile.component.config.DataType;
 import mekanism.common.tile.component.config.slot.InventorySlotInfo;
 import mekanism.common.tile.prefab.TileEntityRecipeMachine;
-import mekanism.common.util.MekanismUtils;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
+import fr.iglee42.evolvedmekanism.recipes.vanilla_input.TriItemRecipeInput;
 
 public abstract class BEAMEAlloyer extends TileEntityRecipeMachine<AlloyerRecipe>
         implements TripleItemRecipeLookupHandler<AlloyerRecipe>, IEnergizedMachine {
@@ -67,14 +68,14 @@ public abstract class BEAMEAlloyer extends TileEntityRecipeMachine<AlloyerRecipe
     OutputInventorySlot outputSlot;
     EnergyInventorySlot energySlot;
 
-    private FloatingLong energyUsed = FloatingLong.ZERO;
+    private long energyUsed = 0L;
 
-    public BEAMEAlloyer(IBlockProvider blockProvider, BlockPos pos, BlockState state) {
+    public BEAMEAlloyer(Holder<Block> blockProvider, BlockPos pos, BlockState state) {
         super(blockProvider, pos, state, TRACKED_ERROR_TYPES);
-        configComponent = new TileComponentConfig(this, TransmissionType.ITEM, TransmissionType.ENERGY);
+
         setupItemIOExtraConfig(configComponent, mainInputSlot, outputSlot, extraInputSlot, secondExtraInputSlot,
                 energySlot);
-        configComponent.setupInputConfig(TransmissionType.ENERGY, energyContainer);
+        AMESideConfig.setupInputConfig(configComponent, TransmissionType.ENERGY, energyContainer);
         ejectorComponent = new TileComponentEjector(this);
         ejectorComponent.setOutputData(configComponent, TransmissionType.ITEM);
         inputHandler = InputHelper.getInputHandler(mainInputSlot, RecipeError.NOT_ENOUGH_INPUT);
@@ -101,17 +102,17 @@ public abstract class BEAMEAlloyer extends TileEntityRecipeMachine<AlloyerRecipe
     @NotNull
     @Override
     protected IEnergyContainerHolder getInitialEnergyContainers(IContentsListener listener,
-            IContentsListener recipeCacheListener) {
-        EnergyContainerHelper builder = EnergyContainerHelper.forSideWithConfig(this::getDirection, this::getConfig);
-        builder.addContainer(energyContainer = MachineEnergyContainer.input(this, listener));
+            IContentsListener recipeCacheListener, IContentsListener recipeCacheUnpauseListener) {
+        EnergyContainerHelper builder = EnergyContainerHelper.forSideWithConfig(this);
+        builder.addContainer(energyContainer = MachineEnergyContainer.input(this, recipeCacheUnpauseListener));
         return builder.build();
     }
 
     @NotNull
     @Override
     protected IInventorySlotHolder getInitialInventory(IContentsListener listener,
-            IContentsListener recipeCacheListener) {
-        InventorySlotHelper builder = InventorySlotHelper.forSideWithConfig(this::getDirection, this::getConfig);
+            IContentsListener recipeCacheListener, IContentsListener recipeCacheUnpauseListener) {
+        InventorySlotHelper builder = InventorySlotHelper.forSideWithConfig(this);
         builder.addSlot(mainInputSlot = InputInventorySlot.at(
                 item -> containsRecipeABC(item, extraInputSlot.getStack(), secondExtraInputSlot.getStack()),
                 this::containsRecipeA, recipeCacheListener,
@@ -130,7 +131,7 @@ public abstract class BEAMEAlloyer extends TileEntityRecipeMachine<AlloyerRecipe
                 75, 53))
                 .tracksWarnings(slot -> slot.warning(WarningType.NO_MATCHING_RECIPE,
                         getWarningCheck(RecipeError.NOT_ENOUGH_SECONDARY_INPUT)));
-        builder.addSlot(outputSlot = OutputInventorySlot.at(listener, 116, 35))
+        builder.addSlot(outputSlot = OutputInventorySlot.at(recipeCacheUnpauseListener, 116, 35))
                 .tracksWarnings(slot -> slot.warning(WarningType.NO_SPACE_IN_OUTPUT,
                         getWarningCheck(RecipeError.NOT_ENOUGH_OUTPUT_SPACE)));
         builder.addSlot(
@@ -141,15 +142,15 @@ public abstract class BEAMEAlloyer extends TileEntityRecipeMachine<AlloyerRecipe
     }
 
     @Override
-    protected void onUpdateServer() {
-        super.onUpdateServer();
+    protected boolean onUpdateServer() {
+        boolean sendUpdate = super.onUpdateServer();
         energySlot.fillContainerOrConvert();
         energyUsed = recipeCacheLookupMonitor.updateAndProcess(energyContainer);
-        return;
+        return sendUpdate;
     }
 
     @Override
-    public @NotNull IMekanismRecipeTypeProvider<AlloyerRecipe, TripleItem<AlloyerRecipe>> getRecipeType() {
+    public @NotNull IMekanismRecipeTypeProvider<TriItemRecipeInput, AlloyerRecipe, TripleItem<AlloyerRecipe>> getRecipeType() {
         return EMRecipeType.ALLOYING;
     }
 
@@ -164,7 +165,7 @@ public abstract class BEAMEAlloyer extends TileEntityRecipeMachine<AlloyerRecipe
                 .alloyer(recipe, recheckAllRecipeErrors, inputHandler, extraInputHandler, secondExtraInputHandler,
                         outputHandler)
                 .setErrorsChanged(this::onErrorsChanged)
-                .setCanHolderFunction(() -> MekanismUtils.canFunction(this))
+                .setCanHolderFunction(this::canFunction)
                 .setActive(this::setActive)
                 .setEnergyRequirements(energyContainer::getEnergyPerTick, energyContainer)
                 .setOnFinish(this::markForSave)
@@ -184,14 +185,14 @@ public abstract class BEAMEAlloyer extends TileEntityRecipeMachine<AlloyerRecipe
     }
 
     @Override
-    public FloatingLong getEnergyUsage() {
+    public long getEnergyUsage() {
         return energyUsed;
     }
 
     @Override
     public void addContainerTrackers(MekanismContainer container) {
         super.addContainerTrackers(container);
-        container.track(SyncableFloatingLong.create(this::getEnergyUsage, v -> energyUsed = v));
+        container.track(SyncableLong.create(this::getEnergyUsage, v -> energyUsed = v));
     }
 
 }

@@ -1,0 +1,29 @@
+{
+    "type": "astral_mekanism:mekanical_transform",
+    "itemInputA": {
+        "item": "minecraft:dripstone_block"
+    },
+    "itemInputB": {
+        "item": "minecraft:pointed_dripstone"
+    },
+    "itemInputC": {
+        "item": "minecraft:diamond_pickaxe"
+    },
+    "fluidInputA": {
+        "tag": "minecraft:water",
+        "amount": 1000
+    },
+    "fluidInputB": {
+        "tag": "minecraft:water",
+        "amount": 1000
+    },
+    "outputItem": {
+        "id": "minecraft:pointed_dripstone",
+        "count": 1
+    },
+    "itemAIsCatalyst": true,
+    "itemBIsCatalyst": true,
+    "itemCIsCatalyst": true,
+    "fluidAIsCatalyst": true,
+    "fluidBIsCatalyst": true
+}

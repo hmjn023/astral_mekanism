@@ -14,7 +14,7 @@ import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
 import net.pedroksl.ae2addonlib.registry.BlockRegistry;
-import net.pedroksl.ae2addonlib.registry.helpers.LibBlockDefinition;
+import appeng.core.definitions.BlockDefinition;
 
 public final class AMEBlockDefinitions extends BlockRegistry {
 
@@ -24,15 +24,15 @@ public final class AMEBlockDefinitions extends BlockRegistry {
         super(AMEConstants.MODID);
     }
 
-    public static final AMETierMap<LibBlockDefinition<EnergyCellBlock>> ENERGY_CELLS = new AMETierMap<>(
+    public static final AMETierMap<BlockDefinition<EnergyCellBlock>> ENERGY_CELLS = new AMETierMap<>(
             tier -> block(tier.nameForAE + "_energy_cell", () -> new TieredEnergyCellBlock(tier),
                     EnergyCellBlockItem::new));
 
-    protected static <T extends Block> LibBlockDefinition<T> block(String id, Supplier<T> blockSupplier) {
+    protected static <T extends Block> BlockDefinition<T> block(String id, Supplier<T> blockSupplier) {
         return block(AMEConstants.MODID, id, id, blockSupplier, null);
     }
 
-    protected static <T extends Block> LibBlockDefinition<T> block(
+    protected static <T extends Block> BlockDefinition<T> block(
             String id,
             Supplier<T> blockSupplier,
             @Nullable BiFunction<Block, Item.Properties, BlockItem> itemFactory) {

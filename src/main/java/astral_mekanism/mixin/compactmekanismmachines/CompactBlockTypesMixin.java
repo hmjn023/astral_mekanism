@@ -16,7 +16,7 @@ import mekanism.api.Upgrade;
 import mekanism.common.block.attribute.AttributeUpgradeSupport;
 import mekanism.common.content.blocktype.BlockTypeTile;
 
-@Mixin(value = CompactBlockTypes.class)
+@Mixin(value = CompactBlockTypes.class, remap = false)
 public class CompactBlockTypesMixin {
     @Inject(method = "<clinit>", at = @At("TAIL"))
     private static void astral_mekanism$clinitInject(CallbackInfo ci) {

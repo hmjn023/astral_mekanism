@@ -2,8 +2,8 @@ package astral_mekanism.item;
 
 import astral_mekanism.AMEConstants;
 import net.minecraft.data.PackOutput;
-import net.minecraftforge.client.model.generators.ItemModelProvider;
-import net.minecraftforge.common.data.ExistingFileHelper;
+import net.neoforged.neoforge.client.model.generators.ItemModelProvider;
+import net.neoforged.neoforge.common.data.ExistingFileHelper;
 
 public class AstralMekanismItemModelProvider extends ItemModelProvider {
 

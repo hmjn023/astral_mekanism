@@ -1,5 +1,6 @@
 package astral_mekanism.block.gui.generator;
 
+import astral_mekanism.block.gui.element.AMEGuiText;
 import java.util.List;
 
 import org.jetbrains.annotations.NotNull;
@@ -48,8 +49,8 @@ public class GuiHeatGenerator extends GuiConfigurableTile<BEHeatGenerator, Mekan
     @Override
     protected void drawForegroundText(@NotNull GuiGraphics guiGraphics, int mouseX, int mouseY) {
         float widthThird = imageWidth / 3F;
-        drawTextScaledBound(guiGraphics, title, widthThird - 7, titleLabelY, titleTextColor(), 2 * widthThird);
-        drawString(guiGraphics, playerInventoryTitle, inventoryLabelX, inventoryLabelY, titleTextColor());
+        AMEGuiText.drawFitted(this, guiGraphics, title, widthThird - 7, titleLabelY, titleTextColor(), 2 * widthThird);
+        renderInventoryText(guiGraphics);
         super.drawForegroundText(guiGraphics, mouseX, mouseY);
     }
 

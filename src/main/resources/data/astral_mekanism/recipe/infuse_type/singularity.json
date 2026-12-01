@@ -1,0 +1,10 @@
+{
+  "type": "mekanism:chemical_conversion",
+  "input": {
+    "item": "ae2:singularity"
+  },
+  "output": {
+    "id": "astral_mekanism:singularity",
+    "amount": 10
+  }
+}

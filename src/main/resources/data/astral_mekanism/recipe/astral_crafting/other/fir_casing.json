@@ -1,0 +1,106 @@
+{
+    "type": "astral_mekanism:astral_crafting",
+    "itemInputA1": {
+        "item": "minecraft:glass"
+    },
+    "itemInputA2": {
+        "item": "minecraft:glass"
+    },
+    "itemInputA3": {
+        "tag": "c:ingots/steel",
+        "count": 64
+    },
+    "itemInputA4": {
+        "item": "minecraft:glass"
+    },
+    "itemInputA5": {
+        "item": "minecraft:glass"
+    },
+    "itemInputB1": {
+        "tag": "c:ingots/lead",
+        "count": 64
+    },
+    "itemInputB2": {
+        "item": "minecraft:redstone",
+        "count": 64
+    },
+    "itemInputB3": {
+        "tag": "c:ingots/osmium",
+        "count": 64
+    },
+    "itemInputB4": {
+        "item": "minecraft:redstone",
+        "count": 64
+    },
+    "itemInputB5": {
+        "tag": "c:ingots/lead",
+        "count": 64
+    },
+    "itemInputC1": {
+        "tag": "c:ingots/lead",
+        "count": 64
+    },
+    "itemInputC2": {
+        "tag": "c:ingots/osmium",
+        "count": 64
+    },
+    "itemInputC3": {
+        "item": "minecraft:glass"
+    },
+    "itemInputC4": {
+        "tag": "c:ingots/osmium",
+        "count": 64
+    },
+    "itemInputC5": {
+        "tag": "c:ingots/lead",
+        "count": 64
+    },
+    "itemInputD1": {
+        "tag": "c:ingots/lead",
+        "count": 64
+    },
+    "itemInputD2": {
+        "item": "minecraft:redstone",
+        "count": 64
+    },
+    "itemInputD3": {
+        "tag": "c:ingots/osmium",
+        "count": 64
+    },
+    "itemInputD4": {
+        "item": "minecraft:redstone",
+        "count": 64
+    },
+    "itemInputD5": {
+        "tag": "c:ingots/lead",
+        "count": 64
+    },
+    "itemInputE1": {
+        "item": "minecraft:glass"
+    },
+    "itemInputE2": {
+        "item": "minecraft:glass"
+    },
+    "itemInputE3": {
+        "tag": "c:ingots/steel",
+        "count": 64
+    },
+    "itemInputE4": {
+        "item": "minecraft:glass"
+    },
+    "itemInputE5": {
+        "item": "minecraft:glass"
+    },
+    "fluidInput": {
+        "tag": "minecraft:water",
+        "amount": 1000
+    },
+    "gasInput": {
+        "chemical": "mekanism:hydrogen",
+        "amount": 1000
+    },
+    "output": {
+        "id": "mekanismgenerators:fission_fuel_assembly",
+        "count": 64
+    }
+}

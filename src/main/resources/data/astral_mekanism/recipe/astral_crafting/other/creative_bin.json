@@ -1,0 +1,111 @@
+{
+    "type": "astral_mekanism:astral_crafting",
+    "itemInputA1": {
+        "item": "astral_mekanism:coodinate_alloy",
+        "count": 8
+    },
+    "itemInputA2": {
+        "item": "astral_mekanism:coodinate_alloy",
+        "count": 8
+    },
+    "itemInputA3": {
+        "item": "astral_mekanism:coodinate_alloy",
+        "count": 8
+    },
+    "itemInputA4": {
+        "item": "astral_mekanism:coodinate_alloy",
+        "count": 8
+    },
+    "itemInputA5": {
+        "item": "astral_mekanism:coodinate_alloy",
+        "count": 8
+    },
+    "itemInputB1": {
+        "item": "astral_mekanism:coodinate_alloy",
+        "count": 8
+    },
+    "itemInputB2": {
+        "item": "evolvedmekanism:alloy_creative",
+        "count": 4
+    },
+    "itemInputB3": {
+        "item": "mekanism_extras:infinite_bin"
+    },
+    "itemInputB4": {
+        "item": "evolvedmekanism:alloy_creative",
+        "count": 4
+    },
+    "itemInputB5": {
+        "item": "astral_mekanism:coodinate_alloy",
+        "count": 8
+    },
+    "itemInputC1": {
+        "item": "astral_mekanism:coodinate_alloy",
+        "count": 8
+    },
+    "itemInputC2": {
+        "item": "evolvedmekanism:multiversal_bin"
+    },
+    "itemInputC3": {
+        "item": "evolvedmekanism:creative_control_circuit",
+        "count": 16
+    },
+    "itemInputC4": {
+        "item": "evolvedmekanism:multiversal_bin"
+    },
+    "itemInputC5": {
+        "item": "astral_mekanism:coodinate_alloy",
+        "count": 8
+    },
+    "itemInputD1": {
+        "item": "astral_mekanism:coodinate_alloy",
+        "count": 8
+    },
+    "itemInputD2": {
+        "item": "evolvedmekanism:alloy_creative",
+        "count": 4
+    },
+    "itemInputD3": {
+        "item": "mekanism_extras:infinite_bin"
+    },
+    "itemInputD4": {
+        "item": "evolvedmekanism:alloy_creative",
+        "count": 4
+    },
+    "itemInputD5": {
+        "item": "astral_mekanism:coodinate_alloy",
+        "count": 8
+    },
+    "itemInputE1": {
+        "item": "astral_mekanism:coodinate_alloy",
+        "count": 8
+    },
+    "itemInputE2": {
+        "item": "astral_mekanism:coodinate_alloy",
+        "count": 8
+    },
+    "itemInputE3": {
+        "item": "astral_mekanism:coodinate_alloy",
+        "count": 8
+    },
+    "itemInputE4": {
+        "item": "astral_mekanism:coodinate_alloy",
+        "count": 8
+    },
+    "itemInputE5": {
+        "item": "astral_mekanism:coodinate_alloy",
+        "count": 8
+    },
+    "fluidInput": {
+        "fluid": "minecraft:lava",
+        "amount": 10000
+    },
+    "gasInput": {
+        "chemical": "mekanism:antimatter",
+        "amount": 10000
+    },
+    "output": {
+        "id": "mekanism:creative_bin",
+        "count": 1
+    }
+}

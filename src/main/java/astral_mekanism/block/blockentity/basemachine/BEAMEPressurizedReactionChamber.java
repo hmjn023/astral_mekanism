@@ -8,16 +8,16 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import astral_mekanism.recipes.output.IncomparableReactionOutputHandler;
+import astral_mekanism.util.AMESideConfig;
 import mekanism.api.AutomationType;
 import mekanism.api.IContentsListener;
 import mekanism.api.RelativeSide;
-import mekanism.api.chemical.ChemicalTankBuilder;
+import mekanism.api.chemical.BasicChemicalTank;
 import mekanism.api.chemical.attribute.ChemicalAttributeValidator;
-import mekanism.api.chemical.gas.Gas;
-import mekanism.api.chemical.gas.GasStack;
-import mekanism.api.chemical.gas.IGasTank;
-import mekanism.api.math.FloatingLong;
-import mekanism.api.providers.IBlockProvider;
+import mekanism.api.chemical.ChemicalStack;
+import mekanism.api.chemical.IChemicalTank;
+import mekanism.api.math.MathUtils;
+import net.minecraft.core.Holder;
 import mekanism.api.recipes.PressurizedReactionRecipe;
 import mekanism.api.recipes.PressurizedReactionRecipe.PressurizedReactionRecipeOutput;
 import mekanism.api.recipes.cache.CachedRecipe;
@@ -38,7 +38,7 @@ import mekanism.common.capabilities.holder.slot.IInventorySlotHolder;
 import mekanism.common.capabilities.holder.slot.InventorySlotHelper;
 import mekanism.common.config.MekanismConfig;
 import mekanism.common.inventory.container.MekanismContainer;
-import mekanism.common.inventory.container.sync.SyncableFloatingLong;
+import mekanism.common.inventory.container.sync.SyncableLong;
 import mekanism.common.inventory.slot.EnergyInventorySlot;
 import mekanism.common.inventory.slot.InputInventorySlot;
 import mekanism.common.inventory.slot.OutputInventorySlot;
@@ -48,63 +48,68 @@ import mekanism.common.recipe.IMekanismRecipeTypeProvider;
 import mekanism.common.recipe.MekanismRecipeType;
 import mekanism.common.recipe.lookup.ITripleRecipeLookupHandler.ItemFluidChemicalRecipeLookupHandler;
 import mekanism.common.recipe.lookup.cache.InputRecipeCache.ItemFluidChemical;
-import mekanism.common.tile.component.TileComponentConfig;
 import mekanism.common.tile.component.TileComponentEjector;
+import mekanism.common.tile.machine.TileEntityPressurizedReactionChamber;
 import mekanism.common.tile.prefab.TileEntityRecipeMachine;
-import mekanism.common.util.MekanismUtils;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraftforge.fluids.FluidStack;
+import net.neoforged.neoforge.fluids.FluidStack;
+import mekanism.api.recipes.vanilla_input.ReactionRecipeInput;
 
 public abstract class BEAMEPressurizedReactionChamber extends TileEntityRecipeMachine<PressurizedReactionRecipe>
-        implements ItemFluidChemicalRecipeLookupHandler<Gas, GasStack, PressurizedReactionRecipe> {
-    public static final RecipeError NOT_ENOUGH_ITEM_INPUT_ERROR = RecipeError.create();
-    public static final RecipeError NOT_ENOUGH_FLUID_INPUT_ERROR = RecipeError.create();
-    public static final RecipeError NOT_ENOUGH_GAS_INPUT_ERROR = RecipeError.create();
-    public static final RecipeError NOT_ENOUGH_SPACE_ITEM_OUTPUT_ERROR = RecipeError.create();
-    public static final RecipeError NOT_ENOUGH_SPACE_GAS_OUTPUT_ERROR = RecipeError.create();
+        implements ItemFluidChemicalRecipeLookupHandler<PressurizedReactionRecipe> {
+    public static final RecipeError NOT_ENOUGH_ITEM_INPUT_ERROR =
+            TileEntityPressurizedReactionChamber.NOT_ENOUGH_ITEM_INPUT_ERROR;
+    public static final RecipeError NOT_ENOUGH_FLUID_INPUT_ERROR =
+            TileEntityPressurizedReactionChamber.NOT_ENOUGH_FLUID_INPUT_ERROR;
+    public static final RecipeError NOT_ENOUGH_CHEMICAL_INPUT_ERROR =
+            TileEntityPressurizedReactionChamber.NOT_ENOUGH_CHEMICAL_INPUT_ERROR;
+    public static final RecipeError NOT_ENOUGH_SPACE_ITEM_OUTPUT_ERROR =
+            TileEntityPressurizedReactionChamber.NOT_ENOUGH_SPACE_ITEM_OUTPUT_ERROR;
+    public static final RecipeError NOT_ENOUGH_SPACE_GAS_OUTPUT_ERROR =
+            TileEntityPressurizedReactionChamber.NOT_ENOUGH_SPACE_GAS_OUTPUT_ERROR;
     private static final List<RecipeError> TRACKED_ERROR_TYPES = List.of(
             RecipeError.NOT_ENOUGH_ENERGY,
             NOT_ENOUGH_ITEM_INPUT_ERROR,
             NOT_ENOUGH_FLUID_INPUT_ERROR,
-            NOT_ENOUGH_GAS_INPUT_ERROR,
+            NOT_ENOUGH_CHEMICAL_INPUT_ERROR,
             NOT_ENOUGH_SPACE_ITEM_OUTPUT_ERROR,
             NOT_ENOUGH_SPACE_GAS_OUTPUT_ERROR,
             RecipeError.INPUT_DOESNT_PRODUCE_OUTPUT);
 
     private BasicFluidTank inputFluidTank;
-    private IGasTank inputGasTank;
-    private IGasTank outputGasTank;
+    private IChemicalTank inputGasTank;
+    private IChemicalTank outputGasTank;
 
-    private FloatingLong recipeEnergyRequired = FloatingLong.ZERO;
+    private long recipeEnergyRequired = 0L;
     private final IOutputHandler<@NotNull PressurizedReactionRecipeOutput> outputHandler;
     private final IInputHandler<@NotNull ItemStack> itemInputHandler;
     private final IInputHandler<@NotNull FluidStack> fluidInputHandler;
-    private final IInputHandler<@NotNull GasStack> gasInputHandler;
+    private final IInputHandler<@NotNull ChemicalStack> gasInputHandler;
     InputInventorySlot inputSlot;
     OutputInventorySlot outputSlot;
     EnergyInventorySlot energySlot;
     private MachineEnergyContainer<BEAMEPressurizedReactionChamber> energyContainer;
-    private FloatingLong lastEnergyUsage = FloatingLong.ZERO;
+    private long lastEnergyUsage = 0L;
 
-    public BEAMEPressurizedReactionChamber(IBlockProvider blockProvider, BlockPos pos, BlockState state) {
+    public BEAMEPressurizedReactionChamber(Holder<Block> blockProvider, BlockPos pos, BlockState state) {
         super(blockProvider, pos, state, TRACKED_ERROR_TYPES);
-        configComponent = new TileComponentConfig(this, TransmissionType.ENERGY, TransmissionType.ITEM,
-                TransmissionType.GAS, TransmissionType.FLUID);
-        configComponent.setupInputConfig(TransmissionType.ENERGY, energyContainer);
-        configComponent.setupItemIOConfig(inputSlot, outputSlot, energySlot);
-        configComponent
-                .setupIOConfig(TransmissionType.GAS, inputGasTank, outputGasTank, RelativeSide.RIGHT, false, true)
+
+        AMESideConfig.setupInputConfig(configComponent, TransmissionType.ENERGY, energyContainer);
+        AMESideConfig.setupItemIOConfig(configComponent, inputSlot, outputSlot, energySlot);
+        AMESideConfig.setupIOConfig(configComponent, TransmissionType.CHEMICAL, inputGasTank, outputGasTank,
+                RelativeSide.RIGHT, false, true)
                 .setEjecting(true);
-        configComponent.setupInputConfig(TransmissionType.FLUID, inputFluidTank);
+        AMESideConfig.setupInputConfig(configComponent, TransmissionType.FLUID, inputFluidTank);
         ejectorComponent = new TileComponentEjector(this, () -> Long.MAX_VALUE);
-        ejectorComponent.setOutputData(configComponent, TransmissionType.ITEM, TransmissionType.GAS)
-                .setCanEject(t -> t == TransmissionType.ITEM || t == TransmissionType.GAS)
+        ejectorComponent.setOutputData(configComponent, TransmissionType.ITEM, TransmissionType.CHEMICAL)
+                .setCanEject(t -> t == TransmissionType.ITEM || t == TransmissionType.CHEMICAL)
                 .setCanTankEject(t -> t == outputGasTank);
         itemInputHandler = InputHelper.getInputHandler(inputSlot, NOT_ENOUGH_ITEM_INPUT_ERROR);
         fluidInputHandler = InputHelper.getInputHandler(inputFluidTank, NOT_ENOUGH_FLUID_INPUT_ERROR);
-        gasInputHandler = InputHelper.getInputHandler(inputGasTank, NOT_ENOUGH_GAS_INPUT_ERROR);
+        gasInputHandler = InputHelper.getInputHandler(inputGasTank, NOT_ENOUGH_CHEMICAL_INPUT_ERROR);
         outputHandler = new IncomparableReactionOutputHandler(outputSlot, NOT_ENOUGH_SPACE_ITEM_OUTPUT_ERROR,
                 outputGasTank,
                 NOT_ENOUGH_SPACE_GAS_OUTPUT_ERROR);
@@ -112,27 +117,27 @@ public abstract class BEAMEPressurizedReactionChamber extends TileEntityRecipeMa
 
     @NotNull
     @Override
-    public IChemicalTankHolder<Gas, GasStack, IGasTank> getInitialGasTanks(IContentsListener listener,
-            IContentsListener recipeCacheListener) {
-        ChemicalTankHelper<Gas, GasStack, IGasTank> builder = ChemicalTankHelper
-                .forSideGasWithConfig(this::getDirection, this::getConfig);
+    public IChemicalTankHolder getInitialChemicalTanks(IContentsListener listener,
+            IContentsListener recipeCacheListener, IContentsListener recipeCacheUnpauseListener) {
+        ChemicalTankHelper builder = ChemicalTankHelper
+                .forSideWithConfig(this);
         builder.addTank(inputGasTank = createInputGasTank(
                 ChemicalTankHelper.radioactiveInputTankPredicate(() -> outputGasTank),
                 (gas, automationType) -> containsRecipeCAB(inputSlot.getStack(), inputFluidTank.getFluid(), gas),
                 this::containsRecipeC,
                 ChemicalAttributeValidator.ALWAYS_ALLOW, recipeCacheListener));
-        builder.addTank(outputGasTank = ChemicalTankBuilder.GAS.output(Long.MAX_VALUE, listener));
+        builder.addTank(outputGasTank = BasicChemicalTank.output(Long.MAX_VALUE, recipeCacheUnpauseListener));
         return builder.build();
     }
 
-    protected abstract IGasTank createInputGasTank(BiPredicate<Gas, AutomationType> canExtract,
-            BiPredicate<Gas, AutomationType> canInsert, Predicate<Gas> validator,
+    protected abstract IChemicalTank createInputGasTank(BiPredicate<ChemicalStack, AutomationType> canExtract,
+            BiPredicate<ChemicalStack, AutomationType> canInsert, Predicate<ChemicalStack> validator,
             @Nullable ChemicalAttributeValidator attributeValidator, @Nullable IContentsListener listener);
 
     @NotNull
     @Override
-    protected IFluidTankHolder getInitialFluidTanks(IContentsListener listener, IContentsListener recipeCacheListener) {
-        FluidTankHelper builder = FluidTankHelper.forSideWithConfig(this::getDirection, this::getConfig);
+    protected IFluidTankHolder getInitialFluidTanks(IContentsListener listener, IContentsListener recipeCacheListener, IContentsListener recipeCacheUnpauseListener) {
+        FluidTankHelper builder = FluidTankHelper.forSideWithConfig(this);
         builder.addTank(inputFluidTank = createInputFluidTank(
                 fluid -> containsRecipeBAC(inputSlot.getStack(), fluid, inputGasTank.getStack()),
                 this::containsRecipeB, recipeCacheListener));
@@ -145,15 +150,15 @@ public abstract class BEAMEPressurizedReactionChamber extends TileEntityRecipeMa
     @NotNull
     @Override
     protected IInventorySlotHolder getInitialInventory(IContentsListener listener,
-            IContentsListener recipeCacheListener) {
-        InventorySlotHelper builder = InventorySlotHelper.forSideWithConfig(this::getDirection, this::getConfig);
+            IContentsListener recipeCacheListener, IContentsListener recipeCacheUnpauseListener) {
+        InventorySlotHelper builder = InventorySlotHelper.forSideWithConfig(this);
         builder.addSlot(inputSlot = InputInventorySlot.at(
                 item -> containsRecipeABC(item, inputFluidTank.getFluid(), inputGasTank.getStack()),
                 this::containsRecipeA,
                 recipeCacheListener, 54, 35))
                 .tracksWarnings(slot -> slot.warning(WarningType.NO_MATCHING_RECIPE,
                         getWarningCheck(NOT_ENOUGH_ITEM_INPUT_ERROR)));
-        builder.addSlot(outputSlot = OutputInventorySlot.at(listener, 116, 35))
+        builder.addSlot(outputSlot = OutputInventorySlot.at(recipeCacheUnpauseListener, 116, 35))
                 .tracksWarnings(slot -> slot.warning(WarningType.NO_SPACE_IN_OUTPUT,
                         getWarningCheck(NOT_ENOUGH_SPACE_ITEM_OUTPUT_ERROR)));
         builder.addSlot(
@@ -164,18 +169,18 @@ public abstract class BEAMEPressurizedReactionChamber extends TileEntityRecipeMa
     @NotNull
     @Override
     protected IEnergyContainerHolder getInitialEnergyContainers(IContentsListener listener,
-            IContentsListener recipeCacheListener) {
-        EnergyContainerHelper builder = EnergyContainerHelper.forSideWithConfig(this::getDirection,
-                this::getConfig);
-        builder.addContainer(energyContainer = MachineEnergyContainer.input(this, listener));
+            IContentsListener recipeCacheListener, IContentsListener recipeCacheUnpauseListener) {
+        EnergyContainerHelper builder = EnergyContainerHelper.forSideWithConfig(this);
+        builder.addContainer(energyContainer = MachineEnergyContainer.input(this, recipeCacheUnpauseListener));
         return builder.build();
     }
 
     @Override
-    protected void onUpdateServer() {
-        super.onUpdateServer();
+    protected boolean onUpdateServer() {
+        boolean sendUpdate = super.onUpdateServer();
         energySlot.fillContainerOrConvert();
         lastEnergyUsage = recipeCacheLookupMonitor.updateAndProcess(energyContainer);
+        return sendUpdate;
     }
 
     @Override
@@ -184,7 +189,7 @@ public abstract class BEAMEPressurizedReactionChamber extends TileEntityRecipeMa
         return new PressurizedReactionCachedRecipe(recipe, recheckAllRecipeErrors, itemInputHandler, fluidInputHandler,
                 gasInputHandler, outputHandler)
                 .setErrorsChanged(this::onErrorsChanged)
-                .setCanHolderFunction(() -> MekanismUtils.canFunction(this))
+                .setCanHolderFunction(this::canFunction)
                 .setActive(this::setActive)
                 .setEnergyRequirements(this::getRecipeEnergyRequired, energyContainer)
                 .setBaselineMaxOperations(this::getBaselineMaxOperations)
@@ -197,19 +202,19 @@ public abstract class BEAMEPressurizedReactionChamber extends TileEntityRecipeMa
     public void onCachedRecipeChanged(@Nullable CachedRecipe<PressurizedReactionRecipe> cachedRecipe, int cacheIndex) {
         super.onCachedRecipeChanged(cachedRecipe, cacheIndex);
         if (cachedRecipe == null) {
-            this.recipeEnergyRequired = FloatingLong.ZERO;
+            this.recipeEnergyRequired = 0L;
         } else {
-            this.recipeEnergyRequired = cachedRecipe.getRecipe().getEnergyRequired()
-                    .add(MekanismConfig.usage.pressurizedReactionBase.get());
+            this.recipeEnergyRequired = MathUtils.addClamped(cachedRecipe.getRecipe().getEnergyRequired(),
+                    MekanismConfig.usage.pressurizedReactionBase.get());
         }
     }
 
-    public FloatingLong getRecipeEnergyRequired() {
+    public long getRecipeEnergyRequired() {
         return recipeEnergyRequired;
     }
 
     @Override
-    public @NotNull IMekanismRecipeTypeProvider<PressurizedReactionRecipe, ItemFluidChemical<Gas, GasStack, PressurizedReactionRecipe>> getRecipeType() {
+    public @NotNull IMekanismRecipeTypeProvider<ReactionRecipeInput, PressurizedReactionRecipe, ItemFluidChemical<PressurizedReactionRecipe>> getRecipeType() {
         return MekanismRecipeType.REACTION;
     }
 
@@ -223,19 +228,19 @@ public abstract class BEAMEPressurizedReactionChamber extends TileEntityRecipeMa
         return this.energyContainer;
     }
 
-    public FloatingLong getEnergyUsage() {
-        return getActive() ? lastEnergyUsage : FloatingLong.ZERO;
+    public long getEnergyUsage() {
+        return getActive() ? lastEnergyUsage : 0L;
     }
 
     public BasicFluidTank getFluidTank() {
         return inputFluidTank;
     }
 
-    public IGasTank getInputGasTank() {
+    public IChemicalTank getInputGasTank() {
         return inputGasTank;
     }
 
-    public IGasTank getOutputGasTank() {
+    public IChemicalTank getOutputGasTank() {
         return outputGasTank;
     }
 
@@ -246,7 +251,7 @@ public abstract class BEAMEPressurizedReactionChamber extends TileEntityRecipeMa
     @Override
     public void addContainerTrackers(MekanismContainer container) {
         super.addContainerTrackers(container);
-        container.track(SyncableFloatingLong.create(this::getEnergyUsage, v -> lastEnergyUsage = v));
+        container.track(SyncableLong.create(this::getEnergyUsage, v -> lastEnergyUsage = v));
     }
 
 }

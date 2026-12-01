@@ -18,13 +18,13 @@ import mekanism.api.Upgrade;
 import mekanism.common.block.attribute.AttributeUpgradeSupport;
 import mekanism.common.content.blocktype.BlockTypeTile;
 
-@Mixin(value = EMExtraBlockTypes.class)
+@Mixin(value = EMExtraBlockTypes.class, remap = false)
 public class EMExtrasBlockTypeMixin {
 
     @Inject(method = "<clinit>", at = @At("TAIL"))
     private static void astral_mekanism$clinitInject(CallbackInfo ci) {
         astral_mekanism$addSupportedUpgrade(EMExtraBlockTypes.ALLOYER, AMEUpgrade.COBBLESTONE_SUPPLY.getValue());
-        astral_mekanism$addSupportedUpgrade(EMExtraBlockTypes.ADVANCED_ALLOYER,
+        astral_mekanism$addSupportedUpgrade(EMExtraBlockTypes.EXTRA_ALLOYER,
                 AMEUpgrade.COBBLESTONE_SUPPLY.getValue());
         astral_mekanism$addSupportedUpgrade(EMExtraBlockTypes.ENERGIZED_SMELTER,
                 AMEUpgrade.COBBLESTONE_SUPPLY.getValue());
@@ -54,15 +54,11 @@ public class EMExtrasBlockTypeMixin {
                     astral_mekanism$addSupportedUpgrade(EMExtraBlockTypes.getEMExtraFactory(tier, type),
                             AMEUpgrade.COBBLESTONE_SUPPLY.getValue(), AMEUpgrade.RADIOACTIVE_SEALING.getValue(),
                                             AMEUpgrade.AIR_INTAKE.getValue());
-                } else if (type != EMExtraFactoryType.ADVANCED_ALLOYING) {
+                } else {
                     astral_mekanism$addSupportedUpgrade(EMExtraBlockTypes.getEMExtraFactory(tier, type),
                             AMEUpgrade.COBBLESTONE_SUPPLY.getValue());
                 }
             }
-        }
-        for (EMExtraFactoryTier tier : EMExtraEnumUtils.EMEXTRA_FACTORY_TIERS) {
-            astral_mekanism$addSupportedUpgrade(EMExtraBlockTypes.getEMExtraFactory(tier, EMExtraFactoryType.ALLOYING),
-                    AMEUpgrade.COBBLESTONE_SUPPLY.getValue());
         }
     }
 

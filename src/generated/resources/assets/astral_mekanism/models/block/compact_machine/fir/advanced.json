@@ -12,7 +12,7 @@
     "base",
     "front_led"
   ],
-  "loader": "forge:composite",
+  "loader": "neoforge:composite",
   "textures": {
     "particle": "astral_mekanism:block/factory/base"
   }

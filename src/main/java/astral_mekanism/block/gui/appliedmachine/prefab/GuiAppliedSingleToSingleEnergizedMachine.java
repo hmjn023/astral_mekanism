@@ -1,5 +1,6 @@
 package astral_mekanism.block.gui.appliedmachine.prefab;
 
+import mekanism.client.recipe_viewer.type.IRecipeViewerRecipeType;
 import org.jetbrains.annotations.NotNull;
 
 import astral_mekanism.block.blockentity.appliedmachine.prefab.BEAppliedEnergizedMachine;
@@ -9,7 +10,6 @@ import mekanism.client.gui.GuiMekanismTile;
 import mekanism.client.gui.element.GuiUpArrow;
 import mekanism.client.gui.element.progress.GuiProgress;
 import mekanism.client.gui.element.progress.ProgressType;
-import mekanism.client.jei.MekanismJEIRecipeType;
 import mekanism.common.inventory.container.tile.MekanismTileContainer;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
@@ -24,7 +24,7 @@ public abstract class GuiAppliedSingleToSingleEnergizedMachine<BE extends BEAppl
         dynamicSlots = true;
     }
 
-    protected abstract MekanismJEIRecipeType<?>[] getJEIJeiRecipeTypes();
+    protected abstract IRecipeViewerRecipeType<?>[] getJEIJeiRecipeTypes();
 
     @Override
     protected void addGuiElements() {
@@ -34,13 +34,13 @@ public abstract class GuiAppliedSingleToSingleEnergizedMachine<BE extends BEAppl
         addRenderableWidget(new GuiMEKeySlot(this, 38, 34, tile::getMeStorage, () -> tile.feKey));
         addRenderableWidget(new GuiUpArrow(this, 68, 38));
         addRenderableWidget(new GuiProgress(tile::getActive, ProgressType.BAR, this, 86, 38))
-                .jeiCategories(getJEIJeiRecipeTypes());
+                .recipeViewerCategories(getJEIJeiRecipeTypes());
     }
 
     @Override
     protected void drawForegroundText(@NotNull GuiGraphics guiGraphics, int mouseX, int mouseY) {
-        drawString(guiGraphics, title, titleLabelX, titleLabelY, titleTextColor());
-        drawString(guiGraphics, playerInventoryTitle, inventoryLabelX, inventoryLabelY, titleTextColor());
+        guiGraphics.drawString(font(), title, titleLabelX, titleLabelY, titleTextColor(), false);
+        renderInventoryText(guiGraphics);
         super.drawForegroundText(guiGraphics, mouseX, mouseY);
     }
 

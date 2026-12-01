@@ -1,0 +1,106 @@
+{
+    "type": "astral_mekanism:astral_crafting",
+    "itemInputA1": {
+        "item": "astral_mekanism:alloy_elastic",
+        "count": 64
+    },
+    "itemInputA2": {
+        "item": "evolvedmekanism:alloy_exoversal",
+        "count": 64
+    },
+    "itemInputA3": {
+        "item": "ae2:singularity",
+        "count": 64
+    },
+    "itemInputA4": {
+        "item": "evolvedmekanism:alloy_exoversal",
+        "count": 64
+    },
+    "itemInputA5": {
+        "item": "astral_mekanism:alloy_elastic",
+        "count": 64
+    },
+    "itemInputB1": {
+        "item": "mekanism_extras:alloy_spectrum",
+        "count": 64
+    },
+    "itemInputB2": {
+        "item": "astral_mekanism:alloy_stardust"
+    },
+    "itemInputB3": {
+        "item": "astral_mekanism:illusion_control_circuit"
+    },
+    "itemInputB4": {
+        "item": "astral_mekanism:alloy_stardust"
+    },
+    "itemInputB5": {
+        "item": "mekanism_extras:alloy_spectrum",
+        "count": 64
+    },
+    "itemInputC1": {
+        "item": "emextras:infinite_multiversal_control_circuit",
+        "count": 64
+    },
+    "itemInputC2": {
+        "item": "astral_mekanism:spacetime_modulation_core"
+    },
+    "itemInputC3": {
+        "item": "astral_mekanism:mekanical_charger"
+    },
+    "itemInputC4": {
+        "item": "astral_mekanism:spacetime_modulation_core"
+    },
+    "itemInputC5": {
+        "item": "emextras:infinite_multiversal_control_circuit",
+        "count": 64
+    },
+    "itemInputD1": {
+        "item": "mekanism_extras:alloy_spectrum",
+        "count": 64
+    },
+    "itemInputD2": {
+        "item": "astral_mekanism:alloy_stardust"
+    },
+    "itemInputD3": {
+        "item": "astral_mekanism:illusion_control_circuit"
+    },
+    "itemInputD4": {
+        "item": "astral_mekanism:alloy_stardust"
+    },
+    "itemInputD5": {
+        "item": "mekanism_extras:alloy_spectrum",
+        "count": 64
+    },
+    "itemInputE1": {
+        "item": "astral_mekanism:alloy_elastic",
+        "count": 64
+    },
+    "itemInputE2": {
+        "item": "evolvedmekanism:alloy_exoversal",
+        "count": 64
+    },
+    "itemInputE3": {
+        "item": "ae2:singularity",
+        "count": 64
+    },
+    "itemInputE4": {
+        "item": "evolvedmekanism:alloy_exoversal",
+        "count": 64
+    },
+    "itemInputE5": {
+        "item": "astral_mekanism:alloy_elastic",
+        "count": 64
+    },
+    "fluidInput": {
+        "fluid": "minecraft:lava",
+        "amount": 10000
+    },
+    "gasInput": {
+        "chemical": "astral_mekanism:astral_ether",
+        "amount": 10000
+    },
+    "output": {
+        "id": "astral_mekanism:astral_mekanical_charger",
+        "count": 1
+    }
+}

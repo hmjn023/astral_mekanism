@@ -1,0 +1,10 @@
+{
+    "type": "mekanism:chemical_conversion",
+    "input": {
+        "item": "astral_mekanism:utility_dust"
+    },
+    "output": {
+        "amount": 100,
+        "id": "astral_mekanism:utility_gas"
+    }
+}

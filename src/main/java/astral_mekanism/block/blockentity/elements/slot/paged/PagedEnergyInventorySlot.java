@@ -13,12 +13,12 @@ import mekanism.api.AutomationType;
 import mekanism.api.IContentsListener;
 import mekanism.api.energy.IEnergyContainer;
 import mekanism.api.energy.IStrictEnergyHandler;
-import mekanism.api.math.FloatingLong;
 import mekanism.api.recipes.ItemStackToEnergyRecipe;
 import mekanism.common.integration.energy.EnergyCompatUtils;
 import mekanism.common.inventory.container.slot.ContainerSlotType;
 import mekanism.common.inventory.container.slot.SlotOverlay;
 import mekanism.common.inventory.slot.BasicInventorySlot;
+import mekanism.common.inventory.slot.EnergyInventorySlot;
 import mekanism.common.recipe.MekanismRecipeType;
 import mekanism.common.util.MekanismUtils;
 import net.minecraft.world.item.ItemStack;
@@ -30,12 +30,6 @@ public class PagedEnergyInventorySlot extends BasicInventorySlot implements IPag
     private final int y;
     private final int page;
 
-    private static FloatingLong getPotentialConversion(@Nullable Level world, ItemStack itemStack) {
-        ItemStackToEnergyRecipe foundRecipe = MekanismRecipeType.ENERGY_CONVERSION.getInputCache()
-                .findTypeBasedRecipe(world, itemStack);
-        return foundRecipe == null ? FloatingLong.ZERO : foundRecipe.getOutput(itemStack);
-    }
-
     /**
      * Fills the container from this item OR converts the given item to energy
      */
@@ -44,23 +38,23 @@ public class PagedEnergyInventorySlot extends BasicInventorySlot implements IPag
         Objects.requireNonNull(energyContainer, "Energy container cannot be null");
         Objects.requireNonNull(worldSupplier, "World supplier cannot be null");
         return new PagedEnergyInventorySlot(energyContainer, worldSupplier, stack -> {
-            return !fillInsertCheck(stack) && getPotentialConversion(worldSupplier.get(), stack).isZero();
+            return !EnergyInventorySlot.fillInsertCheck(stack) && EnergyInventorySlot.getPotentialConversion(worldSupplier.get(), stack) == 0;
         }, stack -> {
-            if (fillInsertCheck(stack)) {
+            if (EnergyInventorySlot.fillInsertCheck(stack)) {
                 return true;
             }
-            return !getPotentialConversion(worldSupplier.get(), stack).isZero();
+            return EnergyInventorySlot.getPotentialConversion(worldSupplier.get(), stack) > 0;
         }, stack -> {
             return EnergyCompatUtils.hasStrictEnergyHandler(stack)
-                    || !getPotentialConversion(worldSupplier.get(), stack).isZero();
+                    || EnergyInventorySlot.getPotentialConversion(worldSupplier.get(), stack) > 0;
         }, listener, x, y,page);
     }
 
     public static PagedEnergyInventorySlot fill(IEnergyContainer energyContainer, @Nullable IContentsListener listener,
             int x, int y,int page) {
         Objects.requireNonNull(energyContainer, "Energy container cannot be null");
-        return new PagedEnergyInventorySlot(energyContainer, stack -> !fillInsertCheck(stack),
-                PagedEnergyInventorySlot::fillInsertCheck,
+        return new PagedEnergyInventorySlot(energyContainer, stack -> !EnergyInventorySlot.fillInsertCheck(stack),
+                EnergyInventorySlot::fillInsertCheck,
                 EnergyCompatUtils::hasStrictEnergyHandler, listener, x, y,page);
     }
 
@@ -72,28 +66,22 @@ public class PagedEnergyInventorySlot extends BasicInventorySlot implements IPag
             if (itemEnergyHandler == null) {
                 return false;
             }
-            FloatingLong storedEnergy = energyContainer.getEnergy();
-            if (storedEnergy.isZero()) {
+            long storedEnergy = energyContainer.getEnergy();
+            if (storedEnergy == 0) {
                 // If the energy container is empty, accept the energy item as long as it is not
                 // full
                 for (int container = 0; container < itemEnergyHandler.getEnergyContainerCount(); container++) {
-                    if (!itemEnergyHandler.getNeededEnergy(container).isZero()) {
+                    if (itemEnergyHandler.getNeededEnergy(container) > 0) {
                         // True if we have any space in this container
                         return true;
                     }
                 }
                 return false;
             }
-            return itemEnergyHandler.insertEnergy(storedEnergy, Action.SIMULATE).smallerThan(storedEnergy);
+            return itemEnergyHandler.insertEnergy(storedEnergy, Action.SIMULATE) < storedEnergy;
         };
         return new PagedEnergyInventorySlot(energyContainer, insertPredicate.negate(), insertPredicate,
                 EnergyCompatUtils::hasStrictEnergyHandler, listener, x, y,page);
-    }
-
-    private static boolean fillInsertCheck(ItemStack stack) {
-        IStrictEnergyHandler itemEnergyHandler = EnergyCompatUtils.getStrictEnergyHandler(stack);
-        return itemEnergyHandler != null
-                && !itemEnergyHandler.extractEnergy(FloatingLong.MAX_VALUE, Action.SIMULATE).isZero();
     }
 
     private final Supplier<Level> worldSupplier;
@@ -120,16 +108,16 @@ public class PagedEnergyInventorySlot extends BasicInventorySlot implements IPag
     }
 
     public void fillContainerOrConvert() {
-        if (!isEmpty() && !energyContainer.getNeeded().isZero()) {
+        if (!isEmpty() && energyContainer.getNeeded() > 0) {
             if (!fillContainerFromItem()) {
                 ItemStackToEnergyRecipe foundRecipe = MekanismRecipeType.ENERGY_CONVERSION.getInputCache()
                         .findFirstRecipe(worldSupplier.get(), current);
                 if (foundRecipe != null) {
                     ItemStack itemInput = foundRecipe.getInput().getMatchingInstance(current);
                     if (!itemInput.isEmpty()) {
-                        FloatingLong output = foundRecipe.getOutput(itemInput);
-                        if (!output.isZero()
-                                && energyContainer.insert(output, Action.SIMULATE, AutomationType.MANUAL).isZero()) {
+                        long output = foundRecipe.getOutput(itemInput);
+                        if (output > 0
+                                && energyContainer.insert(output, Action.SIMULATE, AutomationType.MANUAL) == 0) {
                             MekanismUtils.logExpectedZero(
                                     energyContainer.insert(output, Action.EXECUTE, AutomationType.MANUAL));
                             int amountUsed = itemInput.getCount();
@@ -142,7 +130,7 @@ public class PagedEnergyInventorySlot extends BasicInventorySlot implements IPag
     }
 
     public void fillContainer() {
-        if (!isEmpty() && !energyContainer.getNeeded().isZero()) {
+        if (!isEmpty() && energyContainer.getNeeded() > 0) {
             fillContainerFromItem();
         }
     }
@@ -152,18 +140,18 @@ public class PagedEnergyInventorySlot extends BasicInventorySlot implements IPag
         if (itemEnergyHandler != null) {
             boolean didTransfer = false;
             for (int container = 0; container < itemEnergyHandler.getEnergyContainerCount(); container++) {
-                FloatingLong energyInItem = itemEnergyHandler.getEnergy(container);
-                if (!energyInItem.isZero()) {
-                    FloatingLong simulatedRemainder = energyContainer.insert(energyInItem, Action.SIMULATE,
+                long energyInItem = itemEnergyHandler.getEnergy(container);
+                if (energyInItem > 0) {
+                    long simulatedRemainder = energyContainer.insert(energyInItem, Action.SIMULATE,
                             AutomationType.INTERNAL);
-                    if (simulatedRemainder.smallerThan(energyInItem)) {
-                        FloatingLong extractedEnergy = itemEnergyHandler.extractEnergy(container,
-                                energyInItem.subtract(simulatedRemainder), Action.EXECUTE);
-                        if (!extractedEnergy.isZero()) {
+                    if (simulatedRemainder < energyInItem) {
+                        long extractedEnergy = itemEnergyHandler.extractEnergy(container,
+                                energyInItem - simulatedRemainder, Action.EXECUTE);
+                        if (extractedEnergy > 0) {
                             MekanismUtils.logExpectedZero(
                                     energyContainer.insert(extractedEnergy, Action.EXECUTE, AutomationType.INTERNAL));
                             didTransfer = true;
-                            if (energyContainer.getNeeded().isZero()) {
+                            if (energyContainer.getNeeded() == 0) {
                                 break;
                             }
                         }
@@ -182,12 +170,12 @@ public class PagedEnergyInventorySlot extends BasicInventorySlot implements IPag
         if (!isEmpty() && !energyContainer.isEmpty()) {
             IStrictEnergyHandler itemEnergyHandler = EnergyCompatUtils.getStrictEnergyHandler(current);
             if (itemEnergyHandler != null) {
-                FloatingLong storedEnergy = energyContainer.getEnergy();
-                FloatingLong simulatedRemainder = itemEnergyHandler.insertEnergy(storedEnergy, Action.SIMULATE);
-                if (simulatedRemainder.smallerThan(storedEnergy)) {
-                    FloatingLong extractedEnergy = energyContainer.extract(storedEnergy.subtract(simulatedRemainder),
+                long storedEnergy = energyContainer.getEnergy();
+                long simulatedRemainder = itemEnergyHandler.insertEnergy(storedEnergy, Action.SIMULATE);
+                if (simulatedRemainder < storedEnergy) {
+                    long extractedEnergy = energyContainer.extract(storedEnergy - simulatedRemainder,
                             Action.EXECUTE, AutomationType.INTERNAL);
-                    if (!extractedEnergy.isZero()) {
+                    if (extractedEnergy > 0) {
                         MekanismUtils.logExpectedZero(itemEnergyHandler.insertEnergy(extractedEnergy, Action.EXECUTE));
                         onContentsChanged();
                     }

@@ -1,0 +1,15 @@
+{
+  "type": "mekanism:separating",
+  "input": {
+    "amount": 10,
+    "fluid": "astral_mekanism:ammonia_water"
+  },
+  "left_chemical_output": {
+    "amount": 1,
+    "id": "mekanismelements:ammonia"
+  },
+  "right_chemical_output": {
+    "amount": 5,
+    "id": "mekanism:oxygen"
+  }
+}

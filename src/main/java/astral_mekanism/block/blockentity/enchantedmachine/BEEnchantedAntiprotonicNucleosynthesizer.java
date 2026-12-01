@@ -1,6 +1,6 @@
 package astral_mekanism.block.blockentity.enchantedmachine;
 
-import com.jerry.mekanism_extras.api.ExtraUpgrade;
+import com.jerry.mekextras.api.ExtraUpgrade;
 
 import astral_mekanism.block.blockentity.basemachine.BEAMEAntiprotonicNucleosynthesizer;
 import astral_mekanism.enums.AMEUpgrade;
@@ -8,13 +8,14 @@ import mekanism.api.AutomationType;
 import mekanism.api.IContentsListener;
 import mekanism.api.Upgrade;
 import mekanism.api.chemical.attribute.ChemicalAttributeValidator;
-import mekanism.api.chemical.gas.IGasTank;
-import mekanism.api.providers.IBlockProvider;
-import mekanism.common.capabilities.chemical.variable.VariableCapacityChemicalTankBuilder;
+import mekanism.api.chemical.IChemicalTank;
+import net.minecraft.core.Holder;
+import mekanism.common.capabilities.chemical.VariableCapacityChemicalTank;
 import mekanism.common.inventory.container.MekanismContainer;
 import mekanism.common.inventory.container.sync.SyncableInt;
 import mekanism.common.inventory.container.sync.SyncableLong;
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 
 public class BEEnchantedAntiprotonicNucleosynthesizer
@@ -22,7 +23,7 @@ public class BEEnchantedAntiprotonicNucleosynthesizer
     private int baselineMaxOperations = 100;
     private long inputTankCapacity = 100 * 5000;
 
-    public BEEnchantedAntiprotonicNucleosynthesizer(IBlockProvider blockProvider, BlockPos pos, BlockState state) {
+    public BEEnchantedAntiprotonicNucleosynthesizer(Holder<Block> blockProvider, BlockPos pos, BlockState state) {
         super(blockProvider, pos, state);
     }
 
@@ -53,8 +54,8 @@ public class BEEnchantedAntiprotonicNucleosynthesizer
     }
 
     @Override
-    protected IGasTank createInputTank(IContentsListener recipeCacheListener) {
-        return VariableCapacityChemicalTankBuilder.GAS.create(this::getInputTankCapacity,
+    protected IChemicalTank createInputTank(IContentsListener recipeCacheListener) {
+        return VariableCapacityChemicalTank.create(this::getInputTankCapacity,
                 (gas, a) -> a == AutomationType.MANUAL,
                 (gas, a) -> containsRecipeBA(inputSlot.getStack(), gas),
                 this::containsRecipeB,

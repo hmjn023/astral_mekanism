@@ -1,10 +1,12 @@
 package astral_mekanism.item.recipecard;
 
-import appeng.items.contents.CellConfig;
+import java.util.Set;
+
 import appeng.util.ConfigInventory;
+import astral_mekanism.block.blockentity.generator.BEAppliedGasBurningGenerator;
+import astral_mekanism.item.cell.AMECellConfig;
 import me.ramidzkh.mekae2.ae2.MekanismKey;
-import mekanism.api.chemical.gas.GasStack;
-import mekanism.api.chemical.gas.attribute.GasAttributes.Fuel;
+import me.ramidzkh.mekae2.ae2.MekanismKeyType;
 import net.minecraft.world.item.ItemStack;
 
 public class FuelCardItem extends AbstractCardItem {
@@ -13,10 +15,8 @@ public class FuelCardItem extends AbstractCardItem {
         super(properties);
     }
 
-    public ConfigInventory getConfigInventory(ItemStack is) {
-        return CellConfig.create(key -> key instanceof MekanismKey mekanismKey
-                && mekanismKey.getForm() == MekanismKey.GAS
-                && mekanismKey.withAmount(1) instanceof GasStack gasStack
-                && gasStack.has(Fuel.class), is, 1);
+    public ConfigInventory getConfigInventory(ItemStack stack) {
+        return AMECellConfig.create(stack, 1, Set.of(MekanismKeyType.TYPE), (slot, key) ->
+                key instanceof MekanismKey chemical && BEAppliedGasBurningGenerator.getForgeEnergyPerFuel(chemical.getStack()) > 0);
     }
 }

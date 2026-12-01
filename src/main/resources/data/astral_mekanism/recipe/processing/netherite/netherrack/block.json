@@ -1,0 +1,11 @@
+{
+    "type": "mekanism:crystallizing",
+    "input": {
+        "amount": 1,
+        "chemical": "astral_mekanism:netherrack"
+    },
+    "output": {
+        "id": "minecraft:netherrack",
+        "count": 64
+    }
+}

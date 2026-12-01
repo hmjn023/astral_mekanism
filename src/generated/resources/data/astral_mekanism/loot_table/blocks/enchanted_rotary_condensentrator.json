@@ -1,0 +1,40 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "bonus_rolls": 0.0,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "functions": [
+            {
+              "function": "minecraft:copy_name",
+              "source": "block_entity"
+            },
+            {
+              "function": "minecraft:copy_components",
+              "include": [
+                "mekanism:chemicals",
+                "mekanism:ejector",
+                "mekanism:energy",
+                "mekanism:fluids",
+                "mekanism:items",
+                "mekanism:owner",
+                "mekanism:redstone_control",
+                "mekanism:rotary_mode",
+                "mekanism:security",
+                "mekanism:side_config",
+                "mekanism:upgrades"
+              ],
+              "source": "block_entity"
+            }
+          ],
+          "name": "astral_mekanism:enchanted_rotary_condensentrator"
+        }
+      ],
+      "name": "main",
+      "rolls": 1.0
+    }
+  ],
+  "random_sequence": "astral_mekanism:blocks/enchanted_rotary_condensentrator"
+}

@@ -1,0 +1,11 @@
+{
+  "type": "mekanism:enriching",
+  "input": {
+    "count": 1,
+    "tag": "astral_mekanism:shining_dusts/naquadah"
+  },
+  "output": {
+    "count": 6,
+    "id": "mekanism_extras:dust_naquadah"
+  }
+}

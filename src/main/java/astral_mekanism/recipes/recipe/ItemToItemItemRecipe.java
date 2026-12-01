@@ -9,19 +9,18 @@ import org.jetbrains.annotations.NotNull;
 import astral_mekanism.recipes.output.DoubleItemOutput;
 import mekanism.api.recipes.MekanismRecipe;
 import mekanism.api.recipes.ingredients.ItemStackIngredient;
-import net.minecraft.network.FriendlyByteBuf;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.SingleRecipeInput;
+import net.minecraft.world.level.Level;
 
-public abstract class ItemToItemItemRecipe extends MekanismRecipe implements Predicate<@NotNull ItemStack> {
+public abstract class ItemToItemItemRecipe extends MekanismRecipe<SingleRecipeInput> implements Predicate<@NotNull ItemStack> {
 
     private final ItemStackIngredient inputItem;
     private final ItemStack outputItemA;
     private final ItemStack outputItemB;
 
-    protected ItemToItemItemRecipe(ResourceLocation id, ItemStackIngredient inputItem, ItemStack outputA,
+    protected ItemToItemItemRecipe(ItemStackIngredient inputItem, ItemStack outputA,
             ItemStack outputB) {
-        super(id);
         this.inputItem = inputItem;
         this.outputItemA = outputA.copy();
         this.outputItemB = outputB.copy();
@@ -33,6 +32,11 @@ public abstract class ItemToItemItemRecipe extends MekanismRecipe implements Pre
 
     public ItemStackIngredient getInput(){
         return inputItem;
+    }
+
+    @Override
+    public boolean matches(SingleRecipeInput input, Level level) {
+        return test(input.item());
     }
 
     @Override
@@ -48,13 +52,6 @@ public abstract class ItemToItemItemRecipe extends MekanismRecipe implements Pre
     @Override
     public void logMissingTags() {
         inputItem.logMissingTags();
-    }
-
-    @Override
-    public void write(FriendlyByteBuf buffer) {
-        inputItem.write(buffer);
-        buffer.writeItem(outputItemA);
-        buffer.writeItem(outputItemB);
     }
 
     public List<DoubleItemOutput> getOutputDefinition(){

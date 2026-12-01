@@ -7,12 +7,14 @@ import appeng.api.stacks.AEFluidKey;
 import appeng.core.definitions.AEItems;
 import appeng.core.definitions.ItemDefinition;
 import astral_mekanism.integration.AMEEmpowered;
+import astral_mekanism.util.AMESideConfig;
 import mekanism.api.Action;
 import mekanism.api.AutomationType;
 import mekanism.api.IContentsListener;
 import mekanism.api.RelativeSide;
 import mekanism.api.Upgrade;
-import mekanism.api.providers.IBlockProvider;
+import mekanism.api.functions.ConstantPredicates;
+import net.minecraft.core.Holder;
 import mekanism.common.capabilities.fluid.BasicFluidTank;
 import mekanism.common.capabilities.holder.fluid.FluidTankHelper;
 import mekanism.common.capabilities.holder.fluid.IFluidTankHolder;
@@ -25,14 +27,14 @@ import mekanism.common.inventory.container.sync.SyncableInt;
 import mekanism.common.inventory.slot.InputInventorySlot;
 import mekanism.common.inventory.slot.OutputInventorySlot;
 import mekanism.common.lib.transmitter.TransmissionType;
-import mekanism.common.tile.component.TileComponentConfig;
 import mekanism.common.tile.component.TileComponentEjector;
 import mekanism.common.tile.interfaces.IHasMode;
 import mekanism.common.tile.prefab.TileEntityConfigurableMachine;
-import mekanism.common.util.MekanismUtils;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 
 public class BEMekanicalMatterCondenser extends TileEntityConfigurableMachine implements IHasMode {
@@ -46,11 +48,11 @@ public class BEMekanicalMatterCondenser extends TileEntityConfigurableMachine im
 
     private int baselineMaxOperations;
 
-    public BEMekanicalMatterCondenser(IBlockProvider blockProvider, BlockPos pos, BlockState state) {
+    public BEMekanicalMatterCondenser(Holder<Block> blockProvider, BlockPos pos, BlockState state) {
         super(blockProvider, pos, state);
-        configComponent = new TileComponentConfig(this, TransmissionType.ITEM, TransmissionType.FLUID);
-        configComponent.setupIOConfig(TransmissionType.ITEM, inputSlot, outputSlot, RelativeSide.RIGHT);
-        configComponent.setupInputConfig(TransmissionType.FLUID, inputTank);
+
+        AMESideConfig.setupIOConfig(configComponent, TransmissionType.ITEM, inputSlot, outputSlot, RelativeSide.RIGHT);
+        AMESideConfig.setupInputConfig(configComponent, TransmissionType.FLUID, inputTank);
         ejectorComponent = new TileComponentEjector(this).setOutputData(configComponent, TransmissionType.ITEM);
         baselineMaxOperations = 200;
         mode = CondenserOutput.TRASH;
@@ -59,7 +61,7 @@ public class BEMekanicalMatterCondenser extends TileEntityConfigurableMachine im
     @NotNull
     @Override
     protected IInventorySlotHolder getInitialInventory(IContentsListener listener) {
-        InventorySlotHelper builder = InventorySlotHelper.forSideWithConfig(this::getDirection, this::getConfig);
+        InventorySlotHelper builder = InventorySlotHelper.forSideWithConfig(this);
         builder.addSlot(inputSlot = InputInventorySlot.at(listener, 64, 35));
         builder.addSlot(outputSlot = OutputInventorySlot.at(listener, 116, 35));
         return builder.build();
@@ -68,36 +70,37 @@ public class BEMekanicalMatterCondenser extends TileEntityConfigurableMachine im
     @NotNull
     @Override
     protected IFluidTankHolder getInitialFluidTanks(IContentsListener listener) {
-        FluidTankHelper builder = FluidTankHelper.forSideWithConfig(this::getDirection, this::getConfig);
-        builder.addTank(inputTank = BasicFluidTank.input(0x7fffffff, BasicFluidTank.alwaysTrue, listener));
+        FluidTankHelper builder = FluidTankHelper.forSideWithConfig(this);
+        builder.addTank(inputTank = BasicFluidTank.input(0x7fffffff, ConstantPredicates.alwaysTrue(), listener));
         return builder.build();
     }
 
     @Override
-    protected void onUpdateServer() {
-        super.onUpdateServer();
-        if (MekanismUtils.canFunction(this)) {
+    protected boolean onUpdateServer() {
+        boolean sendUpdate = super.onUpdateServer();
+        if (canFunction()) {
             if (mode == CondenserOutput.TRASH) {
                 inputSlot.setEmpty();
                 inputTank.setEmpty();
             } else if (mode == CondenserOutput.MATTER_BALLS) {
                 if (!outputSlot.isEmpty()
-                        && !ItemStack.isSameItemSameTags(outputSlot.getStack(), AEItems.MATTER_BALL.stack())) {
-                    return;
+                        && !ItemStack.isSameItemSameComponents(outputSlot.getStack(), AEItems.MATTER_BALL.stack())) {
+                    return sendUpdate;
                 }
                 processItem();
                 processFluid();
                 handleOutput(CondenserOutput.MATTER_BALLS.requiredPower, AEItems.MATTER_BALL);
             } else if (mode == CondenserOutput.SINGULARITY) {
                 if (!outputSlot.isEmpty()
-                        && !ItemStack.isSameItemSameTags(outputSlot.getStack(), AEItems.SINGULARITY.stack())) {
-                    return;
+                        && !ItemStack.isSameItemSameComponents(outputSlot.getStack(), AEItems.SINGULARITY.stack())) {
+                    return sendUpdate;
                 }
                 processItem();
                 processFluid();
                 handleOutput(CondenserOutput.SINGULARITY.requiredPower, AEItems.SINGULARITY);
             }
         }
+        return sendUpdate;
     }
 
     private void processItem() {
@@ -116,7 +119,7 @@ public class BEMekanicalMatterCondenser extends TileEntityConfigurableMachine im
     }
 
     private void handleOutput(double requiredPower, ItemDefinition<?> definition) {
-        int p = (int) Math.min(definition.asItem().getMaxStackSize(), storedPower / requiredPower);
+        int p = (int) Math.min(definition.stack().getMaxStackSize(), storedPower / requiredPower);
         p -= outputSlot.insertItem(definition.stack(p), Action.EXECUTE, AutomationType.INTERNAL).getCount();
         storedPower -= requiredPower * p;
     }
@@ -131,8 +134,8 @@ public class BEMekanicalMatterCondenser extends TileEntityConfigurableMachine im
     }
 
     @Override
-    public void load(@NotNull CompoundTag nbt) {
-        super.load(nbt);
+    public void loadAdditional(@NotNull CompoundTag nbt, HolderLookup.Provider registries) {
+        super.loadAdditional(nbt, registries);
         try {
             storedPower = nbt.getDouble("storedPower");
             mode = CondenserOutput.valueOf(nbt.getString("mode"));
@@ -143,8 +146,8 @@ public class BEMekanicalMatterCondenser extends TileEntityConfigurableMachine im
     }
 
     @Override
-    public void saveAdditional(@NotNull CompoundTag nbt) {
-        super.saveAdditional(nbt);
+    public void saveAdditional(@NotNull CompoundTag nbt, HolderLookup.Provider registries) {
+        super.saveAdditional(nbt, registries);
         nbt.putDouble("storedPower", storedPower);
         nbt.putString("mode", mode.toString());
     }
@@ -166,7 +169,8 @@ public class BEMekanicalMatterCondenser extends TileEntityConfigurableMachine im
     public void changeMode(boolean direction) {
         int p = direction ? 1 : -1;
         CondenserOutput[] values = CondenserOutput.values();
-        mode = values[(mode.ordinal() + p) % values.length];
+        mode = values[Math.floorMod(mode.ordinal() + p, values.length)];
+        markForSave();
     }
 
     @Override

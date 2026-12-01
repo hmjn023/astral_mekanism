@@ -1,65 +1,49 @@
 package astral_mekanism.recipes.serializer;
 
-import org.jetbrains.annotations.Nullable;
+import com.mojang.serialization.MapCodec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
 
-import com.google.gson.JsonObject;
-
-import astral_mekanism.AstralMekanism;
 import astral_mekanism.recipes.recipe.TripleItemToItemRecipe;
-import astral_mekanism.util.AMEJsonUtils;
-import mekanism.api.SerializerHelper;
 import mekanism.api.recipes.ingredients.ItemStackIngredient;
-import mekanism.api.recipes.ingredients.creator.IngredientCreatorAccess;
-import net.minecraft.network.FriendlyByteBuf;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.RecipeSerializer;
 
 public class TripleItemToItemRecipeSerializer<RECIPE extends TripleItemToItemRecipe>
         implements RecipeSerializer<RECIPE> {
 
-    private final Ifactory<RECIPE> factory;
+    private final MapCodec<RECIPE> codec;
+    private final StreamCodec<RegistryFriendlyByteBuf, RECIPE> streamCodec;
 
     public TripleItemToItemRecipeSerializer(Ifactory<RECIPE> factory) {
-        this.factory = factory;
+        codec = RecordCodecBuilder.mapCodec(instance -> instance.group(
+                ItemStackIngredient.CODEC.fieldOf("itemInputA").forGetter(TripleItemToItemRecipe::getInputItemA),
+                ItemStackIngredient.CODEC.fieldOf("itemInputB").forGetter(TripleItemToItemRecipe::getInputItemB),
+                ItemStackIngredient.CODEC.fieldOf("itemInputC").forGetter(TripleItemToItemRecipe::getInputItemC),
+                ItemStack.CODEC.fieldOf("output").forGetter(recipe -> recipe.getOutputDefinition().getFirst())
+        ).apply(instance, factory::create));
+        streamCodec = StreamCodec.composite(
+                ItemStackIngredient.STREAM_CODEC, TripleItemToItemRecipe::getInputItemA,
+                ItemStackIngredient.STREAM_CODEC, TripleItemToItemRecipe::getInputItemB,
+                ItemStackIngredient.STREAM_CODEC, TripleItemToItemRecipe::getInputItemC,
+                ItemStack.STREAM_CODEC, recipe -> recipe.getOutputDefinition().getFirst(),
+                factory::create);
     }
 
     @Override
-    public RECIPE fromJson(ResourceLocation id, JsonObject json) {
-        return factory.create(id,
-                IngredientCreatorAccess.item().deserialize(AMEJsonUtils.read(json, "itemInputA")),
-                IngredientCreatorAccess.item().deserialize(AMEJsonUtils.read(json, "itemInputB")),
-                IngredientCreatorAccess.item().deserialize(AMEJsonUtils.read(json, "itemInputC")),
-                SerializerHelper.getItemStack(json, "output"));
+    public MapCodec<RECIPE> codec() {
+        return codec;
     }
 
     @Override
-    public @Nullable RECIPE fromNetwork(ResourceLocation id, FriendlyByteBuf buffer) {
-        return factory.create(id,
-                IngredientCreatorAccess.item().read(buffer),
-                IngredientCreatorAccess.item().read(buffer),
-                IngredientCreatorAccess.item().read(buffer),
-                buffer.readItem());
-    }
-
-    @Override
-    public void toNetwork(FriendlyByteBuf buffer, RECIPE recipe) {
-        try {
-            recipe.write(buffer);
-        } catch (Exception e) {
-            AstralMekanism.LOGGER.error("Error writing recipe to packet.", e);
-            throw e;
-        }
+    public StreamCodec<RegistryFriendlyByteBuf, RECIPE> streamCodec() {
+        return streamCodec;
     }
 
     @FunctionalInterface
     public interface Ifactory<RECIPE extends TripleItemToItemRecipe> {
-        RECIPE create(ResourceLocation id,
-                ItemStackIngredient inputItemA,
-                ItemStackIngredient inputItemB,
-                ItemStackIngredient inputItemC,
-                ItemStack output);
-
+        RECIPE create(ItemStackIngredient inputItemA, ItemStackIngredient inputItemB,
+                ItemStackIngredient inputItemC, ItemStack output);
     }
-
 }

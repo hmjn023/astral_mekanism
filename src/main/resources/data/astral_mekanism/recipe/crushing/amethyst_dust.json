@@ -1,0 +1,9 @@
+{
+    "type": "mekanism:crushing",
+    "input": {
+        "item": "minecraft:amethyst_shard"
+    },
+    "output": {
+        "id": "astral_mekanism:amethyst_dust"
+    }
+}

@@ -12,32 +12,37 @@ import astral_mekanism.item.recipecard.ItemIngredientCardItem;
 import astral_mekanism.registries.AMEInfuseTypes;
 import me.ramidzkh.mekae2.ae2.MekanismKey;
 import mekanism.api.IContentsListener;
-import mekanism.api.providers.IBlockProvider;
+import mekanism.api.chemical.BasicChemicalTank;
+import mekanism.api.chemical.IChemicalTank;
 import mekanism.common.CommonWorldTickHandler;
+import mekanism.common.capabilities.holder.chemical.ChemicalTankHelper;
+import mekanism.common.capabilities.holder.chemical.IChemicalTankHolder;
 import mekanism.common.capabilities.holder.slot.IInventorySlotHolder;
 import mekanism.common.capabilities.holder.slot.InventorySlotHelper;
 import mekanism.common.config.MekanismConfig;
 import mekanism.common.inventory.slot.BasicInventorySlot;
-import mekanism.common.util.MekanismUtils;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.RecipeType;
+import net.minecraft.world.item.crafting.SingleRecipeInput;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 
 public class BEAppliedSmelter extends BEAppliedEnergizedMachine implements IAppliedSingleToSingleMachine {
 
     private AEItemKey inputKey;
     private AEItemKey outputKey;
+    private int outputAmount;
     private long xpAmount;
-    private long xpCap;
     public final MekanismKey xpKey;
 
     private BasicInventorySlot cardSlot;
+    private IChemicalTank pendingXp;
 
-    public BEAppliedSmelter(IBlockProvider blockProvider, BlockPos pos, BlockState state) {
-        super(blockProvider, pos, state, MekanismConfig.usage.energizedSmelter.get()
-                .divideToLong(MekanismConfig.general.forgeConversionRate.get()));
-        xpKey = MekanismKey.of(AMEInfuseTypes.XP.getStack(1));
+    public BEAppliedSmelter(Holder<Block> blockProvider, BlockPos pos, BlockState state) {
+        super(blockProvider, pos, state, forgeEnergy(MekanismConfig.usage.energizedSmelter.get()));
+        xpKey = MekanismKey.of(AMEInfuseTypes.XP.asStack(1));
     }
 
     @NotNull
@@ -52,14 +57,23 @@ public class BEAppliedSmelter extends BEAppliedEnergizedMachine implements IAppl
         return builder.build();
     }
 
+    @NotNull
+    @Override
+    public IChemicalTankHolder getInitialChemicalTanks(IContentsListener listener) {
+        ChemicalTankHelper builder = ChemicalTankHelper.forSide(this::getDirection);
+        builder.addTank(pendingXp = BasicChemicalTank.output(Long.MAX_VALUE, listener));
+        return builder.build();
+    }
+
     private void removeRecipeInfo() {
         inputKey = null;
         outputKey = null;
+        outputAmount = 0;
         xpAmount = 0;
-        xpCap = 0;
     }
 
-    private void recalculateRecipeInfo() {
+    @Override
+    protected void recalculateRecipeInfo() {
         if (cardSlot.isEmpty()) {
             removeRecipeInfo();
             return;
@@ -69,17 +83,14 @@ public class BEAppliedSmelter extends BEAppliedEnergizedMachine implements IAppl
             AEItemKey key = cardItem.getKey(is);
             if (key != null && hasLevel()) {
                 ItemStack stack = key.toStack();
-                level.getRecipeManager().getAllRecipesFor(RecipeType.SMELTING)
-                        .stream().filter(r -> r.getIngredients().get(0).test(stack)).findFirst()
-                        .ifPresentOrElse(recipe -> {
+                level.getRecipeManager().getRecipeFor(RecipeType.SMELTING, new SingleRecipeInput(stack), level)
+                        .ifPresentOrElse(holder -> {
+                            var recipe = holder.value();
+                            ItemStack output = recipe.getResultItem(level.registryAccess());
                             inputKey = key;
-                            outputKey = AEItemKey.of(recipe.getResultItem(level.registryAccess()));
+                            outputKey = AEItemKey.of(output);
+                            outputAmount = output.getCount();
                             xpAmount = (long) (recipe.getExperience() * 100);
-                            if (xpAmount > 0) {
-                                xpCap = Long.MAX_VALUE / xpAmount;
-                            } else {
-                                xpCap = Long.MAX_VALUE;
-                            }
                         }, this::removeRecipeInfo);
                 return;
             }
@@ -97,27 +108,43 @@ public class BEAppliedSmelter extends BEAppliedEnergizedMachine implements IAppl
     }
 
     @Override
-    protected void onUpdateServer() {
-        super.onUpdateServer();
+    protected boolean onUpdateServer() {
+        boolean sendUpdate = super.onUpdateServer();
         MEStorage storage = getMeStorage();
         if (CommonWorldTickHandler.flushTagAndRecipeCaches) {
             recalculateRecipeInfo();
         }
-        if (MekanismUtils.canFunction(this) && xpAmount > 0 && storage != null) {
-            IActionSource source = IActionSource.ofMachine(this);
-            long operations = getSupportableOperations(storage, source);
-            operations = storage.extract(inputKey, operations, Actionable.SIMULATE, source);
-            operations = storage.insert(outputKey, operations, Actionable.MODULATE, source);
-            if (operations > 0) {
-                storage.extract(inputKey, operations, Actionable.MODULATE, source);
-                storage.insert(xpKey, operations < xpCap ? operations * xpAmount : Long.MAX_VALUE, Actionable.MODULATE,
-                        source);
-                consumeEnergy(storage, source, operations);
-                setActive(true);
-                return;
-            }
+        setActive(canFunction() && storage != null && smelt(storage));
+        return sendUpdate;
+    }
+
+    private boolean smelt(MEStorage storage) {
+        IActionSource source = IActionSource.ofMachine(this);
+        flushChemicalOutput(storage, pendingXp, source);
+        if (inputKey == null || outputKey == null || outputAmount <= 0 || !pendingXp.isEmpty()) {
+            return false;
         }
-        setActive(false);
+
+        long operations = getSupportableOperations(storage, source);
+        operations = Math.min(operations, storage.extract(inputKey, Long.MAX_VALUE, Actionable.SIMULATE, source));
+        operations = Math.min(operations,
+                storage.insert(outputKey, Long.MAX_VALUE, Actionable.SIMULATE, source) / outputAmount);
+        if (xpAmount > 0) {
+            operations = Math.min(operations,
+                    storage.insert(xpKey, Long.MAX_VALUE, Actionable.SIMULATE, source) / xpAmount);
+        }
+        if (operations == 0) {
+            return false;
+        }
+
+        storage.extract(inputKey, operations, Actionable.MODULATE, source);
+        storage.insert(outputKey, operations * outputAmount, Actionable.MODULATE, source);
+        consumeEnergy(storage, source, operations);
+        if (xpAmount > 0) {
+            pendingXp.setStack(xpKey.withAmount(operations * xpAmount));
+            flushChemicalOutput(storage, pendingXp, source);
+        }
+        return true;
     }
 
 }

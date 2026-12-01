@@ -1,0 +1,114 @@
+{
+    "type": "astral_mekanism:astral_crafting",
+    "itemInputA1": {
+        "item": "astral_mekanism:alloy_stardust",
+        "count": 8
+    },
+    "itemInputA2": {
+        "item": "ae2:engineering_processor",
+        "count": 64
+    },
+    "itemInputA3": {
+        "item": "ae2:logic_processor",
+        "count": 64
+    },
+    "itemInputA4": {
+        "item": "ae2:calculation_processor",
+        "count": 64
+    },
+    "itemInputA5": {
+        "item": "astral_mekanism:alloy_stardust",
+        "count": 8
+    },
+    "itemInputB1": {
+        "item": "appflux:energy_processor",
+        "count": 64
+    },
+    "itemInputB2": {
+        "item": "astral_mekanism:coodinate_alloy",
+        "count": 8
+    },
+    "itemInputB3": {
+        "item": "evolvedmekanism:alloy_creative",
+        "count": 2
+    },
+    "itemInputB4": {
+        "item": "astral_mekanism:coodinate_alloy",
+        "count": 8
+    },
+    "itemInputB5": {
+        "item": "megacells:accumulation_processor",
+        "count": 64
+    },
+    "itemInputC1": {
+        "item": "advanced_ae:quantum_processor",
+        "count": 64
+    },
+    "itemInputC2": {
+        "item": "evolvedmekanism:alloy_creative",
+        "count": 2
+    },
+    "itemInputC3": {
+        "item": "astral_mekanism:timespace_control_circuit"
+    },
+    "itemInputC4": {
+        "item": "evolvedmekanism:alloy_creative",
+        "count": 2
+    },
+    "itemInputC5": {
+        "item": "advanced_ae:quantum_processor",
+        "count": 64
+    },
+    "itemInputD1": {
+        "item": "megacells:accumulation_processor",
+        "count": 64
+    },
+    "itemInputD2": {
+        "item": "astral_mekanism:coodinate_alloy",
+        "count": 8
+    },
+    "itemInputD3": {
+        "item": "evolvedmekanism:alloy_creative",
+        "count": 2
+    },
+    "itemInputD4": {
+        "item": "astral_mekanism:coodinate_alloy",
+        "count": 8
+    },
+    "itemInputD5": {
+        "item": "appflux:energy_processor",
+        "count": 64
+    },
+    "itemInputE1": {
+        "item": "astral_mekanism:alloy_stardust",
+        "count": 8
+    },
+    "itemInputE2": {
+        "item": "ae2:calculation_processor",
+        "count": 64
+    },
+    "itemInputE3": {
+        "item": "ae2:logic_processor",
+        "count": 64
+    },
+    "itemInputE4": {
+        "item": "ae2:engineering_processor",
+        "count": 64
+    },
+    "itemInputE5": {
+        "item": "astral_mekanism:alloy_stardust",
+        "count": 8
+    },
+    "fluidInput": {
+        "fluid": "minecraft:lava",
+        "amount": 10000
+    },
+    "gasInput": {
+        "chemical": "mekanism:antimatter",
+        "amount": 10000
+    },
+    "output": {
+        "id": "evolvedmekanism:creative_control_circuit",
+        "count": 1
+    }
+}

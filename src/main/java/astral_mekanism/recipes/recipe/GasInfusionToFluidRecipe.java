@@ -4,34 +4,32 @@ import java.util.Collections;
 import java.util.List;
 import java.util.function.BiPredicate;
 
-import mekanism.api.chemical.gas.GasStack;
-import mekanism.api.chemical.infuse.InfusionStack;
+import mekanism.api.chemical.ChemicalStack;
 import mekanism.api.recipes.MekanismRecipe;
-import mekanism.api.recipes.ingredients.ChemicalStackIngredient.GasStackIngredient;
-import mekanism.api.recipes.ingredients.ChemicalStackIngredient.InfusionStackIngredient;
-import net.minecraft.network.FriendlyByteBuf;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraftforge.fluids.FluidStack;
+import mekanism.api.recipes.ingredients.ChemicalStackIngredient;
+import mekanism.api.recipes.vanilla_input.BiChemicalRecipeInput;
+import net.minecraft.world.level.Level;
+import net.neoforged.neoforge.fluids.FluidStack;
 
-public abstract class GasInfusionToFluidRecipe extends MekanismRecipe implements BiPredicate<GasStack, InfusionStack> {
+public abstract class GasInfusionToFluidRecipe extends MekanismRecipe<BiChemicalRecipeInput>
+        implements BiPredicate<ChemicalStack, ChemicalStack> {
 
-    private final GasStackIngredient inputGas;
-    private final InfusionStackIngredient inputInfusion;
+    private final ChemicalStackIngredient inputGas;
+    private final ChemicalStackIngredient inputInfusion;
     private final FluidStack output;
 
-    protected GasInfusionToFluidRecipe(ResourceLocation id, GasStackIngredient inputGas,
-            InfusionStackIngredient inputInfusion, FluidStack output) {
-        super(id);
+    protected GasInfusionToFluidRecipe(ChemicalStackIngredient inputGas,
+            ChemicalStackIngredient inputInfusion, FluidStack output) {
         this.inputGas = inputGas;
         this.inputInfusion = inputInfusion;
         this.output = output;
     }
 
-    public GasStackIngredient getGasInput() {
+    public ChemicalStackIngredient getGasInput() {
         return inputGas;
     }
 
-    public InfusionStackIngredient getInfusionInput() {
+    public ChemicalStackIngredient getInfusionInput() {
         return inputInfusion;
     }
 
@@ -40,20 +38,24 @@ public abstract class GasInfusionToFluidRecipe extends MekanismRecipe implements
     }
 
     @Override
-    public boolean test(GasStack t, InfusionStack u) {
-        return inputGas.test(t) && inputInfusion.test(u);
+    public boolean matches(BiChemicalRecipeInput input, Level level) {
+        return test(input.left(), input.right());
     }
 
     @Override
-    public void write(FriendlyByteBuf buffer) {
-        inputGas.write(buffer);
-        inputInfusion.write(buffer);
-        output.writeToPacket(buffer);
+    public boolean test(ChemicalStack t, ChemicalStack u) {
+        return inputGas.test(t) && inputInfusion.test(u);
     }
 
     @Override
     public boolean isIncomplete() {
         return inputGas.hasNoMatchingInstances() || inputInfusion.hasNoMatchingInstances();
+    }
+
+    @Override
+    public void logMissingTags() {
+        inputGas.logMissingTags();
+        inputInfusion.logMissingTags();
     }
 
     public FluidStack getOutput() {

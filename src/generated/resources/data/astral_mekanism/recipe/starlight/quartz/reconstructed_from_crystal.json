@@ -1,0 +1,20 @@
+{
+  "type": "astral_mekanism:reconstruction",
+  "duration": 1,
+  "fluidInput": {
+    "amount": 480,
+    "fluid": "astral_mekanism:refined_astral_ether"
+  },
+  "gasInput": {
+    "amount": 480,
+    "chemical": "mekanism:antimatter"
+  },
+  "gasOutput": {
+    "amount": 480,
+    "id": "astral_mekanism:reconstructed_quartz"
+  },
+  "itemInput": {
+    "count": 1,
+    "tag": "astral_mekanism:shining_crystals/quartz"
+  }
+}

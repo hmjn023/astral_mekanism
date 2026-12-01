@@ -1,0 +1,15 @@
+{
+    "type": "astral_mekanism:infusing_condense",
+    "inputGas": {
+        "amount": 10,
+        "chemical": "mekanism:sodium"
+    },
+    "inputInfusion": {
+        "chemical": "astral_mekanism:xp",
+        "amount": 100000
+    },
+    "output": {
+        "id": "astral_mekanism:wisdom_rivulet",
+        "amount": 1
+    }
+}

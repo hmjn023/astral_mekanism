@@ -1,0 +1,24 @@
+{
+  "type": "astral_mekanism:reconstruction",
+  "duration": 4000,
+  "fluidInput": {
+    "amount": 2000000000,
+    "fluid": "astral_mekanism:refined_astral_ether"
+  },
+  "gasInput": {
+    "amount": 50000000000000,
+    "chemical": "astral_mekanism:reconstructed_lead"
+  },
+  "gasOutput": {
+    "amount": 1000000000,
+    "id": "mekanismelements:beryllium"
+  },
+  "itemInput": {
+    "count": 1,
+    "item": "astral_mekanism:sparkling_nova"
+  },
+  "itemOutput": {
+    "count": 1,
+    "id": "astral_mekanism:lead_starlight"
+  }
+}

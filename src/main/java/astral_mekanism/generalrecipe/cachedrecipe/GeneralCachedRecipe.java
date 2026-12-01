@@ -8,15 +8,15 @@ import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.IntConsumer;
 import java.util.function.IntSupplier;
+import java.util.function.LongConsumer;
+import java.util.function.LongSupplier;
 
 import astral_mekanism.mixin.mekanism.OperationTrackerMixin;
 import mekanism.api.Action;
 import mekanism.api.AutomationType;
 import mekanism.api.annotations.NothingNullByDefault;
 import mekanism.api.energy.IEnergyContainer;
-import mekanism.api.math.FloatingLong;
-import mekanism.api.math.FloatingLongConsumer;
-import mekanism.api.math.FloatingLongSupplier;
+import mekanism.api.math.MathUtils;
 import mekanism.api.recipes.cache.CachedRecipe.OperationTracker;
 import mekanism.api.recipes.cache.CachedRecipe.OperationTracker.RecipeError;
 import net.minecraft.world.item.crafting.Recipe;
@@ -32,9 +32,9 @@ public abstract class GeneralCachedRecipe<RECIPE extends Recipe<?>> implements I
     private IntSupplier requiredTicks = () -> 1;
     private Runnable onFinish = () -> {
     };
-    private FloatingLongSupplier perTickEnergy = () -> FloatingLong.ZERO;
-    private FloatingLongSupplier storedEnergy = () -> FloatingLong.ZERO;
-    private FloatingLongConsumer useEnergy = energy -> {
+    private LongSupplier perTickEnergy = () -> 0;
+    private LongSupplier storedEnergy = () -> 0;
+    private LongConsumer useEnergy = energy -> {
     };
     private IntSupplier baselineMaxOperations = () -> 1;
     private Consumer<OperationTracker> postProcessOperations = tracker -> {
@@ -60,7 +60,7 @@ public abstract class GeneralCachedRecipe<RECIPE extends Recipe<?>> implements I
         return this;
     }
 
-    public GeneralCachedRecipe<RECIPE> setEnergyRequirements(FloatingLongSupplier perTickEnergy,
+    public GeneralCachedRecipe<RECIPE> setEnergyRequirements(LongSupplier perTickEnergy,
             IEnergyContainer energyContainer) {
         this.perTickEnergy = Objects.requireNonNull(perTickEnergy, "The per tick energy cannot be null.");
         Objects.requireNonNull(energyContainer, "Energy container cannot be null.");
@@ -179,14 +179,14 @@ public abstract class GeneralCachedRecipe<RECIPE extends Recipe<?>> implements I
     }
 
     protected void useEnergy(int operations) {
-        useEnergy.accept(perTickEnergy.get().multiply(operations));
+        useEnergy.accept(MathUtils.multiplyClamped(perTickEnergy.getAsLong(), operations));
     }
 
     protected void calculateOperationsThisTick(OperationTracker tracker) {
         if (tracker.shouldContinueChecking()) {
-            FloatingLong energyPerTick = perTickEnergy.get();
-            if (!energyPerTick.isZero()) {
-                int operations = storedEnergy.get().divideToInt(energyPerTick);
+            long energyPerTick = perTickEnergy.getAsLong();
+            if (energyPerTick > 0) {
+                int operations = MathUtils.clampToInt(storedEnergy.getAsLong() / energyPerTick);
                 ((OperationTrackerMixin) (Object) tracker).astral_mekanism$setMaxForEnergy(operations);
                 if (operations == 0) {
                     tracker.updateOperations(operations);

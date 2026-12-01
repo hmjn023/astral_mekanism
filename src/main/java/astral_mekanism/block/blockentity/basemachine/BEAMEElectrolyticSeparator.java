@@ -1,26 +1,24 @@
 package astral_mekanism.block.blockentity.basemachine;
 
 import java.util.List;
-import java.util.Map;
-import java.util.function.BiFunction;
 import java.util.function.Predicate;
 
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
+import astral_mekanism.util.AMESideConfig;
 import mekanism.api.Action;
 import mekanism.api.IContentsListener;
-import mekanism.api.NBTConstants;
+import mekanism.api.SerializationConstants;
 import mekanism.api.RelativeSide;
 import mekanism.api.Upgrade;
-import mekanism.api.chemical.ChemicalTankBuilder;
-import mekanism.api.chemical.gas.Gas;
-import mekanism.api.chemical.gas.GasStack;
-import mekanism.api.chemical.gas.IGasTank;
-import mekanism.api.math.FloatingLong;
+import mekanism.api.chemical.BasicChemicalTank;
+import mekanism.api.chemical.Chemical;
+import mekanism.api.chemical.ChemicalStack;
+import mekanism.api.chemical.IChemicalTank;
+import mekanism.api.functions.LongObjectToLongFunction;
 import mekanism.api.math.MathUtils;
-import mekanism.api.providers.IBlockProvider;
+import net.minecraft.core.Holder;
 import mekanism.api.recipes.ElectrolysisRecipe;
 import mekanism.api.recipes.ElectrolysisRecipe.ElectrolysisRecipeOutput;
 import mekanism.api.recipes.cache.CachedRecipe;
@@ -44,36 +42,38 @@ import mekanism.common.config.MekanismConfig;
 import mekanism.common.inventory.container.MekanismContainer;
 import mekanism.common.inventory.container.slot.ContainerSlotType;
 import mekanism.common.inventory.container.sync.SyncableEnum;
-import mekanism.common.inventory.container.sync.SyncableFloatingLong;
+import mekanism.common.inventory.container.sync.SyncableLong;
 import mekanism.common.inventory.slot.EnergyInventorySlot;
 import mekanism.common.inventory.slot.FluidInventorySlot;
-import mekanism.common.inventory.slot.chemical.GasInventorySlot;
+import mekanism.common.inventory.slot.chemical.ChemicalInventorySlot;
 import mekanism.common.lib.transmitter.TransmissionType;
 import mekanism.common.recipe.IMekanismRecipeTypeProvider;
 import mekanism.common.recipe.MekanismRecipeType;
 import mekanism.common.recipe.lookup.ISingleRecipeLookupHandler.FluidRecipeLookupHandler;
 import mekanism.common.recipe.lookup.cache.InputRecipeCache.SingleFluid;
 import mekanism.common.tile.TileEntityChemicalTank.GasMode;
-import mekanism.common.tile.base.SubstanceType;
-import mekanism.common.tile.component.TileComponentConfig;
+import mekanism.common.attachments.containers.ContainerType;
 import mekanism.common.tile.component.TileComponentEjector;
 import mekanism.common.tile.component.config.ConfigInfo;
 import mekanism.common.tile.component.config.DataType;
-import mekanism.common.tile.component.config.slot.ChemicalSlotInfo.GasSlotInfo;
+import mekanism.common.tile.component.config.slot.ChemicalSlotInfo;
 import mekanism.common.tile.component.config.slot.InventorySlotInfo;
 import mekanism.common.tile.interfaces.IHasGasMode;
-import mekanism.common.tile.interfaces.ISustainedData;
 import mekanism.common.tile.prefab.TileEntityRecipeMachine;
 import mekanism.common.util.MekanismUtils;
 import mekanism.common.util.NBTUtils;
+import mekanism.common.registries.MekanismDataComponents;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraftforge.fluids.FluidStack;
+import net.neoforged.neoforge.fluids.FluidStack;
+import mekanism.api.recipes.vanilla_input.SingleFluidRecipeInput;
 
 public abstract class BEAMEElectrolyticSeparator extends TileEntityRecipeMachine<ElectrolysisRecipe>
-        implements IHasGasMode, FluidRecipeLookupHandler<ElectrolysisRecipe>,
-        ISustainedData {
+        implements IHasGasMode, FluidRecipeLookupHandler<ElectrolysisRecipe> {
 
     public static final RecipeError NOT_ENOUGH_SPACE_LEFT_OUTPUT_ERROR = RecipeError.create();
     public static final RecipeError NOT_ENOUGH_SPACE_RIGHT_OUTPUT_ERROR = RecipeError.create();
@@ -85,16 +85,16 @@ public abstract class BEAMEElectrolyticSeparator extends TileEntityRecipeMachine
             NOT_ENOUGH_SPACE_RIGHT_OUTPUT_ERROR,
             RecipeError.INPUT_DOESNT_PRODUCE_OUTPUT);
     private static final long MAX_GAS = Long.MAX_VALUE;
-    private static final BiFunction<FloatingLong, BEAMEElectrolyticSeparator, FloatingLong> BASE_ENERGY_CALCULATOR = (
-            base, tile) -> base.multiply(tile.getRecipeEnergyMultiplier());
+    private static final LongObjectToLongFunction<BEAMEElectrolyticSeparator> BASE_ENERGY_CALCULATOR =
+            (base, tile) -> MathUtils.multiplyClamped(base, tile.getRecipeEnergyMultiplier());
 
     public BasicFluidTank fluidTank;
-    public IGasTank leftTank;
-    public IGasTank rightTank;
+    public IChemicalTank leftTank;
+    public IChemicalTank rightTank;
     public GasMode dumpLeft = GasMode.IDLE;
     public GasMode dumpRight = GasMode.IDLE;
-    private FloatingLong clientEnergyUsed = FloatingLong.ZERO;
-    private FloatingLong recipeEnergyMultiplier = FloatingLong.ONE;
+    private long clientEnergyUsed;
+    private long recipeEnergyMultiplier = 1;
 
     private final IOutputHandler<@NotNull ElectrolysisRecipeOutput> outputHandler;
     private final IInputHandler<@NotNull FluidStack> inputHandler;
@@ -102,14 +102,13 @@ public abstract class BEAMEElectrolyticSeparator extends TileEntityRecipeMachine
     private FixedUsageEnergyContainer<BEAMEElectrolyticSeparator> energyContainer;
 
     FluidInventorySlot fluidSlot;
-    GasInventorySlot leftOutputSlot;
-    GasInventorySlot rightOutputSlot;
+    ChemicalInventorySlot leftOutputSlot;
+    ChemicalInventorySlot rightOutputSlot;
     EnergyInventorySlot energySlot;
 
-    public BEAMEElectrolyticSeparator(IBlockProvider blockProvider, BlockPos pos, BlockState state) {
+    public BEAMEElectrolyticSeparator(Holder<Block> blockProvider, BlockPos pos, BlockState state) {
         super(blockProvider, pos, state, TRACKED_ERROR_TYPES);
-        configComponent = new TileComponentConfig(this, TransmissionType.ITEM, TransmissionType.GAS,
-                TransmissionType.FLUID, TransmissionType.ENERGY);
+
 
         ConfigInfo itemConfig = configComponent.getConfig(TransmissionType.ITEM);
         if (itemConfig != null) {
@@ -125,20 +124,20 @@ public abstract class BEAMEElectrolyticSeparator extends TileEntityRecipeMachine
             itemConfig.setDataType(DataType.ENERGY, RelativeSide.BACK);
         }
 
-        ConfigInfo gasConfig = configComponent.getConfig(TransmissionType.GAS);
+        ConfigInfo gasConfig = configComponent.getConfig(TransmissionType.CHEMICAL);
         if (gasConfig != null) {
-            gasConfig.addSlotInfo(DataType.OUTPUT_1, new GasSlotInfo(false, true, leftTank));
-            gasConfig.addSlotInfo(DataType.OUTPUT_2, new GasSlotInfo(false, true, rightTank));
+            gasConfig.addSlotInfo(DataType.OUTPUT_1, new ChemicalSlotInfo(false, true, leftTank));
+            gasConfig.addSlotInfo(DataType.OUTPUT_2, new ChemicalSlotInfo(false, true, rightTank));
             gasConfig.setDataType(DataType.OUTPUT_1, RelativeSide.LEFT);
             gasConfig.setDataType(DataType.OUTPUT_2, RelativeSide.RIGHT);
             gasConfig.setEjecting(true);
         }
 
-        configComponent.setupInputConfig(TransmissionType.FLUID, fluidTank);
-        configComponent.setupInputConfig(TransmissionType.ENERGY, energyContainer);
+        AMESideConfig.setupInputConfig(configComponent, TransmissionType.FLUID, fluidTank);
+        AMESideConfig.setupInputConfig(configComponent, TransmissionType.ENERGY, energyContainer);
 
         ejectorComponent = new TileComponentEjector(this, () -> Long.MAX_VALUE);
-        ejectorComponent.setOutputData(configComponent, TransmissionType.ITEM, TransmissionType.GAS)
+        ejectorComponent.setOutputData(configComponent, TransmissionType.ITEM, TransmissionType.CHEMICAL)
                 .setCanTankEject(tank -> {
                     if (tank == leftTank) {
                         return dumpLeft != GasMode.DUMPING;
@@ -154,8 +153,8 @@ public abstract class BEAMEElectrolyticSeparator extends TileEntityRecipeMachine
 
     @NotNull
     @Override
-    protected IFluidTankHolder getInitialFluidTanks(IContentsListener listener, IContentsListener recipeCacheListener) {
-        FluidTankHelper builder = FluidTankHelper.forSideWithConfig(this::getDirection, this::getConfig);
+    protected IFluidTankHolder getInitialFluidTanks(IContentsListener listener, IContentsListener recipeCacheListener, IContentsListener recipeCacheUnpauseListener) {
+        FluidTankHelper builder = FluidTankHelper.forSideWithConfig(this);
         builder.addTank(fluidTank = createFluidTank(this::containsRecipe, recipeCacheListener));
         return builder.build();
     }
@@ -165,32 +164,32 @@ public abstract class BEAMEElectrolyticSeparator extends TileEntityRecipeMachine
 
     @NotNull
     @Override
-    public IChemicalTankHolder<Gas, GasStack, IGasTank> getInitialGasTanks(IContentsListener listener,
-            IContentsListener recipeCacheListener) {
-        ChemicalTankHelper<Gas, GasStack, IGasTank> builder = ChemicalTankHelper
-                .forSideGasWithConfig(this::getDirection, this::getConfig);
-        builder.addTank(leftTank = ChemicalTankBuilder.GAS.output(MAX_GAS, listener));
-        builder.addTank(rightTank = ChemicalTankBuilder.GAS.output(MAX_GAS, listener));
+    public IChemicalTankHolder getInitialChemicalTanks(IContentsListener listener,
+            IContentsListener recipeCacheListener, IContentsListener recipeCacheUnpauseListener) {
+        ChemicalTankHelper builder = ChemicalTankHelper
+                .forSideWithConfig(this);
+        builder.addTank(leftTank = BasicChemicalTank.output(MAX_GAS, recipeCacheUnpauseListener));
+        builder.addTank(rightTank = BasicChemicalTank.output(MAX_GAS, recipeCacheUnpauseListener));
         return builder.build();
     }
 
     @NotNull
     @Override
     protected IEnergyContainerHolder getInitialEnergyContainers(IContentsListener listener,
-            IContentsListener recipeCacheListener) {
-        EnergyContainerHelper builder = EnergyContainerHelper.forSideWithConfig(this::getDirection, this::getConfig);
-        builder.addContainer(energyContainer = FixedUsageEnergyContainer.input(this, BASE_ENERGY_CALCULATOR, listener));
+            IContentsListener recipeCacheListener, IContentsListener recipeCacheUnpauseListener) {
+        EnergyContainerHelper builder = EnergyContainerHelper.forSideWithConfig(this);
+        builder.addContainer(energyContainer = FixedUsageEnergyContainer.input(this, BASE_ENERGY_CALCULATOR, recipeCacheUnpauseListener));
         return builder.build();
     }
 
     @NotNull
     @Override
     protected IInventorySlotHolder getInitialInventory(IContentsListener listener,
-            IContentsListener recipeCacheListener) {
-        InventorySlotHelper builder = InventorySlotHelper.forSideWithConfig(this::getDirection, this::getConfig);
+            IContentsListener recipeCacheListener, IContentsListener recipeCacheUnpauseListener) {
+        InventorySlotHelper builder = InventorySlotHelper.forSideWithConfig(this);
         builder.addSlot(fluidSlot = FluidInventorySlot.fill(fluidTank, listener, 26, 35));
-        builder.addSlot(leftOutputSlot = GasInventorySlot.drain(leftTank, listener, 59, 52));
-        builder.addSlot(rightOutputSlot = GasInventorySlot.drain(rightTank, listener, 101, 52));
+        builder.addSlot(leftOutputSlot = ChemicalInventorySlot.drain(leftTank, listener, 59, 52));
+        builder.addSlot(rightOutputSlot = ChemicalInventorySlot.drain(rightTank, listener, 101, 52));
         builder.addSlot(
                 energySlot = EnergyInventorySlot.fillOrConvert(energyContainer, this::getLevel, listener, 143, 35));
         fluidSlot.setSlotType(ContainerSlotType.INPUT);
@@ -202,14 +201,14 @@ public abstract class BEAMEElectrolyticSeparator extends TileEntityRecipeMachine
     @Override
     public void onCachedRecipeChanged(@Nullable CachedRecipe<ElectrolysisRecipe> cachedRecipe, int cacheIndex) {
         super.onCachedRecipeChanged(cachedRecipe, cacheIndex);
-        recipeEnergyMultiplier = cachedRecipe == null ? FloatingLong.ONE
+        recipeEnergyMultiplier = cachedRecipe == null ? 1
                 : cachedRecipe.getRecipe().getEnergyMultiplier();
         energyContainer.updateEnergyPerTick();
     }
 
     @Override
-    protected void onUpdateServer() {
-        super.onUpdateServer();
+    protected boolean onUpdateServer() {
+        boolean sendUpdate = super.onUpdateServer();
         energySlot.fillContainerOrConvert();
         fluidSlot.fillTank();
 
@@ -219,9 +218,10 @@ public abstract class BEAMEElectrolyticSeparator extends TileEntityRecipeMachine
 
         handleTank(leftTank, dumpLeft);
         handleTank(rightTank, dumpRight);
+        return sendUpdate;
     }
 
-    private void handleTank(IGasTank tank, GasMode mode) {
+    private void handleTank(IChemicalTank tank, GasMode mode) {
         if (!tank.isEmpty()) {
             if (mode == GasMode.DUMPING) {
                 tank.shrinkStack(8 * (long) Math.pow(2, upgradeComponent.getUpgrades(Upgrade.SPEED)), Action.EXECUTE);
@@ -236,32 +236,32 @@ public abstract class BEAMEElectrolyticSeparator extends TileEntityRecipeMachine
         }
     }
 
-    private long getDumpingExcessTarget(IGasTank tank) {
+    private long getDumpingExcessTarget(IChemicalTank tank) {
         return MathUtils.clampToLong(tank.getCapacity() * MekanismConfig.general.dumpExcessKeepRatio.get());
     }
 
-    private boolean atDumpingExcessTarget(IGasTank tank) {
+    private boolean atDumpingExcessTarget(IChemicalTank tank) {
         return tank.getStored() >= getDumpingExcessTarget(tank);
     }
 
-    private boolean canFunction() {
-        return MekanismUtils.canFunction(this)
+    @Override
+    public boolean canFunction() {
+        return super.canFunction()
                 && (dumpLeft != GasMode.DUMPING_EXCESS || dumpRight != GasMode.DUMPING_EXCESS ||
                         !atDumpingExcessTarget(leftTank) || !atDumpingExcessTarget(rightTank));
     }
 
-    public FloatingLong getRecipeEnergyMultiplier() {
+    public long getRecipeEnergyMultiplier() {
         return recipeEnergyMultiplier;
     }
 
-    @NotNull
-    public FloatingLong getEnergyUsed() {
+    public long getEnergyUsed() {
         return clientEnergyUsed;
     }
 
     @NotNull
     @Override
-    public IMekanismRecipeTypeProvider<ElectrolysisRecipe, SingleFluid<ElectrolysisRecipe>> getRecipeType() {
+    public IMekanismRecipeTypeProvider<SingleFluidRecipeInput, ElectrolysisRecipe, SingleFluid<ElectrolysisRecipe>> getRecipeType() {
         return MekanismRecipeType.SEPARATING;
     }
 
@@ -299,23 +299,31 @@ public abstract class BEAMEElectrolyticSeparator extends TileEntityRecipeMachine
     }
 
     @Override
-    public void writeSustainedData(CompoundTag dataMap) {
-        NBTUtils.writeEnum(dataMap, NBTConstants.DUMP_LEFT, dumpLeft);
-        NBTUtils.writeEnum(dataMap, NBTConstants.DUMP_RIGHT, dumpRight);
+    public void writeSustainedData(HolderLookup.Provider registries, CompoundTag dataMap) {
+        super.writeSustainedData(registries, dataMap);
+        NBTUtils.writeEnum(dataMap, SerializationConstants.DUMP_LEFT, dumpLeft);
+        NBTUtils.writeEnum(dataMap, SerializationConstants.DUMP_RIGHT, dumpRight);
     }
 
     @Override
-    public void readSustainedData(CompoundTag dataMap) {
-        NBTUtils.setEnumIfPresent(dataMap, NBTConstants.DUMP_LEFT, GasMode::byIndexStatic, mode -> dumpLeft = mode);
-        NBTUtils.setEnumIfPresent(dataMap, NBTConstants.DUMP_RIGHT, GasMode::byIndexStatic, mode -> dumpRight = mode);
+    public void readSustainedData(HolderLookup.Provider registries, CompoundTag dataMap) {
+        super.readSustainedData(registries, dataMap);
+        NBTUtils.setEnumIfPresent(dataMap, SerializationConstants.DUMP_LEFT, GasMode.BY_ID, mode -> dumpLeft = mode);
+        NBTUtils.setEnumIfPresent(dataMap, SerializationConstants.DUMP_RIGHT, GasMode.BY_ID, mode -> dumpRight = mode);
     }
 
     @Override
-    public Map<String, String> getTileDataRemap() {
-        Map<String, String> remap = new Object2ObjectOpenHashMap<>();
-        remap.put(NBTConstants.DUMP_LEFT, NBTConstants.DUMP_LEFT);
-        remap.put(NBTConstants.DUMP_RIGHT, NBTConstants.DUMP_RIGHT);
-        return remap;
+    protected void collectImplicitComponents(DataComponentMap.Builder components) {
+        super.collectImplicitComponents(components);
+        components.set(MekanismDataComponents.DUMP_MODE, dumpLeft);
+        components.set(MekanismDataComponents.SECONDARY_DUMP_MODE, dumpRight);
+    }
+
+    @Override
+    protected void applyImplicitComponents(DataComponentInput components) {
+        super.applyImplicitComponents(components);
+        dumpLeft = components.getOrDefault(MekanismDataComponents.DUMP_MODE, dumpLeft);
+        dumpRight = components.getOrDefault(MekanismDataComponents.SECONDARY_DUMP_MODE, dumpRight);
     }
 
     @Override
@@ -324,18 +332,18 @@ public abstract class BEAMEElectrolyticSeparator extends TileEntityRecipeMachine
     }
 
     @Override
-    protected boolean makesComparatorDirty(@Nullable SubstanceType type) {
-        return type == SubstanceType.FLUID;
+    protected boolean makesComparatorDirty(@Nullable ContainerType<?, ?, ?> type) {
+        return type == ContainerType.FLUID;
     }
 
     @Override
     public void addContainerTrackers(MekanismContainer container) {
         super.addContainerTrackers(container);
         container.track(
-                SyncableEnum.create(GasMode::byIndexStatic, GasMode.IDLE, () -> dumpLeft, value -> dumpLeft = value));
+                SyncableEnum.create(GasMode.BY_ID, GasMode.IDLE, () -> dumpLeft, value -> dumpLeft = value));
         container.track(
-                SyncableEnum.create(GasMode::byIndexStatic, GasMode.IDLE, () -> dumpRight, value -> dumpRight = value));
-        container.track(SyncableFloatingLong.create(this::getEnergyUsed, value -> clientEnergyUsed = value));
+                SyncableEnum.create(GasMode.BY_ID, GasMode.IDLE, () -> dumpRight, value -> dumpRight = value));
+        container.track(SyncableLong.create(this::getEnergyUsed, value -> clientEnergyUsed = value));
     }
 
     protected abstract int getBaselineMaxOperations();

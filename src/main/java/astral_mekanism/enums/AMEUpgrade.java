@@ -1,13 +1,16 @@
 package astral_mekanism.enums;
 
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 
-import mekanism.api.NBTConstants;
+import mekanism.api.SerializationConstants;
 import mekanism.api.Upgrade;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
+import org.jetbrains.annotations.Nullable;
 
 public enum AMEUpgrade {
     COBBLESTONE_SUPPLY,
@@ -22,15 +25,10 @@ public enum AMEUpgrade {
     ADVANCED_TANK_CAPACITY,
     ;
 
-    private static final Map<Upgrade, AMEUpgrade> map = new HashMap<>();// don't use EnumMap.
+    private static final Map<Upgrade, AMEUpgrade> map = new HashMap<>();
     public static final String AME_UPGRADE_NBT = "ame_upgrades";
-    private static final AMEUpgrade[] AME_UPGRADES = values();
 
     private Upgrade upgrade;
-
-    private AMEUpgrade() {
-        this.upgrade = null;
-    }
 
     public void setValue(Upgrade upgrade) {
         if (this.upgrade == null) {
@@ -45,14 +43,16 @@ public enum AMEUpgrade {
     }
 
     public Upgrade getValue() {
+        if (upgrade == null) {
+            // Loading Upgrade runs the mixin that installs the custom values.
+            Upgrade.values();
+        }
         return this.upgrade;
     }
 
+    @Nullable
     public static AMEUpgrade getAMEUpgrade(Upgrade upgrade) {
-        if (map.containsKey(upgrade)) {
-            return map.get(upgrade);
-        }
-        return null;
+        return map.get(upgrade);
     }
 
     public static boolean isAMEUpgrade(Upgrade upgrade) {
@@ -60,42 +60,48 @@ public enum AMEUpgrade {
     }
 
     // be called from mixin to separate NBT saving of AME's Upgrade.
-    @SuppressWarnings("unchecked")
     public static Set<Map.Entry<Upgrade, Integer>> saveMap(Set<Map.Entry<Upgrade, Integer>> upgrades,
             CompoundTag nbtTags) {
         ListTag list = new ListTag();
+        Set<Map.Entry<Upgrade, Integer>> normalUpgrades = new HashSet<>();
         for (Map.Entry<Upgrade, Integer> entry : upgrades) {
-            if (AMEUpgrade.isAMEUpgrade(entry.getKey())) {
-                list.add(AMEUpgrade.getAMEUpgrade(entry.getKey()).getTag(entry.getValue()));
+            AMEUpgrade customUpgrade = getAMEUpgrade(entry.getKey());
+            if (customUpgrade == null) {
+                normalUpgrades.add(entry);
+            } else {
+                list.add(customUpgrade.getTag(entry.getValue()));
             }
         }
         nbtTags.put(AME_UPGRADE_NBT, list);
-        return Set.of(upgrades.stream()
-                .filter(entry -> !AMEUpgrade.isAMEUpgrade(entry.getKey()))
-                .toArray(Map.Entry[]::new));
+        return normalUpgrades;
     }
 
     // be called from mixin to read separated savedata nbt of AME's Upgrade.
-    public static Map<Upgrade, Integer> buildMap(Map<Upgrade, Integer> upgrades, CompoundTag nbtTags) {
-        if (upgrades == null) {
-            upgrades = new HashMap<>();
+    public static Map<Upgrade, Integer> buildMap(Map<Upgrade, Integer> upgrades, @Nullable CompoundTag nbtTags) {
+        if (nbtTags == null || !nbtTags.contains(AME_UPGRADE_NBT, Tag.TAG_LIST)) {
+            return upgrades;
         }
-        if (nbtTags.contains(AME_UPGRADE_NBT)) {
-            ListTag list = nbtTags.getList(AME_UPGRADE_NBT, 10);
-            for (int i = 0; i < list.size(); i++) {
-                CompoundTag tag = list.getCompound(i);
-                AMEUpgrade ameUpgrade = valueOf(tag.getString(NBTConstants.TYPE));
-                int amount = tag.getInt(NBTConstants.AMOUNT);
-                upgrades.put(ameUpgrade.upgrade, amount);
+        Map<Upgrade, Integer> combined = new HashMap<>(upgrades);
+        ListTag list = nbtTags.getList(AME_UPGRADE_NBT, Tag.TAG_COMPOUND);
+        for (int index = 0; index < list.size(); index++) {
+            CompoundTag tag = list.getCompound(index);
+            int amount = tag.getInt(SerializationConstants.AMOUNT);
+            if (amount > 0) {
+                try {
+                    AMEUpgrade customUpgrade = valueOf(tag.getString(SerializationConstants.TYPE));
+                    combined.put(customUpgrade.getValue(), amount);
+                } catch (IllegalArgumentException ignored) {
+                    // A removed upgrade should not prevent the other upgrades from loading.
+                }
             }
         }
-        return upgrades;
+        return combined;
     }
 
     public CompoundTag getTag(int amount) {
         CompoundTag result = new CompoundTag();
-        result.putString(NBTConstants.TYPE, toString());
-        result.putInt(NBTConstants.AMOUNT, amount);
+        result.putString(SerializationConstants.TYPE, name());
+        result.putInt(SerializationConstants.AMOUNT, amount);
         return result;
     }
 }

@@ -1,23 +1,22 @@
 package astral_mekanism.jei.jeirecipe;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 
+import astral_mekanism.block.blockentity.generator.BEGasBurningGenerator;
 import mekanism.api.MekanismAPI;
-import mekanism.api.chemical.gas.GasStack;
-import mekanism.api.chemical.gas.attribute.GasAttributes.Fuel;
-import mekanism.api.math.FloatingLong;
+import mekanism.api.chemical.ChemicalStack;
 
-public record GasBurningJEIRecipe(GasStack gasStack, FloatingLong value) {
+public record GasBurningJEIRecipe(ChemicalStack gasStack, long value) {
     public static List<GasBurningJEIRecipe> getRecipes() {
-        List<GasBurningJEIRecipe> result = new ArrayList<>();
-        MekanismAPI.gasRegistry().forEach(gas -> {
-            gas.ifAttributePresent(Fuel.class, fuel -> {
-                result.add(new GasBurningJEIRecipe(gas.getStack(1),
-                        fuel.getEnergyPerTick().multiply(fuel.getBurnTicks())));
-            });
+        List<GasBurningJEIRecipe> recipes = new ArrayList<>();
+        MekanismAPI.CHEMICAL_REGISTRY.holders().forEach(chemical -> {
+            ChemicalStack stack = new ChemicalStack(chemical, 1);
+            long energy = BEGasBurningGenerator.getFuelEnergyDensity(stack);
+            if (energy > 0) {
+                recipes.add(new GasBurningJEIRecipe(stack, energy));
+            }
         });
-        return Collections.unmodifiableList(result);
+        return List.copyOf(recipes);
     }
 }

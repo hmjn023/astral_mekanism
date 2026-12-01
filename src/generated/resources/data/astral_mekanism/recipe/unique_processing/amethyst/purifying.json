@@ -1,0 +1,24 @@
+{
+  "type": "mekanism:purifying",
+  "chemical_input": {
+    "amount": 1,
+    "chemical": "mekanismelements:nitric_acid"
+  },
+  "item_input": {
+    "type": "neoforge:compound",
+    "children": [
+      {
+        "tag": "astral_mekanism:feedstocks/amethyst"
+      },
+      {
+        "tag": "astral_mekanism:shining_shards/amethyst"
+      }
+    ],
+    "count": 1
+  },
+  "output": {
+    "count": 64,
+    "id": "astral_mekanism:shining_amethyst"
+  },
+  "per_tick_usage": true
+}

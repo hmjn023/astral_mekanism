@@ -1,6 +1,7 @@
 package astral_mekanism.mixin.mekanism;
 
 import java.util.Arrays;
+import java.util.function.IntFunction;
 
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -13,7 +14,11 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import astral_mekanism.enumexpansion.AstralMekanismBaseTier;
+import io.netty.buffer.ByteBuf;
 import mekanism.api.tier.BaseTier;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.util.ByIdMap;
 import net.minecraft.world.level.material.MapColor;
 
 @Mixin(value = BaseTier.class, remap = false)
@@ -24,6 +29,16 @@ public class BaseTierMixin {
     @Mutable
     @SuppressWarnings("target")
     static BaseTier[] $VALUES;
+
+    @Shadow
+    @Final
+    @Mutable
+    public static IntFunction<BaseTier> BY_ID;
+
+    @Shadow
+    @Final
+    @Mutable
+    public static StreamCodec<ByteBuf, BaseTier> STREAM_CODEC;
 
     @Invoker("<init>")
     private static BaseTier astral_mekanism$invokeNew(String name, int num, String name2, int[] rgbCode, MapColor mapColor) {
@@ -40,7 +55,8 @@ public class BaseTierMixin {
         return result;
     }
 
-    @Inject(method = "<clinit>", at = @At("TAIL"))
+    // Evolved Mekanism assigns fixed tier numbers in its default-order tail injection.
+    @Inject(method = "<clinit>", at = @At("TAIL"), order = 1100)
     private static void astral_mekanism$clinitInject(CallbackInfo ci) {
         AstralMekanismBaseTier.ESSENTIAL = astral_mekanism$createNew("essential", new int[] { 0xff, 0x22, 0xF9 },
                 MapColor.TERRACOTTA_MAGENTA);
@@ -52,5 +68,7 @@ public class BaseTierMixin {
         AstralMekanismBaseTier.INFINITE = astral_mekanism$createNew("infinite_multiversal", new int[] { 247, 135, 255 },
                 MapColor.COLOR_MAGENTA);
         AstralMekanismBaseTier.ASTRAL = astral_mekanism$createNew("astral", new int[] { 0xD4, 0xA1, 0xFF }, MapColor.SAND);
+        BY_ID = ByIdMap.continuous(BaseTier::ordinal, $VALUES, ByIdMap.OutOfBoundsStrategy.WRAP);
+        STREAM_CODEC = ByteBufCodecs.idMapper(BY_ID, BaseTier::ordinal);
     }
 }

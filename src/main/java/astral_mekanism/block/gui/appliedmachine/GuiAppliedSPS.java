@@ -1,9 +1,10 @@
 package astral_mekanism.block.gui.appliedmachine;
 
+import mekanism.client.recipe_viewer.type.IRecipeViewerRecipeType;
+import mekanism.client.recipe_viewer.type.RecipeViewerRecipeType;
 import astral_mekanism.block.blockentity.appliedmachine.BEAppliedSPS;
 import astral_mekanism.block.gui.appliedmachine.prefab.GuiAppliedSingleToSingleEnergizedMachine;
 import astral_mekanism.jei.AMEJEIRecipeType;
-import mekanism.client.jei.MekanismJEIRecipeType;
 import mekanism.common.inventory.container.tile.MekanismTileContainer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
@@ -15,8 +16,8 @@ public class GuiAppliedSPS extends GuiAppliedSingleToSingleEnergizedMachine<BEAp
     }
 
     @Override
-    protected MekanismJEIRecipeType<?>[] getJEIJeiRecipeTypes() {
-        return new MekanismJEIRecipeType[] { MekanismJEIRecipeType.SPS, AMEJEIRecipeType.SPS_RECIPE };
+    protected IRecipeViewerRecipeType<?>[] getJEIJeiRecipeTypes() {
+        return new IRecipeViewerRecipeType[] { RecipeViewerRecipeType.SPS, AMEJEIRecipeType.SPS_RECIPE };
     }
 
 }

@@ -3,25 +3,24 @@ package astral_mekanism.recipes.cachedRecipe;
 import java.util.function.BooleanSupplier;
 
 import astral_mekanism.recipes.recipe.GasInfusionToFluidRecipe;
-import mekanism.api.chemical.gas.GasStack;
-import mekanism.api.chemical.infuse.InfusionStack;
+import mekanism.api.chemical.ChemicalStack;
 import mekanism.api.recipes.cache.CachedRecipe;
 import mekanism.api.recipes.inputs.IInputHandler;
 import mekanism.api.recipes.outputs.IOutputHandler;
-import net.minecraftforge.fluids.FluidStack;
+import net.neoforged.neoforge.fluids.FluidStack;
 
 public class GasInfusionToFluidCachedRecipe extends CachedRecipe<GasInfusionToFluidRecipe> {
 
-    private final IInputHandler<GasStack> gasInputHandler;
-    private final IInputHandler<InfusionStack> infusionInputHandler;
+    private final IInputHandler<ChemicalStack> gasInputHandler;
+    private final IInputHandler<ChemicalStack> infusionInputHandler;
     private final IOutputHandler<FluidStack> outputHandler;
 
-    private GasStack gasRecipeInput = GasStack.EMPTY;
-    private InfusionStack infusionRecipeInput = InfusionStack.EMPTY;
+    private ChemicalStack gasRecipeInput = ChemicalStack.EMPTY;
+    private ChemicalStack infusionRecipeInput = ChemicalStack.EMPTY;
     private FluidStack recipeOutput = FluidStack.EMPTY;
 
     public GasInfusionToFluidCachedRecipe(GasInfusionToFluidRecipe recipe, BooleanSupplier recheckAllErrors,
-            IInputHandler<GasStack> gasInputHandler, IInputHandler<InfusionStack> infusionInputHandler,
+            IInputHandler<ChemicalStack> gasInputHandler, IInputHandler<ChemicalStack> infusionInputHandler,
             IOutputHandler<FluidStack> outputHandler) {
         super(recipe, recheckAllErrors);
         this.gasInputHandler = gasInputHandler;

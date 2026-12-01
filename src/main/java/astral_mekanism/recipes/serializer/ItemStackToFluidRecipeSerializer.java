@@ -1,68 +1,44 @@
 package astral_mekanism.recipes.serializer;
 
-import org.jetbrains.annotations.Nullable;
+import com.mojang.serialization.MapCodec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
 
-import com.google.gson.JsonElement;
-import com.google.gson.JsonObject;
-
-import astral_mekanism.AstralMekanism;
-import mekanism.api.SerializerHelper;
 import mekanism.api.recipes.ItemStackToFluidRecipe;
 import mekanism.api.recipes.ingredients.ItemStackIngredient;
-import mekanism.api.recipes.ingredients.creator.IngredientCreatorAccess;
-import net.minecraft.network.FriendlyByteBuf;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.util.GsonHelper;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.world.item.crafting.RecipeSerializer;
-import net.minecraftforge.fluids.FluidStack;
+import net.neoforged.neoforge.fluids.FluidStack;
 
 public class ItemStackToFluidRecipeSerializer<RECIPE extends ItemStackToFluidRecipe>
-		implements RecipeSerializer<RECIPE> {
+        implements RecipeSerializer<RECIPE> {
 
-	private final Ifactory<RECIPE> factory;
+    private final MapCodec<RECIPE> codec;
+    private final StreamCodec<RegistryFriendlyByteBuf, RECIPE> streamCodec;
 
-	public ItemStackToFluidRecipeSerializer(Ifactory<RECIPE> factory) {
-		this.factory = factory;
-	}
+    public ItemStackToFluidRecipeSerializer(Ifactory<RECIPE> factory) {
+        codec = RecordCodecBuilder.mapCodec(instance -> instance.group(
+                ItemStackIngredient.CODEC.fieldOf("itemInput").forGetter(ItemStackToFluidRecipe::getInput),
+                FluidStack.CODEC.fieldOf("fluidOutput").forGetter(recipe -> recipe.getOutputDefinition().getFirst())
+        ).apply(instance, factory::create));
+        streamCodec = StreamCodec.composite(
+                ItemStackIngredient.STREAM_CODEC, ItemStackToFluidRecipe::getInput,
+                FluidStack.STREAM_CODEC, recipe -> recipe.getOutputDefinition().getFirst(),
+                factory::create);
+    }
 
-	private static final String itemInputJsonKey = "itemInput";
-	private static final String fluidOutputJsonKey = "fluidOutput";
+    @Override
+    public MapCodec<RECIPE> codec() {
+        return codec;
+    }
 
-	@Override
-	public RECIPE fromJson(ResourceLocation recipeId, JsonObject json) {
-		JsonElement itemInput = GsonHelper.isArrayNode(json, itemInputJsonKey)
-				? GsonHelper.getAsJsonArray(json, itemInputJsonKey)
-				: GsonHelper.getAsJsonObject(json, itemInputJsonKey);
-		ItemStackIngredient itemIngredient = IngredientCreatorAccess.item().deserialize(itemInput);
+    @Override
+    public StreamCodec<RegistryFriendlyByteBuf, RECIPE> streamCodec() {
+        return streamCodec;
+    }
 
-		FluidStack fluidOutput = SerializerHelper.getFluidStack(json, fluidOutputJsonKey);
-		return this.factory.create(recipeId, itemIngredient, fluidOutput);
-	}
-
-	@Override
-	public @Nullable RECIPE fromNetwork(ResourceLocation recipeId, FriendlyByteBuf buffer) {
-		try {
-			ItemStackIngredient inputItem = IngredientCreatorAccess.item().read(buffer);
-			FluidStack outputFluid = buffer.readFluidStack();
-			return this.factory.create(recipeId, inputItem, outputFluid);
-		} catch (Exception e) {
-           AstralMekanism.LOGGER.error("Error reading 'itemstack to fluid' recipe from packet.", e);
-            throw e;
-		}
-	}
-
-	@Override
-	public void toNetwork(FriendlyByteBuf buffer, RECIPE recipe) {
-		try {
-			recipe.write(buffer);
-		} catch (Exception e) {
-            AstralMekanism.LOGGER.error("Error writing 'itemstack to fluid' recipe to packet.", e);
-            throw e;
-		}
-	}
-
-	@FunctionalInterface
-	public interface Ifactory<RECIPE extends ItemStackToFluidRecipe> {
-		RECIPE create(ResourceLocation id, ItemStackIngredient itemInput, FluidStack fluidOutput);
-	}
+    @FunctionalInterface
+    public interface Ifactory<RECIPE extends ItemStackToFluidRecipe> {
+        RECIPE create(ItemStackIngredient itemInput, FluidStack fluidOutput);
+    }
 }

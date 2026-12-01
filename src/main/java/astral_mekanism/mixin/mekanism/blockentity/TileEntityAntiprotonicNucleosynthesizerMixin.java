@@ -26,11 +26,14 @@ public class TileEntityAntiprotonicNucleosynthesizerMixin extends TileEntityMeka
     private void astral_mekanism$antiprotonic$onCachedRecipeChangedInject(
             CachedRecipe<NucleosynthesizingRecipe> cachedRecipe,
             int cacheIndex, CallbackInfo ci) {
+        if (cachedRecipe == null) {
+            return;
+        }
         astral_mekanism$antiprotonic$recipeTicksRequired = cachedRecipe.getRecipe().getDuration();
         TileEntityAntiprotonicNucleosynthesizer self = (TileEntityAntiprotonicNucleosynthesizer) (Object) this;
         int hyperSpeed = self.getComponent().getUpgrades(AMEUpgrade.HYPER_SPEED.getValue());
-        self.ticksRequired = (int) (astral_mekanism$antiprotonic$recipeTicksRequired
-                * Math.pow(MekanismConfig.general.maxUpgradeMultiplier.get(), -hyperSpeed / 8d));
+        self.ticksRequired = Math.max(1, (int) (astral_mekanism$antiprotonic$recipeTicksRequired
+                * Math.pow(MekanismConfig.general.maxUpgradeMultiplier.get(), -hyperSpeed / 8d)));
     }
 
     @Override
@@ -40,8 +43,8 @@ public class TileEntityAntiprotonicNucleosynthesizerMixin extends TileEntityMeka
         if (upgrade == AMEUpgrade.HYPER_SPEED.getValue()) {
             TileEntityAntiprotonicNucleosynthesizer self = (TileEntityAntiprotonicNucleosynthesizer) (Object) this;
             int hyperSpeed = self.getComponent().getUpgrades(AMEUpgrade.HYPER_SPEED.getValue());
-            self.ticksRequired = (int) (astral_mekanism$antiprotonic$recipeTicksRequired
-                    * Math.pow(MekanismConfig.general.maxUpgradeMultiplier.get(), -hyperSpeed / 8d));
+            self.ticksRequired = Math.max(1, (int) (astral_mekanism$antiprotonic$recipeTicksRequired
+                    * Math.pow(MekanismConfig.general.maxUpgradeMultiplier.get(), -hyperSpeed / 8d)));
         }
     }
 

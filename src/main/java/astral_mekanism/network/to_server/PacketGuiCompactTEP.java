@@ -1,43 +1,33 @@
 package astral_mekanism.network.to_server;
 
+import astral_mekanism.AMEConstants;
 import astral_mekanism.block.blockentity.compact.BECompactTEP;
-import mekanism.api.math.FloatingLong;
+import astral_mekanism.network.MachineGuiAccess;
 import mekanism.common.network.IMekanismPacket;
-import mekanism.common.util.WorldUtils;
+import io.netty.buffer.ByteBuf;
 import net.minecraft.core.BlockPos;
-import net.minecraft.network.FriendlyByteBuf;
-import net.minecraft.world.entity.player.Player;
-import net.minecraftforge.network.NetworkEvent.Context;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.neoforged.neoforge.network.handling.IPayloadContext;
 
-public class PacketGuiCompactTEP implements IMekanismPacket {
+public record PacketGuiCompactTEP(BlockPos pos, long value) implements IMekanismPacket {
+    public static final CustomPacketPayload.Type<PacketGuiCompactTEP> TYPE =
+            new CustomPacketPayload.Type<>(AMEConstants.rl("set_compact_tep_energy"));
+    public static final StreamCodec<ByteBuf, PacketGuiCompactTEP> STREAM_CODEC = StreamCodec.composite(
+            BlockPos.STREAM_CODEC, PacketGuiCompactTEP::pos,
+            ByteBufCodecs.VAR_LONG, PacketGuiCompactTEP::value,
+            PacketGuiCompactTEP::new);
 
-    private final BlockPos pos;
-    private final FloatingLong value;
-
-    public PacketGuiCompactTEP(BlockPos pos, FloatingLong value) {
-        this.pos = pos;
-        this.value = value;
+    @Override
+    public CustomPacketPayload.Type<PacketGuiCompactTEP> type() {
+        return TYPE;
     }
 
     @Override
-    public void handle(Context context) {
-        Player player = context.getSender();
-        if (player == null) {
-            return;
-        }
-        if (WorldUtils.getTileEntity(player.level(), pos) instanceof BECompactTEP tep) {
+    public void handle(IPayloadContext context) {
+        if (MachineGuiAccess.getTarget(context.player(), pos) instanceof BECompactTEP tep) {
             tep.setEnergyUsageFromPacket(value);
         }
     }
-
-    @Override
-    public void encode(FriendlyByteBuf buffer) {
-        buffer.writeBlockPos(pos);
-        value.writeToBuffer(buffer);
-    }
-
-    public static PacketGuiCompactTEP decode(FriendlyByteBuf buf) {
-        return new PacketGuiCompactTEP(buf.readBlockPos(), FloatingLong.readFromBuffer(buf));
-    }
-
 }

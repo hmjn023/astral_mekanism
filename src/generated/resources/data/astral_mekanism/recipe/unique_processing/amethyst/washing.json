@@ -1,0 +1,15 @@
+{
+  "type": "mekanism:washing",
+  "chemical_input": {
+    "amount": 1,
+    "chemical": "astral_mekanism:specific_amethyst_slurry"
+  },
+  "fluid_input": {
+    "amount": 1,
+    "fluid": "astral_mekanism:wisdom_rivulet"
+  },
+  "output": {
+    "amount": 10,
+    "id": "astral_mekanism:shining_amethyst_slurry"
+  }
+}

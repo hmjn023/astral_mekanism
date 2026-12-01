@@ -2,33 +2,33 @@ package astral_mekanism.jei.jeirecipe;
 
 import java.util.List;
 
-import com.jerry.generator_extras.common.genregistries.ExtraGenGases;
-import com.jerry.mekanism_extras.common.registries.ExtraGases;
+import com.jerry.genextras.common.registries.GenExtraChemicals;
+import com.jerry.mekextras.common.registries.ExtraChemicals;
 
-import mekanism.api.chemical.gas.GasStack;
-import mekanism.common.registries.MekanismGases;
-import mekanism.generators.common.registries.GeneratorsGases;
+import mekanism.api.chemical.ChemicalStack;
+import mekanism.common.registries.MekanismChemicals;
+import mekanism.generators.common.registries.GeneratorsChemicals;
 import net.minecraft.world.level.material.Fluids;
-import net.minecraftforge.fluids.FluidStack;
+import net.neoforged.neoforge.fluids.FluidStack;
 
-public record MixingReactorJEIrecipe(GasStack leftFuel, GasStack rightFuel, GasStack mixedFuel,
-        FluidStack water, GasStack steam, String requierdTemp) {
+public record MixingReactorJEIrecipe(ChemicalStack leftFuel, ChemicalStack rightFuel, ChemicalStack mixedFuel,
+        FluidStack water, ChemicalStack steam, String requiredTemp) {
 
     public static final List<MixingReactorJEIrecipe> fusionRecipes = List.of(
             new MixingReactorJEIrecipe(
-                    GeneratorsGases.DEUTERIUM.getStack(1),
-                    GeneratorsGases.TRITIUM.getStack(1),
-                    GeneratorsGases.FUSION_FUEL.getStack(2),
+                    GeneratorsChemicals.DEUTERIUM.asStack(1),
+                    GeneratorsChemicals.TRITIUM.asStack(1),
+                    GeneratorsChemicals.FUSION_FUEL.asStack(2),
                     new FluidStack(Fluids.WATER, 2),
-                    MekanismGases.STEAM.getStack(2),
+                    MekanismChemicals.STEAM.asStack(2),
                     "100MK"));
 
     public static final List<MixingReactorJEIrecipe> naquadahRecipes = List.of(
             new MixingReactorJEIrecipe(
-                    ExtraGases.RICH_NAQUADAH_FUEL.getStack(1),
-                    ExtraGases.RICH_URANIUM_FUEL.getStack(1),
-                    ExtraGases.NAQUADAH_URANIUM_FUEL.getStack(2),
+                    ExtraChemicals.RICH_NAQUADAH_FUEL.asStack(1),
+                    ExtraChemicals.RICH_URANIUM_FUEL.asStack(1),
+                    ExtraChemicals.NAQUADAH_URANIUM_FUEL.asStack(2),
                     new FluidStack(Fluids.WATER, 2),
-                    ExtraGenGases.POLONIUM_CONTAINING_STEAM.getStack(2),
+                    GenExtraChemicals.POLONIUM_CONTAINING_STEAM.asStack(2),
                     "400MK"));
 }

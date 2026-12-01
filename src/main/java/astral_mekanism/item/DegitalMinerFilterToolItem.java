@@ -1,16 +1,19 @@
 package astral_mekanism.item;
 
 import java.util.List;
+import java.util.Set;
 
 import org.jetbrains.annotations.NotNull;
 
 import appeng.api.config.FuzzyMode;
 import appeng.api.stacks.AEItemKey;
+import appeng.api.stacks.AEKeyType;
 import appeng.api.storage.cells.ICellWorkbenchItem;
 import appeng.api.upgrades.IUpgradeInventory;
 import appeng.api.upgrades.UpgradeInventories;
-import appeng.items.contents.CellConfig;
+import astral_mekanism.item.cell.AMECellConfig;
 import appeng.util.ConfigInventory;
+import mekanism.api.security.IBlockSecurityUtils;
 import mekanism.common.content.filter.SortableFilterManager;
 import mekanism.common.content.miner.MinerFilter;
 import mekanism.common.content.miner.MinerItemStackFilter;
@@ -40,12 +43,11 @@ public class DegitalMinerFilterToolItem extends Item implements ICellWorkbenchIt
         if (player != null && player.isShiftKeyDown()) {
             Level world = context.getLevel();
             BlockEntity be = WorldUtils.getTileEntity(world, context.getClickedPos());
+            if (be instanceof TileEntityBoundingBlock boundingBlock) {
+                be = boundingBlock.getMainTile(context.getClickedPos());
+            }
             if (be instanceof TileEntityDigitalMiner miner) {
                 addFilter(context.getItemInHand(), player, miner);
-                return InteractionResult.sidedSuccess(world.isClientSide);
-            } else if (be instanceof TileEntityBoundingBlock boundingBlock
-                    && boundingBlock.getMainTile() instanceof TileEntityDigitalMiner miner2) {
-                addFilter(context.getItemInHand(), player, miner2);
                 return InteractionResult.sidedSuccess(world.isClientSide);
             }
         }
@@ -58,6 +60,9 @@ public class DegitalMinerFilterToolItem extends Item implements ICellWorkbenchIt
                 || !(stack.getItem() instanceof DegitalMinerFilterToolItem toolItem)) {
             return;
         }
+        if (!IBlockSecurityUtils.INSTANCE.canAccessOrDisplayError(player, level, miner.getBlockPos(), miner)) {
+            return;
+        }
         ConfigInventory inv = toolItem.getConfigInventory(stack);
         if (inv == null || inv.isEmpty()) {
             return;
@@ -65,14 +70,16 @@ public class DegitalMinerFilterToolItem extends Item implements ICellWorkbenchIt
         SortableFilterManager<MinerFilter<?>> filterManager = miner.getFilterManager();
         inv.keySet().forEach(key -> {
             if (key instanceof AEItemKey itemKey) {
-                filterManager.addFilter(new MinerItemStackFilter(itemKey.toStack()));
+                MinerItemStackFilter filter = new MinerItemStackFilter();
+                filter.setItemStack(itemKey.toStack());
+                filterManager.addFilter(filter);
             }
         });
     }
 
     @Override
     public ConfigInventory getConfigInventory(ItemStack is) {
-        return CellConfig.create(AEItemKey::is, is);
+        return AMECellConfig.create(is, 63, Set.of(AEKeyType.items()));
     }
 
     @Override
@@ -81,7 +88,7 @@ public class DegitalMinerFilterToolItem extends Item implements ICellWorkbenchIt
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, Level level, @NotNull List<Component> lines,
+    public void appendHoverText(ItemStack stack, TooltipContext context, @NotNull List<Component> lines,
             @NotNull TooltipFlag adv) {
         lines.add(Component.literal("Register Items on Cellwork bench."));
         lines.add(Component.literal("Add Itemstack Filters to DegitalMiner (Shift + RightClick)."));

@@ -1,0 +1,30 @@
+{
+    "neoforge:conditions": [
+        {
+            "type": "neoforge:mod_loaded",
+            "modid": "biggerstacks"
+        }
+    ],
+    "type": "mekanism:reaction",
+    "duration": 1,
+    "energy_required": 1,
+    "fluid_input": {
+        "fluid": "astral_mekanism:antimatter_fertilizer",
+        "amount": 1
+    },
+    "chemical_input": {
+        "amount": 100,
+        "chemical": "astral_mekanism:utility_gas"
+    },
+    "chemical_output": {
+        "amount": 100,
+        "id": "astral_mekanism:utility_gas"
+    },
+    "item_input": {
+        "item": "minecraft:flowering_azalea"
+    },
+    "item_output": {
+        "count": 192000,
+        "id": "minecraft:flowering_azalea_leaves"
+    }
+}

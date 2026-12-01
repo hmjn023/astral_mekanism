@@ -11,7 +11,7 @@ import mekanism.client.gui.GuiConfigurableTile;
 import mekanism.client.gui.element.GuiInnerScreen;
 import mekanism.client.gui.element.gauge.GaugeType;
 import mekanism.client.gui.element.gauge.GuiFluidGauge;
-import mekanism.client.gui.element.gauge.GuiGasGauge;
+import mekanism.client.gui.element.gauge.GuiChemicalGauge;
 import mekanism.client.gui.element.tab.GuiHeatTab;
 import mekanism.client.gui.element.text.GuiTextField;
 import mekanism.common.MekanismLang;
@@ -19,7 +19,7 @@ import mekanism.common.inventory.container.tile.MekanismTileContainer;
 import mekanism.common.util.MekanismUtils;
 import mekanism.common.util.UnitDisplayUtils.TemperatureUnit;
 import mekanism.common.util.text.InputValidator;
-import mekanism.generators.client.jei.GeneratorsJEIRecipeType;
+import mekanism.generators.client.recipe_viewer.GeneratorsRVRecipeType;
 import mekanism.generators.common.GeneratorsLang;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
@@ -39,7 +39,7 @@ public class GuiCompactFissionReactor
     protected void addGuiElements() {
         super.addGuiElements();
         addRenderableWidget(
-                new GuiGasGauge(tile::getFuelTank, tile::getGasTanks,
+                new GuiChemicalGauge(tile::getFuelTank, tile::getGasTanks,
                         GaugeType.STANDARD, this, 7, 4))
                 .setLabel(GeneratorsLang.FISSION_FUEL_TANK.translateColored(EnumColor.DARK_GREEN));
         addRenderableWidget(
@@ -47,24 +47,24 @@ public class GuiCompactFissionReactor
                         GaugeType.SMALL, this, 25, 34))
                 .setLabel(AMELang.LABEL_FLUID_COOLANT.translateColored(EnumColor.DARK_BLUE));
         addRenderableWidget(
-                new GuiGasGauge(tile::getGasCoolantTank, tile::getGasTanks,
+                new GuiChemicalGauge(tile::getGasCoolantTank, tile::getGasTanks,
                         GaugeType.SMALL, this, 43, 34))
                 .setLabel(AMELang.LABEL_GAS_COOLANT.translateColored(EnumColor.INDIGO));
         addRenderableWidget(
-                new GuiGasGauge(tile::getHeatedGasTank, tile::getGasTanks,
+                new GuiChemicalGauge(tile::getHeatedGasTank, tile::getGasTanks,
                         GaugeType.SMALL, this, 115, 34))
                 .setLabel(AMELang.LABEL_HEATED_GAS_COOLANT.translateColored(EnumColor.RED));
         addRenderableWidget(
-                new GuiGasGauge(tile::getHeatedFluidTank, tile::getGasTanks,
+                new GuiChemicalGauge(tile::getHeatedFluidTank, tile::getGasTanks,
                         GaugeType.SMALL, this, 133, 34))
                 .setLabel(AMELang.LABEL_HEATED_FLUID_COOLANT.translateColored(EnumColor.DARK_RED));
         addRenderableWidget(
-                new GuiGasGauge(tile::getWasteTank, tile::getGasTanks,
+                new GuiChemicalGauge(tile::getWasteTank, tile::getGasTanks,
                         GaugeType.STANDARD, this, 151, 4))
                 .setLabel(GeneratorsLang.FISSION_WASTE_TANK.translateColored(EnumColor.BROWN));
         addRenderableWidget(new GuiInnerScreen(this, 25, 4, 126, 30, () -> {
             return List.of(this.title, GeneratorsLang.GAS_BURN_RATE.translate(this.tile.getEfficiency()));
-        }).clearFormat()).jeiCategories(GeneratorsJEIRecipeType.FISSION);
+        }).clearFormat()).recipeViewerCategories(GeneratorsRVRecipeType.FISSION);
         addRenderableWidget(new GuiHeatTab(this, () -> {
             Component temp = MekanismUtils.getTemperatureDisplay(tile.getHeatCapacitor().getTemperature(),
                     TemperatureUnit.KELVIN, true);
@@ -86,8 +86,7 @@ public class GuiCompactFissionReactor
     private void setEfficiency() {
         if (!field.getText().isEmpty()) {
             try {
-                AstralMekanism.packetHandler()
-                        .sendToServer(new PacketGuiSetLong(0, Long.parseLong(field.getText()), tile.getBlockPos()));
+                AstralMekanism.packetHandler().sendToServer(new PacketGuiSetLong(0, Long.parseLong(field.getText()), tile.getBlockPos()));
             } catch (NumberFormatException ignored) {
             }
             field.setText("");

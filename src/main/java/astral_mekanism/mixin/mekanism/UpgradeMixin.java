@@ -1,8 +1,11 @@
 package astral_mekanism.mixin.mekanism;
 
 import java.util.Arrays;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Function;
+import java.util.function.IntFunction;
 
 import org.jetbrains.annotations.Nullable;
 import org.spongepowered.asm.mixin.Final;
@@ -13,18 +16,25 @@ import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.gen.Invoker;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
+import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import com.llamalad7.mixinextras.sugar.Local;
+import com.mojang.serialization.Codec;
 
-import astral_mekanism.enumexpansion.AMEAPILang;
+import astral_mekanism.AMEConstants;
 import astral_mekanism.enums.AMEUpgrade;
+import io.netty.buffer.ByteBuf;
 import mekanism.api.Upgrade;
-import mekanism.api.text.APILang;
 import mekanism.api.text.EnumColor;
+import mekanism.api.text.ILangEntry;
+import net.minecraft.Util;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.util.ByIdMap;
+import net.minecraft.util.StringRepresentable;
 
 @Mixin(value = Upgrade.class, remap = false)
 public class UpgradeMixin {
@@ -37,73 +47,66 @@ public class UpgradeMixin {
     @Shadow
     @Final
     @Mutable
-    static Upgrade[] UPGRADES;
+    public static Codec<Upgrade> CODEC;
+
+    @Shadow
+    @Final
+    @Mutable
+    public static IntFunction<Upgrade> BY_ID;
+
+    @Shadow
+    @Final
+    @Mutable
+    public static StreamCodec<ByteBuf, Upgrade> STREAM_CODEC;
 
     @Invoker("<init>")
-    private static Upgrade astral_mekanism$invokeInit(String string, int i, String name, APILang langKey,
-            APILang descLangKey,
+    private static Upgrade astral_mekanism$invokeInit(String string, int i, String name, ILangEntry langKey,
+            ILangEntry descLangKey,
             int maxStack, EnumColor color) {
         return null;
     }
 
     @Unique
-    private static Upgrade astral_mekanism$createNew(String name, APILang langKey, APILang descLangKey,
-            int maxStack, EnumColor color) {
+    private static Upgrade astral_mekanism$createNew(String name, int maxStack, EnumColor color) {
+        String translationKey = Util.makeDescriptionId("upgrade", AMEConstants.rl(name));
         int index = $VALUES.length;
-        Upgrade result = astral_mekanism$invokeInit(name.toUpperCase(), index, name, langKey, descLangKey, maxStack,
-                color);
-        Upgrade[] newVALUES = Arrays.copyOf($VALUES, index + 1);
-        newVALUES[index] = result;
-        $VALUES = newVALUES;
-        UPGRADES = Upgrade.values();
+        Upgrade result = astral_mekanism$invokeInit(name.toUpperCase(Locale.ROOT), index, name,
+                () -> translationKey, () -> translationKey + ".description", maxStack, color);
+        Upgrade[] newValues = Arrays.copyOf($VALUES, index + 1);
+        newValues[index] = result;
+        $VALUES = newValues;
         return result;
     }
 
-    @Inject(method = "<clinit>", at = @At("TAIL"))
+    // Keep existing Mekanism Extras ordinals before rebuilding the codecs.
+    @Inject(method = "<clinit>", at = @At("TAIL"), order = 1100)
     private static void astral_mekanism$clinitInject(CallbackInfo ci) {
-        AMEUpgrade.COBBLESTONE_SUPPLY
-                .setValue(astral_mekanism$createNew("cobblestone_supply", AMEAPILang.UPGRADE_COBBLESTONE_SUPPLY,
-                        AMEAPILang.UPGRADE_COBBLESTONE_SUPPLY_DESCRIPTION, 32, EnumColor.GRAY));
-        AMEUpgrade.WATER_SUPPLY.setValue(astral_mekanism$createNew("water_supply", AMEAPILang.UPGRADE_WATER_SUPPLY,
-                AMEAPILang.UPGRADE_WATER_SUPPLY_DESCRIPTION, 1, EnumColor.AQUA));
-        AMEUpgrade.XP
-                .setValue(astral_mekanism$createNew("xp", AMEAPILang.UPGRADE_XP, AMEAPILang.UPGRADE_XP_DESCRIPTION, 4,
-                        EnumColor.BRIGHT_GREEN));
-        AMEUpgrade.RADIOACTIVE_SEALING
-                .setValue(astral_mekanism$createNew("radioactive_sealing", AMEAPILang.UPGRADE_RADIOACTIVE_SEALING,
-                        AMEAPILang.UPGRADE_RADIOACTIVE_SEALING_DESCRIPTION, 1, EnumColor.RED));
-        AMEUpgrade.AIR_INTAKE.setValue(astral_mekanism$createNew("air_intake", AMEAPILang.UPGRADE_AIR_INTAKE,
-                AMEAPILang.UPGRADE_AIR_INTAKE_DESCRIPTION, 1, EnumColor.DARK_BLUE));
-        AMEUpgrade.HYPER_SPEED
-                .setValue(astral_mekanism$createNew("hyper_speed", AMEAPILang.UPGRADE_HYPER_SPEED,
-                        AMEAPILang.UPGRADE_HYPER_SPEED_DESCRIPTION, 8, EnumColor.PURPLE));
-        AMEUpgrade.STARDUST_SPEED
-                .setValue(astral_mekanism$createNew("stardust_speed", AMEAPILang.UPGRADE_STARDUST_SPEED,
-                        AMEAPILang.UPGRADE_STARDUST_SPEED_DESCRIPTION, 16, EnumColor.WHITE));
-        AMEUpgrade.ADVANCED_STONE_GENERATOR
-                .setValue(astral_mekanism$createNew("advanced_stone_generator",
-                        AMEAPILang.UPGRADE_ADVANCED_STONE_GENERATOR,
-                        AMEAPILang.UPGRADE_ADVANCED_STONE_GENERATOR_DESCRIPTION, 1, EnumColor.ORANGE));
-        AMEUpgrade.TANK_CAPACITY
-                .setValue(astral_mekanism$createNew("tank_capacity",
-                        AMEAPILang.UPGRADE_TANK_CAPACITY,
-                        AMEAPILang.UPGRADE_TANK_CAPACITY_DESCRIPTION, 8, EnumColor.INDIGO));
-        AMEUpgrade.ADVANCED_TANK_CAPACITY
-                .setValue(astral_mekanism$createNew("advanced_tank_capacity",
-                        AMEAPILang.UPGRADE_ADVANCED_TANK_CAPACITY,
-                        AMEAPILang.UPGRADE_ADVANCED_TANK_CAPACITY_DESCRIPTION, 8, EnumColor.BRIGHT_GREEN));
+        AMEUpgrade.COBBLESTONE_SUPPLY.setValue(astral_mekanism$createNew("cobblestone_supply", 32, EnumColor.GRAY));
+        AMEUpgrade.WATER_SUPPLY.setValue(astral_mekanism$createNew("water_supply", 1, EnumColor.AQUA));
+        AMEUpgrade.XP.setValue(astral_mekanism$createNew("xp", 4, EnumColor.BRIGHT_GREEN));
+        AMEUpgrade.RADIOACTIVE_SEALING.setValue(astral_mekanism$createNew("radioactive_sealing", 1, EnumColor.RED));
+        AMEUpgrade.AIR_INTAKE.setValue(astral_mekanism$createNew("air_intake", 1, EnumColor.DARK_BLUE));
+        AMEUpgrade.HYPER_SPEED.setValue(astral_mekanism$createNew("hyper_speed", 8, EnumColor.PURPLE));
+        AMEUpgrade.STARDUST_SPEED.setValue(astral_mekanism$createNew("stardust_speed", 16, EnumColor.WHITE));
+        AMEUpgrade.ADVANCED_STONE_GENERATOR.setValue(astral_mekanism$createNew("advanced_stone_generator", 1, EnumColor.ORANGE));
+        AMEUpgrade.TANK_CAPACITY.setValue(astral_mekanism$createNew("tank_capacity", 8, EnumColor.INDIGO));
+        AMEUpgrade.ADVANCED_TANK_CAPACITY.setValue(astral_mekanism$createNew("advanced_tank_capacity", 8, EnumColor.BRIGHT_GREEN));
         AMEUpgrade.initializeMap();
+        var lookup = StringRepresentable.createNameLookup($VALUES, Function.identity());
+        CODEC = new StringRepresentable.EnumCodec<>($VALUES, name -> "gas".equals(name) ? Upgrade.CHEMICAL : lookup.apply(name));
+        BY_ID = ByIdMap.continuous(Upgrade::ordinal, $VALUES, ByIdMap.OutOfBoundsStrategy.WRAP);
+        STREAM_CODEC = ByteBufCodecs.idMapper(BY_ID, Upgrade::ordinal);
     }
 
-    @ModifyVariable(method = "buildMap", at = @At(value = "STORE", ordinal = 0), name = "upgrades")
-    private static Map<Upgrade, Integer> astral_mekanism$buildMapModify(@Nullable Map<Upgrade, Integer> upgrades,
-            @Nullable CompoundTag nbtTags) {
+    @ModifyReturnValue(method = "buildMap", at = @At("RETURN"))
+    private static Map<Upgrade, Integer> astral_mekanism$buildMapModify(Map<Upgrade, Integer> upgrades,
+            @Local(argsOnly = true) @Nullable CompoundTag nbtTags) {
         return AMEUpgrade.buildMap(upgrades, nbtTags);
     }
 
     @ModifyExpressionValue(method = "saveMap", at = @At(value = "INVOKE", target = "Ljava/util/Map;entrySet()Ljava/util/Set;"))
     private static Set<Map.Entry<Upgrade, Integer>> astral_mekanism$saveMapModify(
-            Set<Map.Entry<Upgrade, Integer>> original, @Local(argsOnly = true, name = "arg1") CompoundTag nbtTags) {
+            Set<Map.Entry<Upgrade, Integer>> original, @Local(argsOnly = true) CompoundTag nbtTags) {
         return AMEUpgrade.saveMap(original, nbtTags);
     }
 }

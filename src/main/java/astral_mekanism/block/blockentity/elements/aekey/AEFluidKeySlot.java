@@ -18,7 +18,7 @@ import mekanism.api.recipes.cache.CachedRecipe.OperationTracker.RecipeError;
 import mekanism.api.recipes.ingredients.InputIngredient;
 import mekanism.common.inventory.container.MekanismContainer;
 import mekanism.common.inventory.container.sync.SyncableFluidStack;
-import net.minecraftforge.fluids.FluidStack;
+import net.neoforged.neoforge.fluids.FluidStack;
 
 public class AEFluidKeySlot extends AEKeySlot<AEFluidKey> {
 
@@ -59,7 +59,7 @@ public class AEFluidKeySlot extends AEKeySlot<AEFluidKey> {
             @Override
             public void calculateOperationsCanSupport(LongOperationTracker tracker, FluidStack recipeInput,
                     int usageMultiplier) {
-                if (!FluidStack.areFluidStackTagsEqual(getInput(), recipeInput)) {
+                if (!FluidStack.isSameFluidSameComponents(getInput(), recipeInput)) {
                     tracker.mismatchedRecipe();
                     return;
                 }

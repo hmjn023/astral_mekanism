@@ -1,20 +1,19 @@
 package astral_mekanism.jei;
 
-import org.jetbrains.annotations.Nullable;
+import javax.annotation.Nullable;
 
 import fixdol.mekanismelements.client.MSJEIRecipeType;
-import com.jerry.generator_extras.common.ExtraGenLang;
-import com.jerry.generator_extras.common.genregistries.ExtraGenBlocks;
-import com.jerry.generator_extras.common.genregistries.ExtraGenItem;
+import com.jerry.genextras.common.GenExtraLang;
+import com.jerry.genextras.common.registries.GenExtraBlocks;
+import com.jerry.genextras.common.registries.GenExtraItems;
 
-import appeng.integration.modules.jei.ChargerCategory;
-import appeng.integration.modules.jei.TransformCategory;
 import appeng.recipes.AERecipeTypes;
 import astral_mekanism.AMEConstants;
 import astral_mekanism.block.container.prefab.ContainerAMEFormulaicAssemblicator.ContainerAstralFormulaicAssemblicator;
 import astral_mekanism.block.container.prefab.ContainerAMEFormulaicAssemblicator.ContainerEnchantedFormulaicAssemblicator;
 import astral_mekanism.block.container.prefab.ContainerAMEFormulaicAssemblicator.ContainerEssentialFormulaicAseemblicator;
 import astral_mekanism.generalrecipe.recipe.CropSoilRecipe;
+import astral_mekanism.jei.ae2.AE2JeiFallback;
 import astral_mekanism.jei.jeirecipe.GasBurningJEIRecipe;
 import astral_mekanism.jei.jeirecipe.MekanicalComposterJEIRecipe;
 import astral_mekanism.jei.jeirecipe.MixingReactorJEIrecipe;
@@ -32,14 +31,14 @@ import astral_mekanism.jei.recipeCategory.TransformRecipeCategory;
 import astral_mekanism.jei.transferHandler.AMEFormulaicAssemblicatorTransferHandler;
 import astral_mekanism.registries.AMEMachines;
 import astral_mekanism.registries.AMERecipeTypes;
-import fr.iglee42.evolvedmekanism.jei.EMJEI;
-import mekanism.api.providers.IItemProvider;
-import mekanism.client.jei.CatalystRegistryHelper;
-import mekanism.client.jei.MekanismJEIRecipeType;
-import mekanism.client.jei.RecipeRegistryHelper;
-import mekanism.client.jei.machine.GasToGasRecipeCategory;
-import mekanism.client.jei.machine.ItemStackToItemStackRecipeCategory;
-import mekanism.generators.client.jei.GeneratorsJEIRecipeType;
+import fr.iglee42.evolvedmekanism.jei.JEIRecipeTypes;
+import mekanism.client.recipe_viewer.jei.MekanismJEI;
+import mekanism.client.recipe_viewer.type.IRecipeViewerRecipeType;
+import mekanism.client.recipe_viewer.type.RecipeViewerRecipeType;
+import mekanism.client.recipe_viewer.jei.RecipeRegistryHelper;
+import mekanism.client.recipe_viewer.jei.machine.ChemicalToChemicalRecipeCategory;
+import mekanism.client.recipe_viewer.jei.machine.ItemStackToItemStackRecipeCategory;
+import mekanism.generators.client.recipe_viewer.GeneratorsRVRecipeType;
 import mekanism.generators.common.GeneratorsLang;
 import mekanism.generators.common.registries.GeneratorsBlocks;
 import mekanism.generators.common.registries.GeneratorsItems;
@@ -47,8 +46,6 @@ import mezz.jei.api.IModPlugin;
 import mezz.jei.api.JeiPlugin;
 import mezz.jei.api.constants.RecipeTypes;
 import mezz.jei.api.helpers.IGuiHelper;
-import mezz.jei.api.recipe.category.IRecipeCategory;
-import mezz.jei.api.registration.IGuiHandlerRegistration;
 import mezz.jei.api.registration.IRecipeCatalystRegistration;
 import mezz.jei.api.registration.IRecipeCategoryRegistration;
 import mezz.jei.api.registration.IRecipeRegistration;
@@ -59,7 +56,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.ItemLike;
-import net.minecraftforge.fml.ModList;
+import net.neoforged.fml.ModList;
 
 @JeiPlugin
 
@@ -76,51 +73,27 @@ public class AMEJEIPlugin implements IModPlugin {
     public void registerCategories(IRecipeCategoryRegistration registry) {
         IGuiHelper guiHelper = registry.getJeiHelpers().getGuiHelper();
         registry.addRecipeCategories(
-                new IRecipeCategory[] {
-                        new ReconstructionRecipeCategory(guiHelper, AMEJEIRecipeType.RECONSTRUCTION,
-                                AMEMachines.INTERSTELLAR_POSITRONIC_MATTER_RECONSTRUCTION_APPARATUS),
-                        new FluidInfuserRecipeCategory(guiHelper, AMEJEIRecipeType.FLUID_INFUSER_RECIPE),
-                        new GasToGasRecipeCategory(guiHelper, AMEJEIRecipeType.SPS_RECIPE,
-                                AMEMachines.COMPACT_SPS),
-                        new AstralCraftingRecipeCategory(guiHelper, AMEJEIRecipeType.ASTRAL_CRAFTING,
-                                AMEMachines.ASTRAL_CRAFTER),
-                        new EssentialSmeltingRecipeCategory(guiHelper, AMEJEIRecipeType.ESSENTIAL_SMELTING,
-                                AMEMachines.ESSENTIAL_ENERGIZED_SMELTER),
-                        new GasInfusionToFluidRecipeCategory(guiHelper, AMEJEIRecipeType.INFUSING_CONDENSE,
-                                AMEMachines.INFUSING_CONDENSENTRATOR),
-                        new MekanicalComposterRecipeCategory(guiHelper,
-                                AMEJEIRecipeType.MEKANICAL_COMPOSTER,
-                                AMEMachines.MEKANICAL_COMPOSTER),
-                        new MekanicalTransformRecipeCategory(guiHelper,
-                                AMEJEIRecipeType.MEKANICAL_TRANSFORM,
-                                AMEMachines.TRANSFORMER),
-                        new TransformRecipeCategory(guiHelper,
-                                AMEJEIRecipeType.TRANSFORM,
-                                AMEMachines.TRANSFORMER),
-                        new MixingReactorRecipeCategory(guiHelper,
-                                AMEJEIRecipeType.FUSION_REACTOR,
-                                GeneratorsLang.FUSION_REACTOR.translate(),
-                                GeneratorsBlocks.FUSION_REACTOR_CONTROLLER),
-                        new MixingReactorRecipeCategory(guiHelper,
-                                AMEJEIRecipeType.NAQUADAH_REACTOR,
-                                ExtraGenLang.NAQUADAH_REACTOR.translate(),
-                                ExtraGenBlocks.NAQUADAH_REACTOR_CONTROLLER),
-                        new CropSoilRecipeCategory(guiHelper,
-                                AMEJEIRecipeType.CROP_SOIL,
-                                AMEMachines.GREEN_HOUSE),
-                        new GasBurningRecipeCategory(guiHelper,
-                                AMEJEIRecipeType.GAS_BURNING,
-                                GeneratorsBlocks.GAS_BURNING_GENERATOR),
-                        new ItemStackToItemStackRecipeCategory(guiHelper,
-                                AMEJEIRecipeType.ITEM_COMPRESSING,
-                                AMEMachines.ITEM_COMPRESSOR),
-                        new ItemStackToItemStackRecipeCategory(guiHelper,
-                                AMEJEIRecipeType.ITEM_UNZIPPING,
-                                AMEMachines.ITEM_UNZIPPER),
-                        new GasToGasRecipeCategory(guiHelper,
-                                AMEJEIRecipeType.GAS_CONVERSION,
-                                AMEMachines.GAS_CONVERTER),
-                });
+                new ReconstructionRecipeCategory(guiHelper, AMEJEIRecipeType.RECONSTRUCTION),
+                new FluidInfuserRecipeCategory(guiHelper, AMEJEIRecipeType.FLUID_INFUSER_RECIPE),
+                new ChemicalToChemicalRecipeCategory(guiHelper, AMEJEIRecipeType.SPS_RECIPE),
+                new AstralCraftingRecipeCategory(guiHelper, AMEJEIRecipeType.ASTRAL_CRAFTING),
+                new EssentialSmeltingRecipeCategory(guiHelper, AMEJEIRecipeType.ESSENTIAL_SMELTING),
+                new GasInfusionToFluidRecipeCategory(guiHelper, AMEJEIRecipeType.INFUSING_CONDENSE),
+                new MekanicalComposterRecipeCategory(guiHelper, AMEJEIRecipeType.MEKANICAL_COMPOSTER),
+                new MekanicalTransformRecipeCategory(guiHelper, AMEJEIRecipeType.MEKANICAL_TRANSFORM),
+                new TransformRecipeCategory(guiHelper, AMEJEIRecipeType.TRANSFORM),
+                new MixingReactorRecipeCategory(guiHelper, AMEJEIRecipeType.FUSION_REACTOR,
+                        GeneratorsLang.FUSION_REACTOR.translate()),
+                new MixingReactorRecipeCategory(guiHelper, AMEJEIRecipeType.NAQUADAH_REACTOR,
+                        GenExtraLang.NAQUADAH_REACTOR.translate()),
+                new CropSoilRecipeCategory(guiHelper, AMEJEIRecipeType.CROP_SOIL),
+                new GasBurningRecipeCategory(guiHelper, AMEJEIRecipeType.GAS_BURNING),
+                new ItemStackToItemStackRecipeCategory(guiHelper, AMEJEIRecipeType.ITEM_COMPRESSING),
+                new ItemStackToItemStackRecipeCategory(guiHelper, AMEJEIRecipeType.ITEM_UNZIPPING),
+                new ChemicalToChemicalRecipeCategory(guiHelper, AMEJEIRecipeType.GAS_CONVERSION));
+        if (!ModList.get().isLoaded("ae2jeiintegration")) {
+            AE2JeiFallback.registerCategories(registry, guiHelper);
+        }
     }
 
     @Override
@@ -145,12 +118,18 @@ public class AMEJEIPlugin implements IModPlugin {
                 MixingReactorJEIrecipe.naquadahRecipes);
         RecipeRegistryHelper.register(registry, AMEJEIRecipeType.MEKANICAL_COMPOSTER,
                 MekanicalComposterJEIRecipe.getRecipes());
-        RecipeRegistryHelper.register(registry, AMEJEIRecipeType.ESSENTIAL_SMELTING,
-                Minecraft.getInstance().level.getRecipeManager().getAllRecipesFor(RecipeType.SMELTING));
-        RecipeRegistryHelper.register(registry, AMEJEIRecipeType.TRANSFORM,
-                Minecraft.getInstance().level.getRecipeManager().getAllRecipesFor(AERecipeTypes.TRANSFORM));
-        RecipeRegistryHelper.register(registry, AMEJEIRecipeType.CROP_SOIL,
-                CropSoilRecipe.getAllRecipes(Minecraft.getInstance().level.getRecipeManager()));
+        var level = Minecraft.getInstance().level;
+        if (level != null) {
+            var manager = level.getRecipeManager();
+            registry.addRecipes(MekanismJEI.holderRecipeType(AMEJEIRecipeType.ESSENTIAL_SMELTING),
+                    manager.getAllRecipesFor(RecipeType.SMELTING));
+            registry.addRecipes(MekanismJEI.holderRecipeType(AMEJEIRecipeType.TRANSFORM),
+                    manager.getAllRecipesFor(AERecipeTypes.TRANSFORM));
+            RecipeRegistryHelper.register(registry, AMEJEIRecipeType.CROP_SOIL, CropSoilRecipe.getAllRecipes(manager));
+            if (!ModList.get().isLoaded("ae2jeiintegration")) {
+                AE2JeiFallback.registerRecipes(registry, manager);
+            }
+        }
         RecipeRegistryHelper.register(registry, AMEJEIRecipeType.GAS_BURNING,
                 GasBurningJEIRecipe.getRecipes());
         RecipeRegistryHelper.register(registry, AMEJEIRecipeType.GAS_CONVERSION,
@@ -159,181 +138,197 @@ public class AMEJEIPlugin implements IModPlugin {
 
     @Override
     public void registerRecipeCatalysts(IRecipeCatalystRegistration registry) {
-        // ae2
-        registry.addRecipeCatalysts(ChargerCategory.RECIPE_TYPE,
-                AMEMachines.MEKANICAL_CHARGER, AMEMachines.ASTRAL_MEKANICAL_CHARGER);
-        CatalystRegistryHelper.register(registry, AMEJEIRecipeType.INSCRIBE,
-                AMEMachines.MEKANICAL_INSCRIBER,
-                AMEMachines.ENCHANTED_MEKANICAL_INSCRIBER,
-                AMEMachines.ASTRAL_MEKANICAL_INSCRIBER);
-        registry.addRecipeCatalysts(TransformCategory.RECIPE_TYPE,
-                AMEMachines.TRANSFORMER, AMEMachines.ASTRAL_TRANSFORMER);
-        CatalystRegistryHelper.register(registry, AMEJEIRecipeType.TRANSFORM,
-                AMEMachines.TRANSFORMER, AMEMachines.ASTRAL_TRANSFORMER);
-        CatalystRegistryHelper.register(registry, AMEJEIRecipeType.MATTER_CONDENSER,
-                AMEMachines.MEKANICAL_MATTER_CONDENSER);
+        addCatalysts(registry, AMEJEIRecipeType.AE_CHARGER,
+                AMEMachines.MEKANICAL_CHARGER, AMEMachines.ASTRAL_MEKANICAL_CHARGER, AMEMachines.APPLIED_CHARGER);
+        addCatalysts(registry, AMEJEIRecipeType.INSCRIBE, AMEMachines.MEKANICAL_INSCRIBER,
+                AMEMachines.ENCHANTED_MEKANICAL_INSCRIBER, AMEMachines.ASTRAL_MEKANICAL_INSCRIBER);
+        addCatalysts(registry, AMEJEIRecipeType.MATTER_CONDENSER, AMEMachines.MEKANICAL_MATTER_CONDENSER);
+        if (ModList.get().isLoaded("ae2jeiintegration")) {
+            registry.addRecipeCatalysts(mezz.jei.api.recipe.RecipeType.createFromVanilla(AERecipeTypes.TRANSFORM),
+                    AMEMachines.TRANSFORMER, AMEMachines.ASTRAL_TRANSFORMER);
+        } else {
+            AE2JeiFallback.registerCatalysts(registry);
+        }
+        addCatalysts(registry, AMEJEIRecipeType.TRANSFORM, AMEMachines.TRANSFORMER, AMEMachines.ASTRAL_TRANSFORMER);
         // advanced ae
-        CatalystRegistryHelper.register(registry, AMEJEIRecipeType.AAE_REACTION,
+        addCatalysts(registry, AMEJEIRecipeType.AAE_REACTION,
                 AMEMachines.ESSENTIAL_REACTION_CHAMBER, AMEMachines.ASTRAL_REACTION_CHAMBER);
         // mekanism
-        CatalystRegistryHelper.register(registry, MekanismJEIRecipeType.INJECTING,
+        addCatalysts(registry, RecipeViewerRecipeType.INJECTING,
                 AMEMachines.ENCHANTED_CHEMICAL_INJECTION_CHAMBER,
                 AMEMachines.ASTRAL_CHEMICAL_INJECTION_CHAMBER);
-        CatalystRegistryHelper.register(registry, MekanismJEIRecipeType.COMPRESSING,
+        addCatalysts(registry, RecipeViewerRecipeType.COMPRESSING,
+                AMEMachines.ESSENTIAL_OSMIUM_COMPRESSOR,
                 AMEMachines.ENCHANTED_OSMIUM_COMPRESSOR,
                 AMEMachines.ASTRAL_OSMIUM_COMPRESSOR);
-        CatalystRegistryHelper.register(registry, MekanismJEIRecipeType.PURIFYING,
+        addCatalysts(registry, RecipeViewerRecipeType.PURIFYING,
                 AMEMachines.ENCHANTED_PURIFICATION_CHAMBER,
                 AMEMachines.ASTRAL_PURIFICATION_CHAMBER);
-        CatalystRegistryHelper.register(registry, MekanismJEIRecipeType.CRUSHING,
+        addCatalysts(registry, RecipeViewerRecipeType.CRUSHING,
                 AMEMachines.ENCHANTED_CRUSHER,
-                AMEMachines.ASTRAL_CRUSHER);
-        CatalystRegistryHelper.registerRecipeItem(registry, AMEMachines.ASTRAL_ENERGIZED_SMELTER,
-                MekanismJEIRecipeType.SMELTING, RecipeTypes.SMELTING);
-        CatalystRegistryHelper.registerRecipeItem(registry, AMEMachines.ENCHANTED_ENERGIZED_SMELTER,
-                MekanismJEIRecipeType.SMELTING, RecipeTypes.SMELTING);
-        CatalystRegistryHelper.register(registry, MekanismJEIRecipeType.SMELTING,
-                AMEMachines.ENERGIZED_SMELTING_FACTORIES.values().toArray(IItemProvider[]::new));
-        CatalystRegistryHelper.register(registry, MekanismJEIRecipeType.SMELTING,
-                AMEMachines.ASTRAL_ENERGIZED_SMELTING_FACTRIES.values().toArray(IItemProvider[]::new));
-        CatalystRegistryHelper.register(registry, MekanismJEIRecipeType.ENRICHING,
+                AMEMachines.ASTRAL_CRUSHER,
+                AMEMachines.APPLIED_CRUSHER);
+        addCatalysts(registry, RecipeViewerRecipeType.SMELTING, AMEMachines.ASTRAL_ENERGIZED_SMELTER);
+        registry.addRecipeCatalysts(RecipeTypes.SMELTING, AMEMachines.ASTRAL_ENERGIZED_SMELTER);
+        addCatalysts(registry, RecipeViewerRecipeType.SMELTING, AMEMachines.ENCHANTED_ENERGIZED_SMELTER);
+        registry.addRecipeCatalysts(RecipeTypes.SMELTING, AMEMachines.ENCHANTED_ENERGIZED_SMELTER);
+        addCatalysts(registry, RecipeViewerRecipeType.SMELTING,
+                AMEMachines.ESSENTIAL_ENERGIZED_SMELTER, AMEMachines.APPLIED_SMELTER);
+        addCatalysts(registry, RecipeViewerRecipeType.SMELTING,
+                AMEMachines.ENERGIZED_SMELTING_FACTORIES.values().toArray(ItemLike[]::new));
+        addCatalysts(registry, RecipeViewerRecipeType.SMELTING,
+                AMEMachines.ASTRAL_ENERGIZED_SMELTING_FACTRIES.values().toArray(ItemLike[]::new));
+        addCatalysts(registry, RecipeViewerRecipeType.ENRICHING,
                 AMEMachines.ENCHANTED_ENRICHMENT_CHAMBER,
-                AMEMachines.ASTRAL_ENRICHMENT_CHAMBER);
-        CatalystRegistryHelper.register(registry, MekanismJEIRecipeType.NUCLEOSYNTHESIZING,
+                AMEMachines.ASTRAL_ENRICHMENT_CHAMBER,
+                AMEMachines.APPLIED_ENRICHMENT_CHAMBER);
+        addCatalysts(registry, RecipeViewerRecipeType.NUCLEOSYNTHESIZING,
                 AMEMachines.ENCHANTED_ANTIPROTONIC_NUCLEOSYNTHESIZER,
                 AMEMachines.ASTRAL_ANTIPROTONIC_NUCLEOSYNTHESIZER);
-        CatalystRegistryHelper.register(registry, MekanismJEIRecipeType.CHEMICAL_INFUSING,
+        addCatalysts(registry, RecipeViewerRecipeType.CHEMICAL_INFUSING,
                 AMEMachines.ENCHANTED_CHEMICAL_INFUSER,
                 AMEMachines.ASTRAL_CHEMICAL_INFUSER);
-        CatalystRegistryHelper.register(registry, MekanismJEIRecipeType.OXIDIZING,
+        addCatalysts(registry, RecipeViewerRecipeType.OXIDIZING,
                 AMEMachines.ENCHANTED_CHEMICAL_OXIDIZER,
-                AMEMachines.ASTRAL_CHEMICAL_OXIDIZER);
-        CatalystRegistryHelper.register(registry, MekanismJEIRecipeType.WASHING,
+                AMEMachines.ASTRAL_CHEMICAL_OXIDIZER,
+                AMEMachines.APPLIED_CHEMICAL_OXIDIZER);
+        addCatalysts(registry, RecipeViewerRecipeType.WASHING,
                 AMEMachines.ENCHANTED_CHEMICAL_WASHER,
                 AMEMachines.ASTRAL_CHEMICAL_WASHER);
-        CatalystRegistryHelper.register(registry, MekanismJEIRecipeType.COMBINING,
+        addCatalysts(registry, RecipeViewerRecipeType.COMBINING,
                 AMEMachines.ASTRAL_COMBINER);
-        CatalystRegistryHelper.register(registry, MekanismJEIRecipeType.CRYSTALLIZING,
+        addCatalysts(registry, RecipeViewerRecipeType.CRYSTALLIZING,
                 AMEMachines.ENCHANTED_CRYSTALLIZER,
-                AMEMachines.ASTRAL_CRYSTALLIZER);
-        CatalystRegistryHelper.register(registry, MekanismJEIRecipeType.DISSOLUTION,
+                AMEMachines.ASTRAL_CRYSTALLIZER,
+                AMEMachines.APPLIED_CHEMICAL_CRYSTALLIZER);
+        addCatalysts(registry, RecipeViewerRecipeType.DISSOLUTION,
                 AMEMachines.ENCHANTED_DISSOLUTION_CHAMBER,
                 AMEMachines.ASTRAL_DISSOLUTION_CHAMBER);
-        CatalystRegistryHelper.register(registry, MekanismJEIRecipeType.SEPARATING,
+        addCatalysts(registry, RecipeViewerRecipeType.SEPARATING,
                 AMEMachines.ENCHANTED_ELECTROLYTIC_SEPARATOR,
-                AMEMachines.ASTRAL_ELECTROLYTIC_SEPARATOR);
-        CatalystRegistryHelper.register(registry, MekanismJEIRecipeType.ACTIVATING,
+                AMEMachines.ASTRAL_ELECTROLYTIC_SEPARATOR,
+                AMEMachines.APPLIED_ELECTROLYTIC_SEPARATOR);
+        addCatalysts(registry, RecipeViewerRecipeType.ACTIVATING,
                 AMEMachines.GLOWSTONE_NEUTRON_ACTIVATOR,
-                AMEMachines.ASTRAL_GNA);
-        CatalystRegistryHelper.register(registry, MekanismJEIRecipeType.CENTRIFUGING,
+                AMEMachines.ASTRAL_GNA,
+                AMEMachines.APPLIED_NEUTRON_ACTIVATOR);
+        addCatalysts(registry, RecipeViewerRecipeType.CENTRIFUGING,
                 AMEMachines.ENCHANTED_ISTOPIC_CENTRIFUGE,
-                AMEMachines.ASTRAL_ISOTOPIC_CENTRIFUGE);
-        CatalystRegistryHelper.register(registry, MekanismJEIRecipeType.METALLURGIC_INFUSING,
+                AMEMachines.ASTRAL_ISOTOPIC_CENTRIFUGE,
+                AMEMachines.APPLIED_ISOTPIC_CENTRIFUGE);
+        addCatalysts(registry, RecipeViewerRecipeType.METALLURGIC_INFUSING,
                 AMEMachines.ESSENTIAL_METALLURGIC_INFUSER,
                 AMEMachines.ENCHANTED_METALLURGIC_INFUSER,
                 AMEMachines.ASTRAL_METALLURGIC_INFUSER);
-        CatalystRegistryHelper.register(registry, MekanismJEIRecipeType.REACTION,
+        addCatalysts(registry, RecipeViewerRecipeType.REACTION,
                 AMEMachines.ENCHANTED_PRC,
                 AMEMachines.ASTRAL_PRC);
-        CatalystRegistryHelper.register(registry, MekanismJEIRecipeType.SAWING,
+        addCatalysts(registry, RecipeViewerRecipeType.SAWING,
                 AMEMachines.ENCHANTED_PRECISION_SAWMILL,
                 AMEMachines.ASTRAL_PRECISION_SAWMILL);
-        CatalystRegistryHelper.registerRecipeItem(registry, AMEMachines.ENCHANTED_ROTARY_CONDENSENTRATOR,
-                MekanismJEIRecipeType.CONDENSENTRATING, MekanismJEIRecipeType.DECONDENSENTRATING);
-        CatalystRegistryHelper.registerRecipeItem(registry, AMEMachines.ASTRAL_ROTARY_CONDENSENTRATOR,
-                MekanismJEIRecipeType.CONDENSENTRATING, MekanismJEIRecipeType.DECONDENSENTRATING);
-        CatalystRegistryHelper.register(registry, MekanismJEIRecipeType.SPS,
+        addCatalysts(registry, RecipeViewerRecipeType.CONDENSENTRATING,
+                AMEMachines.ENCHANTED_ROTARY_CONDENSENTRATOR, AMEMachines.ASTRAL_ROTARY_CONDENSENTRATOR,
+                AMEMachines.APPLIED_ROTALY_CONDENSENTRATOR);
+        addCatalysts(registry, RecipeViewerRecipeType.DECONDENSENTRATING,
+                AMEMachines.ENCHANTED_ROTARY_CONDENSENTRATOR, AMEMachines.ASTRAL_ROTARY_CONDENSENTRATOR,
+                AMEMachines.APPLIED_ROTALY_CONDENSENTRATOR);
+        addCatalysts(registry, RecipeViewerRecipeType.SPS,
                 AMEMachines.COMPACT_SPS,
                 AMEMachines.ENCHANTED_SPS,
-                AMEMachines.ASTRAL_SPS);
-        CatalystRegistryHelper.register(registry, AMEJEIRecipeType.SPS_RECIPE,
+                AMEMachines.ASTRAL_SPS,
+                AMEMachines.APPLIED_SPS);
+        addCatalysts(registry, AMEJEIRecipeType.SPS_RECIPE,
                 AMEMachines.COMPACT_SPS,
                 AMEMachines.ENCHANTED_SPS,
-                AMEMachines.ASTRAL_SPS);
-        CatalystRegistryHelper.register(registry, MekanismJEIRecipeType.INFUSION_CONVERSION,
+                AMEMachines.ASTRAL_SPS,
+                AMEMachines.APPLIED_SPS);
+        addCatalysts(registry, RecipeViewerRecipeType.CHEMICAL_CONVERSION,
                 AMEMachines.INFUSE_SYNTHESIZER);
-        CatalystRegistryHelper.register(registry, MekanismJEIRecipeType.EVAPORATING,
-                AMEMachines.COMPACT_TEP.values().toArray(IItemProvider[]::new));
-        CatalystRegistryHelper.register(registry, GeneratorsJEIRecipeType.FISSION,
-                AMEMachines.COMPACT_FIR.values().toArray(IItemProvider[]::new));
-        CatalystRegistryHelper.register(registry, MekanismJEIRecipeType.GAS_CONVERSION,
+        addCatalysts(registry, RecipeViewerRecipeType.EVAPORATING,
+                AMEMachines.COMPACT_TEP.values().toArray(ItemLike[]::new));
+        addCatalysts(registry, RecipeViewerRecipeType.EVAPORATING, AMEMachines.APPLIED_TEP);
+        addCatalysts(registry, GeneratorsRVRecipeType.FISSION,
+                AMEMachines.COMPACT_FIR.values().toArray(ItemLike[]::new));
+        addCatalysts(registry, GeneratorsRVRecipeType.FISSION, AMEMachines.APPLIED_FISSION_REACTOR);
+        addCatalysts(registry, RecipeViewerRecipeType.CHEMICAL_CONVERSION,
                 AMEMachines.GAS_SYNTHESIZER);
-        CatalystRegistryHelper.register(registry, AMEJEIRecipeType.FUSION_REACTOR,
-                AMEMachines.COMPACT_FUSION_REACTOR.values().toArray(IItemProvider[]::new));
-        CatalystRegistryHelper.register(registry, AMEJEIRecipeType.FUSION_REACTOR,
+        addCatalysts(registry, AMEJEIRecipeType.FUSION_REACTOR,
+                AMEMachines.COMPACT_FUSION_REACTOR.values().toArray(ItemLike[]::new));
+        addCatalysts(registry, AMEJEIRecipeType.FUSION_REACTOR,
                 GeneratorsBlocks.FUSION_REACTOR_CONTROLLER,
                 GeneratorsBlocks.FUSION_REACTOR_FRAME,
                 GeneratorsBlocks.FUSION_REACTOR_LOGIC_ADAPTER,
                 GeneratorsBlocks.FUSION_REACTOR_PORT,
                 GeneratorsBlocks.REACTOR_GLASS,
-                GeneratorsItems.HOHLRAUM);
-        CatalystRegistryHelper.register(registry, AMEJEIRecipeType.GAS_BURNING,
-                GeneratorsBlocks.GAS_BURNING_GENERATOR);
-        CatalystRegistryHelper.register(registry, AMEJEIRecipeType.GAS_BURNING,
-                AMEMachines.GAS_BURNING_GENERATORS.values().toArray(IItemProvider[]::new));
-        CatalystRegistryHelper.register(registry, MekanismJEIRecipeType.PAINTING,
+                GeneratorsItems.HOHLRAUM,
+                AMEMachines.APPLIED_FUSION_REACTOR);
+        addCatalysts(registry, AMEJEIRecipeType.GAS_BURNING,
+                GeneratorsBlocks.GAS_BURNING_GENERATOR, AMEMachines.APPLIED_GAS_BURNING_GENERATOR);
+        addCatalysts(registry, AMEJEIRecipeType.GAS_BURNING,
+                AMEMachines.GAS_BURNING_GENERATORS.values().toArray(ItemLike[]::new));
+        addCatalysts(registry, RecipeViewerRecipeType.PAINTING,
                 AMEMachines.ENCHANTED_PAINTING_MACHINE);
 
         // Evolved Mekanism
-        CatalystRegistryHelper.register(registry, EMJEI.APT,
+        addCatalysts(registry, JEIRecipeTypes.APT,
                 AMEMachines.COMPACT_APT,
                 AMEMachines.ENCHANTED_APT,
                 AMEMachines.ASTRAL_APT);
-        CatalystRegistryHelper.register(registry, EMJEI.ALLOYING,
+        addCatalysts(registry, JEIRecipeTypes.ALLOYING,
                 AMEMachines.ENCHANTED_ALLOYER,
                 AMEMachines.ASTRAL_ALLOYER);
-        CatalystRegistryHelper.register(registry, EMJEI.CHEMIXING, AMEMachines.ENCHANTED_CHEMIXER,
+        addCatalysts(registry, JEIRecipeTypes.CHEMIXING, AMEMachines.ENCHANTED_CHEMIXER,
                 AMEMachines.ASTRAL_CHEMIXER);
-        CatalystRegistryHelper.register(registry, EMJEI.MELTING,
+        addCatalysts(registry, JEIRecipeTypes.MELTING,
                 AMEMachines.ASTRAL_THERMALIZER,
                 AMEMachines.ENCHANTED_MELTER);
-        CatalystRegistryHelper.register(registry, EMJEI.SOLIDIFICATION,
+        addCatalysts(registry, JEIRecipeTypes.SOLIDIFICATION,
                 AMEMachines.ENCHANTED_SOLIDIFIER,
                 AMEMachines.ASTRAL_SOLIDIFICATION_CHAMBER);
 
         // mekanism extras
-        CatalystRegistryHelper.register(registry, AMEJEIRecipeType.NAQUADAH_REACTOR,
-                AMEMachines.COMPACT_NAQUADAH_REACTOR.values().toArray(IItemProvider[]::new));
-        CatalystRegistryHelper.register(registry, AMEJEIRecipeType.NAQUADAH_REACTOR,
-                ExtraGenBlocks.NAQUADAH_REACTOR_CASING,
-                ExtraGenBlocks.NAQUADAH_REACTOR_CONTROLLER,
-                ExtraGenBlocks.NAQUADAH_REACTOR_LOGIC_ADAPTER,
-                ExtraGenBlocks.NAQUADAH_REACTOR_PORT,
-                ExtraGenBlocks.LEAD_COATED_GLASS,
-                ExtraGenBlocks.LEAD_COATED_LASER_FOCUS_MATRIX,
-                ExtraGenItem.HOHLRAUM);
+        addCatalysts(registry, AMEJEIRecipeType.NAQUADAH_REACTOR,
+                AMEMachines.COMPACT_NAQUADAH_REACTOR.values().toArray(ItemLike[]::new));
+        addCatalysts(registry, AMEJEIRecipeType.NAQUADAH_REACTOR,
+                GenExtraBlocks.NAQUADAH_REACTOR_CASING,
+                GenExtraBlocks.NAQUADAH_REACTOR_CONTROLLER,
+                GenExtraBlocks.NAQUADAH_REACTOR_LOGIC_ADAPTER,
+                GenExtraBlocks.NAQUADAH_REACTOR_PORT,
+                GenExtraBlocks.LEAD_COATED_LASER_FOCUS_MATRIX,
+                GenExtraItems.NAQUADAH_HOHLRAUM,
+                AMEMachines.APPLIED_NAQUADAH_REACTOR);
 
         // astral_mekanism
-        CatalystRegistryHelper.register(registry, AMEJEIRecipeType.RECONSTRUCTION,
+        addCatalysts(registry, AMEJEIRecipeType.RECONSTRUCTION,
                 AMEMachines.INTERSTELLAR_POSITRONIC_MATTER_RECONSTRUCTION_APPARATUS);
-        CatalystRegistryHelper.register(registry, AMEJEIRecipeType.ASTRAL_CRAFTING,
+        addCatalysts(registry, AMEJEIRecipeType.ASTRAL_CRAFTING,
                 AMEMachines.ASTRAL_CRAFTER);
-        CatalystRegistryHelper.register(registry, AMEJEIRecipeType.FLUID_INFUSER_RECIPE,
+        addCatalysts(registry, AMEJEIRecipeType.FLUID_INFUSER_RECIPE,
                 AMEMachines.FLUID_INFUSER,
                 AMEMachines.ASTRAL_FLUID_INFUSER);
-        CatalystRegistryHelper.register(registry, AMEJEIRecipeType.ITEM_COMPRESSING,
+        addCatalysts(registry, AMEJEIRecipeType.ITEM_COMPRESSING,
                 AMEMachines.ITEM_COMPRESSOR);
-        CatalystRegistryHelper.register(registry, AMEJEIRecipeType.ITEM_UNZIPPING,
+        addCatalysts(registry, AMEJEIRecipeType.ITEM_UNZIPPING,
                 AMEMachines.ITEM_UNZIPPER);
-        CatalystRegistryHelper.register(registry, AMEJEIRecipeType.MEKANICAL_TRANSFORM,
+        addCatalysts(registry, AMEJEIRecipeType.MEKANICAL_TRANSFORM,
                 AMEMachines.TRANSFORMER,
                 AMEMachines.ASTRAL_TRANSFORMER);
-        CatalystRegistryHelper.register(registry, AMEJEIRecipeType.ESSENTIAL_SMELTING,
-                AMEMachines.ESSENTIAL_ENERGIZED_SMELTER,
-                AMEMachines.ASTRAL_ENERGIZED_SMELTER);
-        CatalystRegistryHelper.register(registry, AMEJEIRecipeType.ESSENTIAL_SMELTING,
-                AMEMachines.ENERGIZED_SMELTING_FACTORIES.values().toArray(IItemProvider[]::new));
-        CatalystRegistryHelper.register(registry, AMEJEIRecipeType.ESSENTIAL_SMELTING,
-                AMEMachines.ASTRAL_ENERGIZED_SMELTING_FACTRIES.values().toArray(IItemProvider[]::new));
-        CatalystRegistryHelper.register(registry, AMEJEIRecipeType.CROP_SOIL,
-                AMEMachines.GREEN_HOUSE, AMEMachines.ASTRAL_GREEN_HOUSE);
-        CatalystRegistryHelper.register(registry, AMEJEIRecipeType.MEKANICAL_COMPOSTER,
+        addCatalysts(registry, AMEJEIRecipeType.ESSENTIAL_SMELTING,
+                AMEMachines.ESSENTIAL_ENERGIZED_SMELTER, AMEMachines.ENCHANTED_ENERGIZED_SMELTER,
+                AMEMachines.ASTRAL_ENERGIZED_SMELTER, AMEMachines.APPLIED_SMELTER);
+        addCatalysts(registry, AMEJEIRecipeType.ESSENTIAL_SMELTING,
+                AMEMachines.ENERGIZED_SMELTING_FACTORIES.values().toArray(ItemLike[]::new));
+        addCatalysts(registry, AMEJEIRecipeType.ESSENTIAL_SMELTING,
+                AMEMachines.ASTRAL_ENERGIZED_SMELTING_FACTRIES.values().toArray(ItemLike[]::new));
+        addCatalysts(registry, AMEJEIRecipeType.CROP_SOIL,
+                AMEMachines.GREEN_HOUSE, AMEMachines.ENCHANTED_GREEN_HOUSE, AMEMachines.ASTRAL_GREEN_HOUSE);
+        addCatalysts(registry, AMEJEIRecipeType.MEKANICAL_COMPOSTER,
                 AMEMachines.MEKANICAL_COMPOSTER, AMEMachines.ASTRAL_COMPOSTER);
-        CatalystRegistryHelper.register(registry, AMEJEIRecipeType.INFUSING_CONDENSE,
+        addCatalysts(registry, AMEJEIRecipeType.INFUSING_CONDENSE,
                 AMEMachines.INFUSING_CONDENSENTRATOR,
                 AMEMachines.ENCHANTED_INFUSING_CONDENSENTRATOR,
                 AMEMachines.ASTRAL_INFUSING_CONDENSENTRATOR);
-        CatalystRegistryHelper.register(registry, AMEJEIRecipeType.GAS_CONVERSION,
+        addCatalysts(registry, AMEJEIRecipeType.GAS_CONVERSION,
                 AMEMachines.GAS_CONVERTER);
 
         // minecraft
@@ -341,7 +336,7 @@ public class AMEJEIPlugin implements IModPlugin {
                 AMEMachines.ENERGIZED_SMELTING_FACTORIES.values().toArray(ItemLike[]::new));
         registry.addRecipeCatalysts(RecipeTypes.SMELTING,
                 AMEMachines.ASTRAL_ENERGIZED_SMELTING_FACTRIES.values().toArray(ItemLike[]::new));
-        CatalystRegistryHelper.register(registry, MekanismJEIRecipeType.VANILLA_CRAFTING,
+        addCatalysts(registry, RecipeViewerRecipeType.VANILLA_CRAFTING,
                 AMEMachines.ESSENTIAL_FORMULAIC_ASSEMBLICATOR,
                 AMEMachines.ENCHANTED_FORMULAIC_ASSEMBLICATOR,
                 AMEMachines.ASTRAL_FORMULAIC_ASSEMBLICATOR);
@@ -353,10 +348,10 @@ public class AMEJEIPlugin implements IModPlugin {
         }
 
         // mekanism elements
-        CatalystRegistryHelper.register(registry, MSJEIRecipeType.RADIATION_IRRADIATOR,
+        addCatalysts(registry, MSJEIRecipeType.RADIATION_IRRADIATOR,
                 AMEMachines.ENCHANTED_RADIATION_IRRADIATOR,
                 AMEMachines.ASTRAL_RADIATION_IRRADIATOR);
-        CatalystRegistryHelper.register(registry, MSJEIRecipeType.ADSORPTION_SEPARATOR,
+        addCatalysts(registry, MSJEIRecipeType.ADSORPTION_SEPARATOR,
                 AMEMachines.ENCHANTED_ADSORPTION_SEPARATOR);
     }
 
@@ -376,14 +371,21 @@ public class AMEJEIPlugin implements IModPlugin {
                 RecipeTypes.CRAFTING);
     }
 
-    @Override
-    public void registerGuiHandlers(IGuiHandlerRegistration registration) {
+    private static void addCatalysts(IRecipeCatalystRegistration registration, IRecipeViewerRecipeType<?> type,
+            ItemLike... catalysts) {
+        registration.addRecipeCatalysts(MekanismJEI.genericRecipeType(type), catalysts);
     }
 
     @Override
     public void onRuntimeAvailable(IJeiRuntime jeiRuntime) {
         runtime = jeiRuntime;
         recipesGui = runtime.getRecipesGui();
+    }
+
+    @Override
+    public void onRuntimeUnavailable() {
+        runtime = null;
+        recipesGui = null;
     }
 
     public static @Nullable IJeiRuntime getRuntime() {

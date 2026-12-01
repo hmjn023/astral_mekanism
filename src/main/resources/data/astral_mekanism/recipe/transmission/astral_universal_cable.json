@@ -1,0 +1,18 @@
+{
+    "type": "evolvedmekanism:alloying",
+    "extra_input": {
+        "item": "evolvedmekanism:multiversal_universal_cable",
+        "count": 8
+    },
+    "second_extra_input": {
+        "item": "mekanism_extras:infinite_universal_cable",
+        "count": 8
+    },
+    "main_input": {
+        "item": "astral_mekanism:alloy_stardust"
+    },
+    "output": {
+        "id": "astral_mekanism:astral_universal_cable",
+        "count": 1
+    }
+}

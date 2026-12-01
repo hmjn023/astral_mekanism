@@ -4,10 +4,8 @@ import java.util.function.BiPredicate;
 import java.util.function.Function;
 
 import astral_mekanism.util.AMEInterface.QuadPredicate;
-import mekanism.api.chemical.gas.Gas;
-import mekanism.api.chemical.gas.GasStack;
-import mekanism.api.chemical.infuse.InfuseType;
-import mekanism.api.chemical.infuse.InfusionStack;
+import mekanism.api.chemical.Chemical;
+import mekanism.api.chemical.ChemicalStack;
 import mekanism.api.recipes.MekanismRecipe;
 import mekanism.api.recipes.ingredients.ChemicalStackIngredient;
 import mekanism.api.recipes.ingredients.FluidStackIngredient;
@@ -20,15 +18,15 @@ import mekanism.common.recipe.lookup.cache.type.ChemicalInputCache;
 import mekanism.common.recipe.lookup.cache.type.FluidInputCache;
 import mekanism.common.recipe.lookup.cache.type.ItemInputCache;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.common.util.TriPredicate;
-import net.minecraftforge.fluids.FluidStack;
+import net.neoforged.neoforge.common.util.TriPredicate;
+import net.neoforged.neoforge.fluids.FluidStack;
 
 public class AMInputRecipeCache {
 
-    public static class ItemFluid<RECIPE extends MekanismRecipe & BiPredicate<ItemStack, FluidStack>> extends
+    public static class ItemFluid<RECIPE extends MekanismRecipe<?> & BiPredicate<ItemStack, FluidStack>> extends
             DoubleInputRecipeCache<ItemStack, ItemStackIngredient, FluidStack, FluidStackIngredient, RECIPE, ItemInputCache<RECIPE>, FluidInputCache<RECIPE>> {
 
-        public ItemFluid(MekanismRecipeType<RECIPE, ?> recipeType,
+        public ItemFluid(MekanismRecipeType<?, RECIPE, ?> recipeType,
                 Function<RECIPE, ItemStackIngredient> inputAExtractor,
                 Function<RECIPE, FluidStackIngredient> inputBExtractor) {
             super(recipeType, inputAExtractor, new ItemInputCache<>(), inputBExtractor,
@@ -36,10 +34,10 @@ public class AMInputRecipeCache {
         }
     }
 
-    public static class FluidFluid<RECIPE extends MekanismRecipe & BiPredicate<FluidStack, FluidStack>> extends
+    public static class FluidFluid<RECIPE extends MekanismRecipe<?> & BiPredicate<FluidStack, FluidStack>> extends
             EitherSideInputRecipeCache<FluidStack, FluidStackIngredient, RECIPE, FluidInputCache<RECIPE>> {
 
-        public FluidFluid(MekanismRecipeType<RECIPE, ?> recipeType,
+        public FluidFluid(MekanismRecipeType<?, RECIPE, ?> recipeType,
                 Function<RECIPE, FluidStackIngredient> inputAExtractor,
                 Function<RECIPE, FluidStackIngredient> inputBExtractor) {
             super(recipeType, inputAExtractor, inputBExtractor, new FluidInputCache<>());
@@ -47,11 +45,11 @@ public class AMInputRecipeCache {
 
     }
 
-    public static class TripleItem<RECIPE extends MekanismRecipe & TriPredicate<ItemStack, ItemStack, ItemStack>>
+    public static class TripleItem<RECIPE extends MekanismRecipe<?> & TriPredicate<ItemStack, ItemStack, ItemStack>>
             extends
             TripleInputRecipeCache<ItemStack, ItemStackIngredient, ItemStack, ItemStackIngredient, ItemStack, ItemStackIngredient, RECIPE, ItemInputCache<RECIPE>, ItemInputCache<RECIPE>, ItemInputCache<RECIPE>> {
 
-        public TripleItem(MekanismRecipeType<RECIPE, ?> recipeType,
+        public TripleItem(MekanismRecipeType<?, RECIPE, ?> recipeType,
                 Function<RECIPE, ItemStackIngredient> inputAExtractor,
                 Function<RECIPE, ItemStackIngredient> inputBExtractor,
                 Function<RECIPE, ItemStackIngredient> inputCExtractor) {
@@ -63,11 +61,11 @@ public class AMInputRecipeCache {
 
     }
 
-    public static class ItemItemFluid<RECIPE extends MekanismRecipe & TriPredicate<ItemStack, ItemStack, FluidStack>>
+    public static class ItemItemFluid<RECIPE extends MekanismRecipe<?> & TriPredicate<ItemStack, ItemStack, FluidStack>>
             extends
             TripleInputRecipeCache<ItemStack, ItemStackIngredient, ItemStack, ItemStackIngredient, FluidStack, FluidStackIngredient, RECIPE, ItemInputCache<RECIPE>, ItemInputCache<RECIPE>, FluidInputCache<RECIPE>> {
 
-        public ItemItemFluid(MekanismRecipeType<RECIPE, ?> recipeType,
+        public ItemItemFluid(MekanismRecipeType<?, RECIPE, ?> recipeType,
                 Function<RECIPE, ItemStackIngredient> inputAExtractor,
                 Function<RECIPE, ItemStackIngredient> inputBExtractor,
                 Function<RECIPE, FluidStackIngredient> inputCExtractor) {
@@ -79,11 +77,11 @@ public class AMInputRecipeCache {
 
     }
 
-    public static class QuadItem<RECIPE extends MekanismRecipe & QuadPredicate<ItemStack, ItemStack, ItemStack, ItemStack>>
+    public static class QuadItem<RECIPE extends MekanismRecipe<?> & QuadPredicate<ItemStack, ItemStack, ItemStack, ItemStack>>
             extends
             QuadrupleInputRecipeCache<ItemStack, ItemStackIngredient, ItemStack, ItemStackIngredient, ItemStack, ItemStackIngredient, ItemStack, ItemStackIngredient, RECIPE, ItemInputCache<RECIPE>, ItemInputCache<RECIPE>, ItemInputCache<RECIPE>, ItemInputCache<RECIPE>> {
 
-        public QuadItem(MekanismRecipeType<RECIPE, ?> recipeType,
+        public QuadItem(MekanismRecipeType<?, RECIPE, ?> recipeType,
                 Function<RECIPE, ItemStackIngredient> inputAExtractor,
                 Function<RECIPE, ItemStackIngredient> inputBExtractor,
                 Function<RECIPE, ItemStackIngredient> inputCExtractor,
@@ -94,13 +92,13 @@ public class AMInputRecipeCache {
 
     }
 
-    public static class GasInfusion<RECIPE extends MekanismRecipe & BiPredicate<GasStack, InfusionStack>>
+    public static class GasInfusion<RECIPE extends MekanismRecipe<?> & BiPredicate<ChemicalStack, ChemicalStack>>
             extends
-            DoubleInputRecipeCache<GasStack, ChemicalStackIngredient<Gas, GasStack>, InfusionStack, ChemicalStackIngredient<InfuseType, InfusionStack>, RECIPE, ChemicalInputCache<Gas, GasStack, RECIPE>, ChemicalInputCache<InfuseType, InfusionStack, RECIPE>> {
+            DoubleInputRecipeCache<ChemicalStack, ChemicalStackIngredient, ChemicalStack, ChemicalStackIngredient, RECIPE, ChemicalInputCache<RECIPE>, ChemicalInputCache<RECIPE>> {
 
-        public GasInfusion(MekanismRecipeType<RECIPE, ?> recipeType,
-                Function<RECIPE, ChemicalStackIngredient<Gas, GasStack>> inputAExtractor,
-                Function<RECIPE, ChemicalStackIngredient<InfuseType, InfusionStack>> inputBExtractor) {
+        public GasInfusion(MekanismRecipeType<?, RECIPE, ?> recipeType,
+                Function<RECIPE, ChemicalStackIngredient> inputAExtractor,
+                Function<RECIPE, ChemicalStackIngredient> inputBExtractor) {
             super(recipeType, inputAExtractor, new ChemicalInputCache<>(), inputBExtractor, new ChemicalInputCache<>());
         }
     }

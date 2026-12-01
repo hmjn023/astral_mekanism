@@ -1,0 +1,9 @@
+{
+  "type": "mekanism:enriching",
+  "input": {
+    "item": "astral_mekanism:utility_dust"
+  },
+  "output": {
+    "id": "astral_mekanism:enriched_utility"
+  }
+}

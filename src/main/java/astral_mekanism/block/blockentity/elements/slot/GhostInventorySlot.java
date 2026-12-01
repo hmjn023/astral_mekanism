@@ -6,6 +6,7 @@ import org.jetbrains.annotations.Nullable;
 import mekanism.api.Action;
 import mekanism.api.AutomationType;
 import mekanism.api.IContentsListener;
+import mekanism.api.functions.ConstantPredicates;
 import mekanism.common.inventory.slot.BasicInventorySlot;
 import net.minecraft.world.item.ItemStack;
 
@@ -14,7 +15,7 @@ public class GhostInventorySlot extends BasicInventorySlot {
     //Container which has this slot should override quickMoveStack(Player player, int slotID)
 
     public GhostInventorySlot(@Nullable IContentsListener listener, int x, int y) {
-        super(1, alwaysTrueBi, alwaysTrueBi, alwaysTrue, listener, x, y);
+        super(1, ConstantPredicates.alwaysTrueBi(), ConstantPredicates.alwaysTrueBi(), ConstantPredicates.alwaysTrue(), listener, x, y);
     }
 
     @Override

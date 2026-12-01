@@ -10,7 +10,7 @@ import io.github.masyumero.emextras.common.inventory.slot.EMExtraFactoryOutputIn
 
 @Mixin(value = { EMExtraFactoryInputInventorySlot.class, EMExtraFactoryOutputInventorySlot.class }, remap = false)
 public class EMExtrasFactorySlotMixin {
-    @ModifyReturnValue(method = "getLimit", at = @At("RETURN"))
+    @ModifyReturnValue(method = "getLimit(Lnet/minecraft/world/item/ItemStack;)I", at = @At("RETURN"))
     private int astral_mekanism$getLimitModify(int original) {
         return 0x3fffffff;
     }

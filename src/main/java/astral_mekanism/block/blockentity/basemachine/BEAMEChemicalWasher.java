@@ -7,15 +7,14 @@ import java.util.function.Predicate;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
+import astral_mekanism.util.AMESideConfig;
 import mekanism.api.IContentsListener;
 import mekanism.api.RelativeSide;
-import mekanism.api.chemical.ChemicalTankBuilder;
-import mekanism.api.chemical.slurry.ISlurryTank;
-import mekanism.api.chemical.slurry.Slurry;
-import mekanism.api.chemical.slurry.SlurryStack;
-import mekanism.api.math.FloatingLong;
-import mekanism.api.providers.IBlockProvider;
-import mekanism.api.recipes.FluidSlurryToSlurryRecipe;
+import mekanism.api.chemical.BasicChemicalTank;
+import mekanism.api.chemical.IChemicalTank;
+import mekanism.api.chemical.ChemicalStack;
+import net.minecraft.core.Holder;
+import mekanism.api.recipes.FluidChemicalToChemicalRecipe;
 import mekanism.api.recipes.cache.CachedRecipe;
 import mekanism.api.recipes.cache.CachedRecipe.OperationTracker.RecipeError;
 import mekanism.api.recipes.cache.TwoInputCachedRecipe;
@@ -42,27 +41,28 @@ import mekanism.common.integration.computer.computercraft.ComputerConstants;
 import mekanism.common.inventory.container.MekanismContainer;
 import mekanism.common.inventory.container.slot.ContainerSlotType;
 import mekanism.common.inventory.container.slot.SlotOverlay;
-import mekanism.common.inventory.container.sync.SyncableFloatingLong;
+import mekanism.common.inventory.container.sync.SyncableLong;
 import mekanism.common.inventory.slot.EnergyInventorySlot;
 import mekanism.common.inventory.slot.FluidInventorySlot;
 import mekanism.common.inventory.slot.OutputInventorySlot;
-import mekanism.common.inventory.slot.chemical.SlurryInventorySlot;
+import mekanism.common.inventory.slot.chemical.ChemicalInventorySlot;
 import mekanism.common.lib.transmitter.TransmissionType;
 import mekanism.common.recipe.IMekanismRecipeTypeProvider;
 import mekanism.common.recipe.MekanismRecipeType;
 import mekanism.common.recipe.lookup.IDoubleRecipeLookupHandler.FluidChemicalRecipeLookupHandler;
 import mekanism.common.recipe.lookup.cache.InputRecipeCache.FluidChemical;
-import mekanism.common.tile.base.SubstanceType;
-import mekanism.common.tile.component.TileComponentConfig;
+import mekanism.common.attachments.containers.ContainerType;
 import mekanism.common.tile.component.TileComponentEjector;
 import mekanism.common.tile.prefab.TileEntityRecipeMachine;
 import mekanism.common.util.MekanismUtils;
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraftforge.fluids.FluidStack;
+import net.neoforged.neoforge.fluids.FluidStack;
+import mekanism.api.recipes.vanilla_input.SingleFluidChemicalRecipeInput;
 
-public abstract class BEAMEChemicalWasher extends TileEntityRecipeMachine<FluidSlurryToSlurryRecipe> implements
-        FluidChemicalRecipeLookupHandler<Slurry, SlurryStack, FluidSlurryToSlurryRecipe> {
+public abstract class BEAMEChemicalWasher extends TileEntityRecipeMachine<FluidChemicalToChemicalRecipe> implements
+        FluidChemicalRecipeLookupHandler<FluidChemicalToChemicalRecipe> {
 
     private static final List<RecipeError> TRACKED_ERROR_TYPES = List.of(
             RecipeError.NOT_ENOUGH_ENERGY,
@@ -80,15 +80,15 @@ public abstract class BEAMEChemicalWasher extends TileEntityRecipeMachine<FluidS
     @WrappingComputerMethod(wrapper = ComputerChemicalTankWrapper.class, methodNames = { "getSlurryInput",
             "getSlurryInputCapacity", "getSlurryInputNeeded",
             "getSlurryInputFilledPercentage" }, docPlaceholder = "input slurry tank")
-    public ISlurryTank inputTank;
+    public IChemicalTank inputTank;
     @WrappingComputerMethod(wrapper = ComputerChemicalTankWrapper.class, methodNames = { "getSlurryOutput",
             "getSlurryOutputCapacity", "getSlurryOutputNeeded",
             "getSlurryOutputFilledPercentage" }, docPlaceholder = "output slurry tank")
-    public ISlurryTank outputTank;
+    public IChemicalTank outputTank;
 
-    private final IOutputHandler<@NotNull SlurryStack> outputHandler;
+    private final IOutputHandler<@NotNull ChemicalStack> outputHandler;
     private final IInputHandler<@NotNull FluidStack> fluidInputHandler;
-    private final IInputHandler<@NotNull SlurryStack> slurryInputHandler;
+    private final IInputHandler<@NotNull ChemicalStack> slurryInputHandler;
 
     private MachineEnergyContainer<BEAMEChemicalWasher> energyContainer;
     @WrappingComputerMethod(wrapper = ComputerIInventorySlotWrapper.class, methodNames = "getFluidItemInput", docPlaceholder = "fluid item input slot")
@@ -96,25 +96,24 @@ public abstract class BEAMEChemicalWasher extends TileEntityRecipeMachine<FluidS
     @WrappingComputerMethod(wrapper = ComputerIInventorySlotWrapper.class, methodNames = "getFluidItemOutput", docPlaceholder = "fluid item output slot")
     OutputInventorySlot fluidOutputSlot;
     @WrappingComputerMethod(wrapper = ComputerIInventorySlotWrapper.class, methodNames = "getOutputItem", docPlaceholder = "slurry item output slot")
-    SlurryInventorySlot slurryOutputSlot;
+    ChemicalInventorySlot slurryOutputSlot;
     @WrappingComputerMethod(wrapper = ComputerIInventorySlotWrapper.class, methodNames = "getEnergyItem", docPlaceholder = "energy slot")
     EnergyInventorySlot energySlot;
 
-    FloatingLong lastEnergyUsage = FloatingLong.ZERO;
+    long lastEnergyUsage = 0L;
 
-    public BEAMEChemicalWasher(IBlockProvider blockProvider, BlockPos pos, BlockState state) {
+    public BEAMEChemicalWasher(Holder<Block> blockProvider, BlockPos pos, BlockState state) {
         super(blockProvider, pos, state, TRACKED_ERROR_TYPES);
-        configComponent = new TileComponentConfig(this, TransmissionType.ITEM, TransmissionType.SLURRY,
-                TransmissionType.FLUID, TransmissionType.ENERGY);
-        configComponent.setupItemIOConfig(Collections.singletonList(fluidSlot),
+
+        AMESideConfig.setupItemIOConfig(configComponent, Collections.singletonList(fluidSlot),
                 List.of(slurryOutputSlot, fluidOutputSlot), energySlot, true);
-        configComponent.setupIOConfig(TransmissionType.SLURRY, inputTank, outputTank, RelativeSide.RIGHT)
+        AMESideConfig.setupIOConfig(configComponent, TransmissionType.CHEMICAL, inputTank, outputTank, RelativeSide.RIGHT)
                 .setEjecting(true);
-        configComponent.setupInputConfig(TransmissionType.FLUID, fluidTank);
-        configComponent.setupInputConfig(TransmissionType.ENERGY, energyContainer);
+        AMESideConfig.setupInputConfig(configComponent, TransmissionType.FLUID, fluidTank);
+        AMESideConfig.setupInputConfig(configComponent, TransmissionType.ENERGY, energyContainer);
 
         ejectorComponent = new TileComponentEjector(this, () -> Long.MAX_VALUE, () -> 0x7fffffff);
-        ejectorComponent.setOutputData(configComponent, TransmissionType.ITEM, TransmissionType.SLURRY)
+        ejectorComponent.setOutputData(configComponent, TransmissionType.ITEM, TransmissionType.CHEMICAL)
                 .setCanTankEject(tank -> tank != inputTank);
 
         slurryInputHandler = InputHelper.getInputHandler(inputTank, RecipeError.NOT_ENOUGH_INPUT);
@@ -124,24 +123,24 @@ public abstract class BEAMEChemicalWasher extends TileEntityRecipeMachine<FluidS
 
     @NotNull
     @Override
-    public IChemicalTankHolder<Slurry, SlurryStack, ISlurryTank> getInitialSlurryTanks(IContentsListener listener,
-            IContentsListener recipeCacheListener) {
-        ChemicalTankHelper<Slurry, SlurryStack, ISlurryTank> builder = ChemicalTankHelper
-                .forSideSlurryWithConfig(this::getDirection, this::getConfig);
+    public IChemicalTankHolder getInitialChemicalTanks(IContentsListener listener,
+            IContentsListener recipeCacheListener, IContentsListener recipeCacheUnpauseListener) {
+        ChemicalTankHelper builder = ChemicalTankHelper
+                .forSideWithConfig(this);
         builder.addTank(inputTank = createInputTank(
                 slurry -> containsRecipeBA(fluidTank.getFluid(), slurry), this::containsRecipeB,
                 recipeCacheListener));
-        builder.addTank(outputTank = ChemicalTankBuilder.SLURRY.output(MAX_SLURRY, listener));
+        builder.addTank(outputTank = BasicChemicalTank.output(MAX_SLURRY, recipeCacheUnpauseListener));
         return builder.build();
     }
 
-    protected abstract ISlurryTank createInputTank(Predicate<Slurry> canInsert, Predicate<Slurry> validator,
+    protected abstract IChemicalTank createInputTank(Predicate<ChemicalStack> canInsert, Predicate<ChemicalStack> validator,
             @Nullable IContentsListener listener);
 
     @NotNull
     @Override
-    protected IFluidTankHolder getInitialFluidTanks(IContentsListener listener, IContentsListener recipeCacheListener) {
-        FluidTankHelper builder = FluidTankHelper.forSideWithConfig(this::getDirection, this::getConfig);
+    protected IFluidTankHolder getInitialFluidTanks(IContentsListener listener, IContentsListener recipeCacheListener, IContentsListener recipeCacheUnpauseListener) {
+        FluidTankHelper builder = FluidTankHelper.forSideWithConfig(this);
         builder.addTank(fluidTank = createFluidTank(fluid -> containsRecipeAB(fluid, inputTank.getStack()),
                 this::containsRecipeA, recipeCacheListener));
         return builder.build();
@@ -153,20 +152,20 @@ public abstract class BEAMEChemicalWasher extends TileEntityRecipeMachine<FluidS
     @NotNull
     @Override
     protected IEnergyContainerHolder getInitialEnergyContainers(IContentsListener listener,
-            IContentsListener recipeCacheListener) {
-        EnergyContainerHelper builder = EnergyContainerHelper.forSideWithConfig(this::getDirection, this::getConfig);
-        builder.addContainer(energyContainer = MachineEnergyContainer.input(this, listener));
+            IContentsListener recipeCacheListener, IContentsListener recipeCacheUnpauseListener) {
+        EnergyContainerHelper builder = EnergyContainerHelper.forSideWithConfig(this);
+        builder.addContainer(energyContainer = MachineEnergyContainer.input(this, recipeCacheUnpauseListener));
         return builder.build();
     }
 
     @NotNull
     @Override
     protected IInventorySlotHolder getInitialInventory(IContentsListener listener,
-            IContentsListener recipeCacheListener) {
-        InventorySlotHelper builder = InventorySlotHelper.forSideWithConfig(this::getDirection, this::getConfig);
+            IContentsListener recipeCacheListener, IContentsListener recipeCacheUnpauseListener) {
+        InventorySlotHelper builder = InventorySlotHelper.forSideWithConfig(this);
         builder.addSlot(fluidSlot = FluidInventorySlot.fill(fluidTank, listener, 180, 71));
-        builder.addSlot(fluidOutputSlot = OutputInventorySlot.at(listener, 180, 102));
-        builder.addSlot(slurryOutputSlot = SlurryInventorySlot.drain(outputTank, listener, 152, 56));
+        builder.addSlot(fluidOutputSlot = OutputInventorySlot.at(recipeCacheUnpauseListener, 180, 102));
+        builder.addSlot(slurryOutputSlot = ChemicalInventorySlot.drain(outputTank, listener, 152, 56));
         builder.addSlot(
                 energySlot = EnergyInventorySlot.fillOrConvert(energyContainer, this::getLevel, listener, 152, 14));
         slurryOutputSlot.setSlotOverlay(SlotOverlay.MINUS);
@@ -175,42 +174,43 @@ public abstract class BEAMEChemicalWasher extends TileEntityRecipeMachine<FluidS
     }
 
     @Override
-    protected void onUpdateServer() {
-        super.onUpdateServer();
+    protected boolean onUpdateServer() {
+        boolean sendUpdate = super.onUpdateServer();
         energySlot.fillContainerOrConvert();
         fluidSlot.fillTank(fluidOutputSlot);
         slurryOutputSlot.drainTank();
         lastEnergyUsage = recipeCacheLookupMonitor.updateAndProcess(energyContainer);
+        return sendUpdate;
     }
 
     @NotNull
     @ComputerMethod(nameOverride = "getEnergyUsage", methodDescription = ComputerConstants.DESCRIPTION_GET_ENERGY_USAGE)
-    public FloatingLong getEnergyUsed() {
-        return getActive() ? lastEnergyUsage : FloatingLong.ZERO;
+    public long getEnergyUsed() {
+        return getActive() ? lastEnergyUsage : 0L;
     }
 
     @NotNull
     @Override
-    public IMekanismRecipeTypeProvider<FluidSlurryToSlurryRecipe, FluidChemical<Slurry, SlurryStack, FluidSlurryToSlurryRecipe>> getRecipeType() {
+    public IMekanismRecipeTypeProvider<SingleFluidChemicalRecipeInput, FluidChemicalToChemicalRecipe, FluidChemical<FluidChemicalToChemicalRecipe>> getRecipeType() {
         return MekanismRecipeType.WASHING;
     }
 
     @Nullable
     @Override
-    public FluidSlurryToSlurryRecipe getRecipe(int cacheIndex) {
+    public FluidChemicalToChemicalRecipe getRecipe(int cacheIndex) {
         return getRecipeType().getInputCache().findFirstRecipe(level, fluidInputHandler.getInput(),
                 slurryInputHandler.getInput(), false);
     }
 
     @NotNull
     @Override
-    public CachedRecipe<FluidSlurryToSlurryRecipe> createNewCachedRecipe(@NotNull FluidSlurryToSlurryRecipe recipe,
+    public CachedRecipe<FluidChemicalToChemicalRecipe> createNewCachedRecipe(@NotNull FluidChemicalToChemicalRecipe recipe,
             int cacheIndex) {
         return TwoInputCachedRecipe
                 .fluidChemicalToChemical(recipe, recheckAllRecipeErrors, fluidInputHandler, slurryInputHandler,
                         outputHandler)
                 .setErrorsChanged(this::onErrorsChanged)
-                .setCanHolderFunction(() -> MekanismUtils.canFunction(this))
+                .setCanHolderFunction(this::canFunction)
                 .setActive(this::setActive)
                 .setEnergyRequirements(energyContainer::getEnergyPerTick, energyContainer)
                 .setBaselineMaxOperations(this::getBaselineMaxOperations)
@@ -225,8 +225,8 @@ public abstract class BEAMEChemicalWasher extends TileEntityRecipeMachine<FluidS
     }
 
     @Override
-    protected boolean makesComparatorDirty(@Nullable SubstanceType type) {
-        return type == SubstanceType.SLURRY;
+    protected boolean makesComparatorDirty(@Nullable ContainerType<?, ?, ?> type) {
+        return type == ContainerType.CHEMICAL;
     }
 
     public MachineEnergyContainer<BEAMEChemicalWasher> getEnergyContainer() {
@@ -236,6 +236,6 @@ public abstract class BEAMEChemicalWasher extends TileEntityRecipeMachine<FluidS
     @Override
     public void addContainerTrackers(MekanismContainer container) {
         super.addContainerTrackers(container);
-        container.track(SyncableFloatingLong.create(this::getEnergyUsed, v -> lastEnergyUsage = v));
+        container.track(SyncableLong.create(this::getEnergyUsed, v -> lastEnergyUsage = v));
     }
 }

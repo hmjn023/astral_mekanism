@@ -8,16 +8,15 @@ import org.jetbrains.annotations.NotNull;
 
 import mekanism.api.recipes.MekanismRecipe;
 import mekanism.api.recipes.ingredients.FluidStackIngredient;
-import net.minecraft.network.FriendlyByteBuf;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraftforge.fluids.FluidStack;
+import mekanism.api.recipes.vanilla_input.FluidRecipeInput;
+import net.minecraft.world.level.Level;
+import net.neoforged.neoforge.fluids.FluidStack;
 
-public abstract class FluidFluidToFluidRecipe extends MekanismRecipe
+public abstract class FluidFluidToFluidRecipe extends MekanismRecipe<FluidRecipeInput>
         implements BiPredicate<@NotNull FluidStack, @NotNull FluidStack> {
 
-    protected FluidFluidToFluidRecipe(ResourceLocation id, FluidStackIngredient inputFluidA,
+    protected FluidFluidToFluidRecipe(FluidStackIngredient inputFluidA,
             FluidStackIngredient inputFluidB, FluidStack outputFluid) {
-        super(id);
         this.inputFluidA = inputFluidA;
         this.inputFluidB = inputFluidB;
         this.outputFluid = outputFluid.copy();
@@ -28,12 +27,21 @@ public abstract class FluidFluidToFluidRecipe extends MekanismRecipe
     private final FluidStack outputFluid;
 
     @Override
+    public boolean matches(FluidRecipeInput input, Level level) {
+        return input.size() == 2 && test(input.getFluid(0), input.getFluid(1));
+    }
+
+    @Override
     public boolean test(FluidStack input1, FluidStack input2) {
         return (inputFluidA.test(input1) && inputFluidB.test(input2))
                 || (inputFluidA.test(input2) && inputFluidB.test(input1));
     }
 
     public FluidStack getOutput(FluidStack input1, FluidStack input2) {
+        return getOutput();
+    }
+
+    public FluidStack getOutput() {
         return outputFluid.copy();
     }
 
@@ -60,10 +68,4 @@ public abstract class FluidFluidToFluidRecipe extends MekanismRecipe
         inputFluidB.logMissingTags();
     }
 
-    @Override
-    public void write(FriendlyByteBuf buffer) {
-        inputFluidA.write(buffer);
-        inputFluidB.write(buffer);
-        outputFluid.writeToPacket(buffer);
-    }
 }

@@ -1,0 +1,28 @@
+package astral_mekanism.recipes.irecipe;
+
+import astral_mekanism.recipes.recipe.FluidFluidToFluidRecipe;
+import astral_mekanism.registries.AMERecipeSerializers;
+import astral_mekanism.registries.AMERecipeTypes;
+import mekanism.api.recipes.ingredients.FluidStackIngredient;
+import net.minecraft.world.item.crafting.RecipeSerializer;
+import net.minecraft.world.item.crafting.RecipeType;
+import net.neoforged.neoforge.fluids.FluidStack;
+
+public class FluidInfuserIRecipe extends FluidFluidToFluidRecipe {
+
+	public FluidInfuserIRecipe(FluidStackIngredient inputFluidA,
+			FluidStackIngredient inputFluidB, FluidStack outputFluid) {
+		super(inputFluidA, inputFluidB, outputFluid);
+	}
+
+	@Override
+	public RecipeSerializer<FluidFluidToFluidRecipe> getSerializer() {
+		return AMERecipeSerializers.FLUID_INFUSER_RECIPE.get();
+	}
+
+	@Override
+	public RecipeType<FluidFluidToFluidRecipe> getType() {
+		return AMERecipeTypes.FLUID_INFUSER_RECIPE.get();
+	}
+	
+}

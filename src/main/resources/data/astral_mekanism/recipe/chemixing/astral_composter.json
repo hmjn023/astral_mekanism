@@ -1,0 +1,16 @@
+{
+    "type": "evolvedmekanism:chemixing",
+    "extra_input": {
+        "item": "astral_mekanism:alloy_stardust"
+    },
+    "chemical_input": {
+        "amount": 50,
+        "chemical": "astral_mekanism:astral_ether"
+    },
+    "main_input": {
+        "item": "astral_mekanism:mekanical_composter"
+    },
+    "output": {
+        "id": "astral_mekanism:astral_composter"
+    }
+}

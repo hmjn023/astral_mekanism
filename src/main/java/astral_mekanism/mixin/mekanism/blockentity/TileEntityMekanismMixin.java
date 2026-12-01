@@ -20,7 +20,7 @@ import mekanism.common.tile.interfaces.IUpgradeTile;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.material.Fluids;
-import net.minecraftforge.fluids.FluidStack;
+import net.neoforged.neoforge.fluids.FluidStack;
 
 @Mixin(value = TileEntityMekanism.class, remap = false)
 public class TileEntityMekanismMixin {
@@ -41,7 +41,7 @@ public class TileEntityMekanismMixin {
     TileComponentUpgrade upgradeComponent;
 
     @Inject(method = "onUpdateServer", at = @At("HEAD"))
-    private void astral_mekanism$onUpdateServerInject(CallbackInfo ci) {
+    private void astral_mekanism$onUpdateServerInject(CallbackInfoReturnable<Boolean> cir) {
         if (((IUpgradeTile) (Object) this).supportsUpgrades()) {
             if (upgradeComponent.isUpgradeInstalled(AMEUpgrade.WATER_SUPPLY.getValue())) {
                 ((TileEntityMekanism) (Object) this).getFluidTanks(null).forEach(tank -> {
@@ -49,8 +49,8 @@ public class TileEntityMekanismMixin {
                 });
             }
             if (upgradeComponent.isUpgradeInstalled(AMEUpgrade.AIR_INTAKE.getValue())) {
-                ((TileEntityMekanism) (Object) this).getGasTanks(null).forEach(tank -> {
-                    tank.insert(AMEGases.AIR.getStack(Long.MAX_VALUE), Action.EXECUTE,
+                ((TileEntityMekanism) (Object) this).getChemicalTanks(null).forEach(tank -> {
+                    tank.insert(AMEGases.AIR.asStack(Long.MAX_VALUE), Action.EXECUTE,
                             AutomationType.EXTERNAL);
                 });
             }

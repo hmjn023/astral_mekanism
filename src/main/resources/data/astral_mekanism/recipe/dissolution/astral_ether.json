@@ -1,0 +1,23 @@
+{
+    "type": "mekanism:dissolution",
+    "chemical_input": {
+        "type": "mekanism:compound",
+        "children": [
+            {
+                "chemical": "mekanismelements:aqua_regia"
+            },
+            {
+                "chemical": "astral_mekanism:aqua_regia"
+            }
+        ],
+        "amount": 1
+    },
+    "item_input": {
+        "item": "minecraft:nether_star"
+    },
+    "output": {
+        "amount": 1000,
+        "id": "astral_mekanism:astral_ether"
+    },
+    "per_tick_usage": true
+}

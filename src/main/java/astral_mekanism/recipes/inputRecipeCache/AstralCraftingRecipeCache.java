@@ -6,19 +6,20 @@ import java.util.Set;
 import org.jetbrains.annotations.Nullable;
 
 import astral_mekanism.recipes.recipe.AstralCraftingRecipe;
-import mekanism.api.chemical.gas.Gas;
-import mekanism.api.chemical.gas.GasStack;
+import mekanism.api.chemical.Chemical;
+import mekanism.api.chemical.ChemicalStack;
 import mekanism.common.recipe.MekanismRecipeType;
 import mekanism.common.recipe.lookup.cache.AbstractInputRecipeCache;
 import mekanism.common.recipe.lookup.cache.type.ChemicalInputCache;
 import mekanism.common.recipe.lookup.cache.type.FluidInputCache;
 import mekanism.common.recipe.lookup.cache.type.ItemInputCache;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.level.Level;
-import net.minecraftforge.fluids.FluidStack;
+import net.neoforged.neoforge.fluids.FluidStack;
 public class AstralCraftingRecipeCache extends AbstractInputRecipeCache<AstralCraftingRecipe> {
 
-    private static final int SLOT_COUNT = 25;
+    private static final int SLOT_COUNT = AstralCraftingRecipe.SLOT_COUNT;
 
     @SuppressWarnings("unchecked")
     private final Set<AstralCraftingRecipe>[] complexIngredientItems = new Set[SLOT_COUNT];
@@ -31,9 +32,9 @@ public class AstralCraftingRecipeCache extends AbstractInputRecipeCache<AstralCr
     private final ItemInputCache<AstralCraftingRecipe>[] cacheItems = new ItemInputCache[SLOT_COUNT];
 
     private final FluidInputCache<AstralCraftingRecipe> cacheFluid = new FluidInputCache<>();
-    private final ChemicalInputCache<Gas, GasStack, AstralCraftingRecipe> cacheGas = new ChemicalInputCache<>();
+    private final ChemicalInputCache<AstralCraftingRecipe> cacheGas = new ChemicalInputCache<>();
 
-    public AstralCraftingRecipeCache(MekanismRecipeType<AstralCraftingRecipe, ?> recipeType) {
+    public AstralCraftingRecipeCache(MekanismRecipeType<?, AstralCraftingRecipe, ?> recipeType) {
         super(recipeType);
 
         for (int i = 0; i < SLOT_COUNT; i++) {
@@ -67,16 +68,16 @@ public class AstralCraftingRecipeCache extends AbstractInputRecipeCache<AstralCr
         return containsInput(world, input, AstralCraftingRecipe::getInputFluid, cacheFluid, complexIngredientFluid);
     }
 
-    public boolean containsInputGas(@Nullable Level world, GasStack input) {
+    public boolean containsInputGas(@Nullable Level world, ChemicalStack input) {
         return containsInput(world, input, AstralCraftingRecipe::getInputGas, cacheGas, complexIngredientGas);
     }
 
-    public boolean containsInputGas(@Nullable Level world, Gas input) {
+    public boolean containsInputGas(@Nullable Level world, Chemical input) {
         return containsInput(world, input.getStack(1), AstralCraftingRecipe::getInputGas, cacheGas, complexIngredientGas);
     }
 
     public boolean containsInputItemOther(@Nullable Level world, ItemStack input, int index,
-                                          ItemStack[] inputItems, FluidStack inputFluid, GasStack inputGas) {
+                                          ItemStack[] inputItems, FluidStack inputFluid, ChemicalStack inputGas) {
         if (index < 0 || index >= SLOT_COUNT || inputItems.length != SLOT_COUNT) {
             return false;
         }
@@ -98,7 +99,7 @@ public class AstralCraftingRecipeCache extends AbstractInputRecipeCache<AstralCr
     }
 
     public boolean containsInputFluidOther(@Nullable Level world, FluidStack input,
-                                           ItemStack[] inputItems, GasStack inputGas) {
+                                           ItemStack[] inputItems, ChemicalStack inputGas) {
         if (inputItems.length != SLOT_COUNT) {
             return false;
         }
@@ -115,7 +116,7 @@ public class AstralCraftingRecipeCache extends AbstractInputRecipeCache<AstralCr
         });
     }
 
-    public boolean containsInputGasOther(@Nullable Level world, GasStack input,
+    public boolean containsInputGasOther(@Nullable Level world, ChemicalStack input,
                                          ItemStack[] inputItems, FluidStack inputFluid) {
         if (inputItems.length != SLOT_COUNT) {
             return false;
@@ -135,7 +136,7 @@ public class AstralCraftingRecipeCache extends AbstractInputRecipeCache<AstralCr
 
     @Nullable
     public AstralCraftingRecipe findFirstRecipe(@Nullable Level world, ItemStack[] inputItems,
-                                                FluidStack inputFluid, GasStack inputGas) {
+                                                FluidStack inputFluid, ChemicalStack inputGas) {
         if (inputItems.length != SLOT_COUNT || cacheFluid.isEmpty(inputFluid)) {
             return null;
         }
@@ -156,12 +157,13 @@ public class AstralCraftingRecipeCache extends AbstractInputRecipeCache<AstralCr
 
         return recipe != null
                 ? recipe
-                : findFirstRecipe(complexRecipes, r -> r.test(inputItems, inputFluid, inputGas));
+                : complexRecipes.stream().filter(r -> r.test(inputItems, inputFluid, inputGas)).findFirst().orElse(null);
     }
 
     @Override
-    protected void initCache(List<AstralCraftingRecipe> recipes) {
-        for (AstralCraftingRecipe recipe : recipes) {
+    protected void initCache(List<RecipeHolder<AstralCraftingRecipe>> recipes) {
+        for (RecipeHolder<AstralCraftingRecipe> holder : recipes) {
+            AstralCraftingRecipe recipe = holder.value();
             boolean complex = false;
 
             for (int i = 0; i < SLOT_COUNT; i++) {

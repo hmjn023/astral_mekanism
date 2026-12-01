@@ -1,21 +1,29 @@
 package astral_mekanism.registration;
 
+import java.util.function.BiFunction;
 import java.util.function.Function;
 import java.util.function.UnaryOperator;
 
+import appeng.api.AECapabilities;
+import appeng.api.networking.IInWorldGridNodeHost;
 import astral_mekanism.registration.BlockTypeMachine.BlockMachineBuilder;
 import astral_mekanism.registration.RegistrationInterfaces.BlockEntityConstructor;
 import astral_mekanism.registration.RegistrationInterfaces.ContainerConstructor;
+import mekanism.api.IConfigurable;
 import mekanism.api.providers.IBlockProvider;
 import mekanism.api.text.ILangEntry;
 import mekanism.common.block.prefab.BlockTile.BlockTileModel;
+import mekanism.common.capabilities.Capabilities;
 import mekanism.common.inventory.container.tile.MekanismTileContainer;
 import mekanism.common.registration.INamedEntry;
 import mekanism.common.registration.impl.BlockDeferredRegister;
 import mekanism.common.registration.impl.BlockRegistryObject;
+import mekanism.common.registration.impl.ContainerTypeRegistryObject;
 import mekanism.common.registration.impl.TileEntityTypeDeferredRegister;
 import mekanism.common.registration.impl.TileEntityTypeRegistryObject;
 import mekanism.common.tile.base.TileEntityMekanism;
+import mekanism.common.tile.interfaces.ISideConfiguration;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
@@ -25,7 +33,7 @@ public class MachineRegistryObject<BE extends TileEntityMekanism, BLOCK extends 
 
     private final BlockRegistryObject<BLOCK, ITEM> blockRegistryObject;
     private final TileEntityTypeRegistryObject<BE> tileRegistryObject;
-    private final ExtendedContainerRegistryObject<CONTAINER> containerRegistryObject;
+    private final ContainerTypeRegistryObject<CONTAINER> containerRegistryObject;
     private final BlockTypeMachine<BE> blockType;
 
     public MachineRegistryObject(
@@ -34,7 +42,7 @@ public class MachineRegistryObject<BE extends TileEntityMekanism, BLOCK extends 
             TileEntityTypeDeferredRegister tileRegister,
             ExtendedContainerDeferredRegister containerRegister,
             Function<BlockTypeMachine<BE>, BLOCK> blockCreator,
-            Function<BLOCK, ITEM> itemCreator,
+            BiFunction<BLOCK, Item.Properties, ITEM> itemCreator,
             BlockEntityConstructor<BE, BlockTypeMachine<BE>, BLOCK> beConstructor,
             Class<BE> beClass,
             ContainerConstructor<BE, CONTAINER> contConstructor,
@@ -44,9 +52,15 @@ public class MachineRegistryObject<BE extends TileEntityMekanism, BLOCK extends 
                 .withGui(this::getContainer)
                 .build();
         blockRegistryObject = blockRegister.register(name, () -> blockCreator.apply(blockType), itemCreator);
-        tileRegistryObject = tileRegister.register(blockRegistryObject,
-                (p, s) -> beConstructor.create(blockRegistryObject, p, s),
-                BE::tickServer, BE::tickClient);
+        tileRegistryObject = tileRegister.<BE>mekBuilder(blockRegistryObject,
+                (pos, state) -> beConstructor.create(blockRegistryObject, pos, state))
+                .serverTicker(BE::tickServer)
+                .clientTicker(BE::tickClient)
+                .withSimple(Capabilities.CONFIG_CARD, () -> ISideConfiguration.class.isAssignableFrom(beClass))
+                .withSimple(Capabilities.CONFIGURABLE, () -> IConfigurable.class.isAssignableFrom(beClass))
+                .withSimple(AECapabilities.IN_WORLD_GRID_NODE_HOST,
+                        () -> IInWorldGridNodeHost.class.isAssignableFrom(beClass))
+                .build();
         containerRegistryObject = containerRegister.register(name, beClass, contConstructor);
     }
 
@@ -58,7 +72,7 @@ public class MachineRegistryObject<BE extends TileEntityMekanism, BLOCK extends 
         return tileRegistryObject;
     }
 
-    public ExtendedContainerRegistryObject<CONTAINER> getContainer() {
+    public ContainerTypeRegistryObject<CONTAINER> getContainer() {
         return containerRegistryObject;
     }
 
@@ -73,12 +87,21 @@ public class MachineRegistryObject<BE extends TileEntityMekanism, BLOCK extends 
 
     @Override
     public Block getBlock() {
-        return blockRegistryObject.getBlock();
+        return blockRegistryObject.get();
     }
 
     @Override
-    public String getInternalRegistryName() {
-        return blockRegistryObject.getInternalRegistryName();
+    public ResourceLocation getId() {
+        return blockRegistryObject.getId();
     }
 
+    @Override
+    public ResourceLocation getRegistryName() {
+        return getId();
+    }
+
+    @Override
+    public String getName() {
+        return getId().getPath();
+    }
 }

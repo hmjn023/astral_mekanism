@@ -1,5 +1,6 @@
 package astral_mekanism.block.gui.appliedmachine;
 
+import astral_mekanism.block.gui.element.GuiRecipeCategories;
 import java.util.EnumMap;
 import java.util.List;
 
@@ -16,10 +17,9 @@ import mekanism.client.gui.element.GuiInnerScreen;
 import mekanism.client.gui.element.GuiUpArrow;
 import mekanism.client.gui.element.tab.GuiHeatTab;
 import mekanism.client.gui.element.text.GuiTextField;
-import mekanism.client.jei.MekanismJEIRecipeType;
-import mekanism.common.Mekanism;
 import mekanism.common.MekanismLang;
 import mekanism.common.inventory.container.tile.MekanismTileContainer;
+import mekanism.common.network.PacketUtils;
 import mekanism.common.network.to_server.PacketGuiInteract;
 import mekanism.common.network.to_server.PacketGuiInteract.GuiInteraction;
 import mekanism.common.util.MekanismUtils;
@@ -48,9 +48,9 @@ public class GuiAppliedMixingReactor<BE extends BEAbstractAppliedMixingReactor>
     @Override
     protected void addGuiElements() {
         super.addGuiElements();
-        addRenderableWidget(new GuiInnerScreen(this, 42, 4, 126, 30, () -> {
+        GuiRecipeCategories.attach(addRenderableWidget(new GuiInnerScreen(this, 42, 4, 126, 30, () -> {
             return List.of(this.title, GeneratorsLang.GAS_BURN_RATE.translate(this.tile.getEfficiency()));
-        })).clearFormat().jeiCategories(MekanismJEIRecipeType.findType(tile.getJEICategoryName()));
+        })).clearFormat(), tile.getJEICategoryName());
         addRenderableWidget(new GuiHeatTab(this, () -> {
             Component temp = MekanismUtils.getTemperatureDisplay(tile.getHeatCapacitor().getTemperature(),
                     TemperatureUnit.KELVIN, true);
@@ -75,16 +75,15 @@ public class GuiAppliedMixingReactor<BE extends BEAbstractAppliedMixingReactor>
         addRenderableWidget(new GuiMEKeySlot(this, 152, 53, tile::getMeStorage, () -> tile.waterKey));
         addRenderableWidget(new EnumToggleButton<>(this, 80, 53, 18, 18, 16, 16,
                 tile::getMode, textureMap,
-                () -> Mekanism.packetHandler().sendToServer(new PacketGuiInteract(GuiInteraction.NEXT_MODE, tile)),
-                () -> Mekanism.packetHandler().sendToServer(new PacketGuiInteract(GuiInteraction.PREVIOUS_MODE, tile)),
-                getOnHover(() -> tile.getMode().langEntry.translate())));
+                (element, mouseX, mouseY) -> PacketUtils.sendToServer(new PacketGuiInteract(GuiInteraction.NEXT_MODE, tile)),
+                (element, mouseX, mouseY) -> PacketUtils.sendToServer(new PacketGuiInteract(GuiInteraction.PREVIOUS_MODE, tile)),
+                () -> tile.getMode().langEntry.translate()));
     }
 
     private void setEfficiency() {
         if (!field.getText().isEmpty()) {
             try {
-                AstralMekanism.packetHandler()
-                        .sendToServer(new PacketGuiSetLong(0, Long.parseLong(field.getText()), tile.getBlockPos()));
+                AstralMekanism.packetHandler().sendToServer(new PacketGuiSetLong(0, Long.parseLong(field.getText()), tile.getBlockPos()));
             } catch (NumberFormatException ignored) {
             }
             field.setText("");

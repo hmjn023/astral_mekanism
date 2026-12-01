@@ -1,0 +1,20 @@
+{
+  "type": "astral_mekanism:reconstruction",
+  "duration": 1,
+  "fluidInput": {
+    "amount": 1,
+    "fluid": "astral_mekanism:refined_astral_ether"
+  },
+  "gasInput": {
+    "amount": 1,
+    "chemical": "mekanism:antimatter"
+  },
+  "gasOutput": {
+    "amount": 1,
+    "id": "astral_mekanism:reconstructed_tin"
+  },
+  "itemInput": {
+    "count": 1,
+    "tag": "astral_mekanism:final_materials/tin"
+  }
+}

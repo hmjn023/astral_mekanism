@@ -1,0 +1,25 @@
+{
+  "type": "mekanism:nucleosynthesizing",
+  "chemical_input": {
+    "amount": 5,
+    "chemical": "mekanism:antimatter"
+  },
+  "duration": 2,
+  "item_input": {
+    "type": "neoforge:compound",
+    "children": [
+      {
+        "tag": "astral_mekanism:feedstocks/emerald"
+      },
+      {
+        "tag": "astral_mekanism:reconstructed_ores/emerald"
+      }
+    ],
+    "count": 1
+  },
+  "output": {
+    "count": 25,
+    "id": "astral_mekanism:enriched_emerald_ore"
+  },
+  "per_tick_usage": true
+}

@@ -7,19 +7,20 @@ import java.util.List;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import com.jerry.mekanism_extras.api.ExtraUpgrade;
+import com.jerry.mekextras.api.ExtraUpgrade;
 
 import astral_mekanism.block.blockentity.interf.IAMEFormulaicAssemblicator;
 import astral_mekanism.block.blockentity.interf.IHasCustomSizeContainer;
 import astral_mekanism.integration.AMEEmpowered;
+import astral_mekanism.util.AMESideConfig;
 import mekanism.api.Action;
 import mekanism.api.AutomationType;
 import mekanism.api.IContentsListener;
-import mekanism.api.NBTConstants;
+import mekanism.api.SerializationConstants;
 import mekanism.api.Upgrade;
 import mekanism.api.inventory.IInventorySlot;
-import mekanism.api.math.FloatingLong;
-import mekanism.api.providers.IBlockProvider;
+import mekanism.api.math.MathUtils;
+import net.minecraft.core.Holder;
 import mekanism.api.recipes.cache.CachedRecipe.OperationTracker.RecipeError;
 import mekanism.common.capabilities.energy.MachineEnergyContainer;
 import mekanism.common.capabilities.holder.energy.EnergyContainerHelper;
@@ -29,25 +30,29 @@ import mekanism.common.capabilities.holder.slot.InventorySlotHelper;
 import mekanism.common.config.MekanismConfig;
 import mekanism.common.inventory.container.MekanismContainer;
 import mekanism.common.inventory.container.sync.SyncableInt;
-import mekanism.common.inventory.container.sync.list.SyncableStringList;
+import mekanism.common.inventory.container.sync.list.SyncableResourceKeyList;
 import mekanism.common.inventory.slot.EnergyInventorySlot;
 import mekanism.common.inventory.slot.InputInventorySlot;
 import mekanism.common.inventory.slot.OutputInventorySlot;
 import mekanism.common.lib.transmitter.TransmissionType;
-import mekanism.common.tile.component.TileComponentConfig;
 import mekanism.common.tile.component.TileComponentEjector;
 import mekanism.common.tile.prefab.TileEntityConfigurableMachine;
 import mekanism.common.util.MekanismUtils;
 import mekanism.common.util.UpgradeUtils;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.CraftingRecipe;
 import net.minecraft.world.item.crafting.Ingredient;
+import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.item.crafting.ShapedRecipe;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 
 public class BEEssentialFormulaicAssemblicator extends TileEntityConfigurableMachine
@@ -82,21 +87,21 @@ public class BEEssentialFormulaicAssemblicator extends TileEntityConfigurableMac
     private final ItemStack[] savedRemainingItems;
     private final boolean[] marksRemainingItemChange;
     private final boolean[] marksNeedSorting;
-    private FloatingLong lastEnergyUsed;
-    private String savedRecipeNameSpace;
-    private String savedRecipePath;
+    private long lastEnergyUsed;
+    private ResourceLocation savedRecipeId;
     private boolean tryingLoadRecipe;
 
-    protected final FloatingLong energyPerCraft = MekanismConfig.usage.formulaicAssemblicator.getOrDefault();
+    protected final long energyPerCraft = MekanismConfig.usage.formulaicAssemblicator.getOrDefault();
 
-    public BEEssentialFormulaicAssemblicator(IBlockProvider blockProvider, BlockPos pos, BlockState state) {
+    public BEEssentialFormulaicAssemblicator(Holder<Block> blockProvider, BlockPos pos, BlockState state) {
         super(blockProvider, pos, state);
         List<IInventorySlot> outputSlots = new ArrayList<>();
         outputSlots.add(outputSlot);
         outputSlots.addAll(Arrays.asList(secondaryOutputSlots));
-        configComponent = new TileComponentConfig(this, TransmissionType.ITEM, TransmissionType.ENERGY);
-        configComponent.setupItemIOConfig(List.<IInventorySlot>of(inputSlots), outputSlots, energySlot, false);
-        configComponent.setupInputConfig(TransmissionType.ENERGY, energyContainer);
+
+        AMESideConfig.setupItemIOConfig(configComponent, List.<IInventorySlot>of(inputSlots),
+                outputSlots, energySlot, false);
+        AMESideConfig.setupInputConfig(configComponent, TransmissionType.ENERGY, energyContainer);
         ejectorComponent = new TileComponentEjector(this).setOutputData(configComponent, TransmissionType.ITEM);
         savedRecipe = null;
         savedIngredients = new Ingredient[9];
@@ -108,9 +113,7 @@ public class BEEssentialFormulaicAssemblicator extends TileEntityConfigurableMac
         Arrays.fill(marksRemainingItemChange, false);
         marksNeedSorting = new boolean[9];
         Arrays.fill(marksNeedSorting, false);
-        lastEnergyUsed = FloatingLong.ZERO;
-        savedRecipeNameSpace = "";
-        savedRecipePath = "";
+        lastEnergyUsed = 0L;
         tryingLoadRecipe = false;
         baseTicksRequired = 200;
         ticksRequired = this.baseTicksRequired;
@@ -120,7 +123,7 @@ public class BEEssentialFormulaicAssemblicator extends TileEntityConfigurableMac
     @NotNull
     @Override
     protected IEnergyContainerHolder getInitialEnergyContainers(IContentsListener listener) {
-        EnergyContainerHelper builder = EnergyContainerHelper.forSideWithConfig(this::getDirection, this::getConfig);
+        EnergyContainerHelper builder = EnergyContainerHelper.forSideWithConfig(this);
         builder.addContainer(energyContainer = MachineEnergyContainer.input(this, listener));
         return builder.build();
     }
@@ -128,7 +131,7 @@ public class BEEssentialFormulaicAssemblicator extends TileEntityConfigurableMac
     @NotNull
     @Override
     protected IInventorySlotHolder getInitialInventory(IContentsListener listener) {
-        InventorySlotHelper builder = InventorySlotHelper.forSideWithConfig(this::getDirection, this::getConfig);
+        InventorySlotHelper builder = InventorySlotHelper.forSideWithConfig(this);
         inputSlots = new IInventorySlot[9];
         secondaryOutputSlots = new IInventorySlot[9];
         for (int y = 0; y < 3; y++) {
@@ -160,19 +163,20 @@ public class BEEssentialFormulaicAssemblicator extends TileEntityConfigurableMac
     }
 
     @Override
-    protected void onUpdateServer() {
-        super.onUpdateServer();
+    protected boolean onUpdateServer() {
+        boolean sendUpdate = super.onUpdateServer();
         if (tryingLoadRecipe) {
             tryLoadRecipe();
         }
         energySlot.fillContainerOrConvert();
-        if (MekanismUtils.canFunction(this)) {
+        if (canFunction()) {
             runSort();
             setRemainingItems();
             setActive(runCraft());
         } else {
             setActive(false);
         }
+        return sendUpdate;
     }
 
     private void runSort() {
@@ -196,7 +200,7 @@ public class BEEssentialFormulaicAssemblicator extends TileEntityConfigurableMac
             long totalAmount = stack.getCount();
             for (int j = 0; j < 9; j++) {
                 if (i != j && !marksNeedSorting[j] && savedIngredients[j].test(stack)) {
-                    if (inputSlots[j].isEmpty() || ItemStack.isSameItemSameTags(stack, inputSlots[j].getStack())) {
+                    if (inputSlots[j].isEmpty() || ItemStack.isSameItemSameComponents(stack, inputSlots[j].getStack())) {
                         targetSlots.add(inputSlots[j]);
                         marksNeedSorting[j] = true;
                         totalAmount += inputSlots[j].getCount();
@@ -227,13 +231,15 @@ public class BEEssentialFormulaicAssemblicator extends TileEntityConfigurableMac
             return false;
         }
         int operations = getBaselineMaxOperations();
-        if (outputSlot.isEmpty() || ItemStack.isSameItemSameTags(savedOutputItem, outputSlot.getStack())) {
+        if (outputSlot.isEmpty() || ItemStack.isSameItemSameComponents(savedOutputItem, outputSlot.getStack())) {
             operations = Math.min(operations,
                     (savedOutputItem.getMaxStackSize() - outputSlot.getCount()) / savedOutputItem.getCount());
         } else {
             return false;
         }
-        operations = Math.min(operations, energyContainer.getEnergy().divideToInt(energyPerCraft));
+        if (energyPerCraft > 0L) {
+            operations = (int) Math.min(operations, energyContainer.getEnergy() / energyPerCraft);
+        }
         for (int i = 0; i < 9; i++) {
             if (savedIngredients[i].isEmpty()) {
                 if (!inputSlots[i].isEmpty()) {
@@ -246,7 +252,7 @@ public class BEEssentialFormulaicAssemblicator extends TileEntityConfigurableMac
             }
             if (!savedRemainingItems[i].isEmpty()) {
                 if (secondaryOutputSlots[i].isEmpty()
-                        || ItemStack.isSameItemSameTags(secondaryOutputSlots[i].getStack(), savedRemainingItems[i])) {
+                        || ItemStack.isSameItemSameComponents(secondaryOutputSlots[i].getStack(), savedRemainingItems[i])) {
                     operations = Math.min(operations,
                             (savedRemainingItems[i].getMaxStackSize() - secondaryOutputSlots[i].getCount())
                                     / savedRemainingItems[i].getCount());
@@ -258,7 +264,7 @@ public class BEEssentialFormulaicAssemblicator extends TileEntityConfigurableMac
         if (operations < 1) {
             return false;
         }
-        lastEnergyUsed = energyPerCraft.multiply(operations);
+        lastEnergyUsed = MathUtils.multiplyClamped(energyPerCraft, operations);
         energyContainer.extract(lastEnergyUsed, Action.EXECUTE, AutomationType.INTERNAL);
         if (operatingTicks < ticksRequired - 1) {
             operatingTicks++;
@@ -311,31 +317,28 @@ public class BEEssentialFormulaicAssemblicator extends TileEntityConfigurableMac
     }
 
     @Override
-    public void saveAdditional(@NotNull CompoundTag nbtTags) {
-        super.saveAdditional(nbtTags);
-        nbtTags.putInt(NBTConstants.PROGRESS, getOperatingTicks());
-        nbtTags.putBoolean(NBT_RECIPE_ISNULL, savedRecipe == null);
-        if (savedRecipe != null) {
-            nbtTags.putString(NBT_SAVED_RECIPE_NAMESPACE, savedRecipe.getId().getNamespace());
-            nbtTags.putString(NBT_SAVED_RECIPE_PATH, savedRecipe.getId().getPath());
-        } else {
-            nbtTags.putString(NBT_SAVED_RECIPE_NAMESPACE, "null");
-            nbtTags.putString(NBT_SAVED_RECIPE_PATH, "null");
+    public void saveAdditional(@NotNull CompoundTag nbtTags, HolderLookup.Provider registries) {
+        super.saveAdditional(nbtTags, registries);
+        nbtTags.putInt(SerializationConstants.PROGRESS, getOperatingTicks());
+        nbtTags.putBoolean(NBT_RECIPE_ISNULL, savedRecipeId == null);
+        if (savedRecipeId != null) {
+            nbtTags.putString(NBT_SAVED_RECIPE_NAMESPACE, savedRecipeId.getNamespace());
+            nbtTags.putString(NBT_SAVED_RECIPE_PATH, savedRecipeId.getPath());
         }
 
     }
 
     @Override
-    public void load(@NotNull CompoundTag nbt) {
-        super.load(nbt);
-        operatingTicks = nbt.getInt(NBTConstants.PROGRESS);
+    public void loadAdditional(@NotNull CompoundTag nbt, HolderLookup.Provider registries) {
+        super.loadAdditional(nbt, registries);
+        operatingTicks = nbt.getInt(SerializationConstants.PROGRESS);
         if (nbt.contains(NBT_RECIPE_ISNULL)) {
             if (nbt.getBoolean(NBT_RECIPE_ISNULL)) {
                 setSavedRecipe(null);
             } else if (nbt.contains(NBT_SAVED_RECIPE_NAMESPACE) && nbt.contains(NBT_SAVED_RECIPE_PATH)) {
                 tryingLoadRecipe = true;
-                savedRecipeNameSpace = nbt.getString(NBT_SAVED_RECIPE_NAMESPACE);
-                savedRecipePath = nbt.getString(NBT_SAVED_RECIPE_PATH);
+                savedRecipeId = ResourceLocation.tryBuild(nbt.getString(NBT_SAVED_RECIPE_NAMESPACE),
+                        nbt.getString(NBT_SAVED_RECIPE_PATH));
             } else {
                 setSavedRecipe(null);
             }
@@ -343,13 +346,9 @@ public class BEEssentialFormulaicAssemblicator extends TileEntityConfigurableMac
     }
 
     private void tryLoadRecipe() {
-        List<CraftingRecipe> recipes = level.getRecipeManager().getAllRecipesFor(RecipeType.CRAFTING);
-        if (!recipes.isEmpty()) {
+        if (!level.getRecipeManager().getAllRecipesFor(RecipeType.CRAFTING).isEmpty()) {
             tryingLoadRecipe = false;
-            recipes.stream().filter(
-                    r -> r.getId().getNamespace().equals(savedRecipeNameSpace)
-                            && r.getId().getPath().equals(savedRecipePath))
-                    .findFirst().ifPresentOrElse(this::setSavedRecipe, () -> setSavedRecipe(null));
+            setSavedRecipe(savedRecipeId);
         }
     }
 
@@ -359,38 +358,27 @@ public class BEEssentialFormulaicAssemblicator extends TileEntityConfigurableMac
         container.track(SyncableInt.create(this::getOperatingTicks, this::setOperatingTicks));
         container.track(SyncableInt.create(this::getTicksRequired, value -> ticksRequired = value));
         container.track(SyncableInt.create(this::getBaselineMaxOperations, v -> baselineMaxOperations = v));
-        container.track(SyncableStringList.create(
-                () -> savedRecipe != null
-                        ? List.of(savedRecipe.getId().getNamespace(), savedRecipe.getId().getPath())
-                        : List.of(),
-                v -> {
-                    if (v.size() != 2) {
-                        setSavedRecipe(null);
-                    } else {
-                        level.getRecipeManager()
-                                .byKey(new ResourceLocation(v.get(0), v.get(1)))
-                                .ifPresentOrElse(r -> {
-                                    if (r != null && r instanceof CraftingRecipe recipe) {
-                                        setSavedRecipe(recipe);
-                                    } else {
-                                        setSavedRecipe(null);
-                                    }
-                                }, () -> setSavedRecipe(null));
-                        ;
-                    }
-                }));
+        container.track(SyncableResourceKeyList.create(Registries.RECIPE,
+                () -> savedRecipeId == null ? List.of() : List.of(ResourceKey.create(Registries.RECIPE, savedRecipeId)),
+                recipes -> setSavedRecipe(recipes.isEmpty() ? null : recipes.getFirst().location())));
     }
 
-    public FloatingLong getEnergyUsage() {
-        return getActive() ? lastEnergyUsed : FloatingLong.ZERO;
+    public long getEnergyUsage() {
+        return getActive() ? lastEnergyUsed : 0L;
     }
 
     public MachineEnergyContainer<BEEssentialFormulaicAssemblicator> getEnergyContainer() {
         return energyContainer;
     }
 
-    public void setSavedRecipe(CraftingRecipe recipe) {
-        savedRecipe = recipe;
+    @Override
+    public void setSavedRecipe(@Nullable ResourceLocation recipeId) {
+        savedRecipeId = recipeId;
+        savedRecipe = recipeId == null || level == null ? null : level.getRecipeManager().byKey(recipeId)
+                .map(RecipeHolder::value)
+                .filter(CraftingRecipe.class::isInstance)
+                .map(CraftingRecipe.class::cast)
+                .orElse(null);
         if (savedRecipe == null) {
             Arrays.fill(savedIngredients, Ingredient.EMPTY);
             savedOutputItem = ItemStack.EMPTY;
@@ -405,16 +393,15 @@ public class BEEssentialFormulaicAssemblicator extends TileEntityConfigurableMac
                 }
             }
             savedOutputItem = savedRecipe.getResultItem(getLevel().registryAccess());
-            savedRecipeNameSpace = savedRecipe.getId().getNamespace();
-            savedRecipePath = savedRecipe.getId().getPath();
         } else {
             int size = savedRecipe.getIngredients().size();
             for (int i = 0; i < 9; i++) {
                 savedIngredients[i] = i < size ? savedRecipe.getIngredients().get(i) : Ingredient.EMPTY;
             }
             savedOutputItem = savedRecipe.getResultItem(getLevel().registryAccess());
-            savedRecipeNameSpace = savedRecipe.getId().getNamespace();
-            savedRecipePath = savedRecipe.getId().getPath();
+        }
+        if (level != null && !level.isClientSide) {
+            setChanged();
         }
     }
 

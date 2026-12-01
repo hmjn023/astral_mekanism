@@ -1,0 +1,62 @@
+{
+    "neoforge:conditions": [
+        {
+            "type": "neoforge:mod_loaded",
+            "modid": "avaritia"
+        }
+    ],
+    "type": "avaritia:shaped_table",
+    "category": "equipment",
+    "key": {
+        "A": {
+            "item": "evolvedmekanism:multiversal_energy_cube"
+        },
+        "B": {
+            "item": "mekanism:induction_casing"
+        },
+        "C": {
+            "item": "mekanism:induction_port"
+        },
+        "D": {
+            "item": "mekanism:ultimate_induction_cell"
+        },
+        "E": {
+            "item": "mekanism:ultimate_induction_provider"
+        },
+        "F": {
+            "item": "mekanism_extras:infinite_energy_cube"
+        },
+        "T": {
+            "item": "astral_mekanism:timespace_control_circuit"
+        },
+        "I": {
+            "item": "avaritia:infinity_ingot"
+        },
+        "S": {
+            "item": "avaritia:infinity_catalyst"
+        }
+    },
+    "pattern": [
+        "BBTCECTBB",
+        "BDDDADDDB",
+        "TDSDADSDT",
+        "CDDDIDDDC",
+        "EFFISIFFE",
+        "CDDDIDDDC",
+        "TDSDADSDT",
+        "BDDDADDDB",
+        "BBTCECTBB"
+    ],
+    "result": {
+        "id": "mekanism:creative_energy_cube",
+        "components": {
+            "mekanism:energy": {
+                "energy_containers": [
+                    9223372036854775807
+                ]
+            }
+        }
+    },
+    "show_notification": true,
+    "tier": 4
+}

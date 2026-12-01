@@ -1,37 +1,38 @@
 package astral_mekanism.jei.recipeCategory;
 
-import java.util.Collections;
 import java.util.List;
 
 import astral_mekanism.recipes.recipe.ReconstructionRecipe;
 import fr.iglee42.evolvedmekanism.client.bars.GuiCustomDynamicHorizontalRateBar;
-import mekanism.api.providers.IItemProvider;
-import mekanism.api.recipes.PressurizedReactionRecipe.PressurizedReactionRecipeOutput;
+import mekanism.api.math.MathUtils;
+import mekanism.common.util.text.EnergyDisplay;
 import mekanism.client.SpecialColors;
 import mekanism.client.gui.element.GuiInnerScreen;
 import mekanism.client.gui.element.gauge.GaugeType;
 import mekanism.client.gui.element.gauge.GuiEnergyGauge;
 import mekanism.client.gui.element.gauge.GuiFluidGauge;
-import mekanism.client.gui.element.gauge.GuiGasGauge;
+import mekanism.client.gui.element.gauge.GuiChemicalGauge;
 import mekanism.client.gui.element.slot.GuiSlot;
 import mekanism.client.gui.element.slot.SlotType;
-import mekanism.client.jei.BaseRecipeCategory;
-import mekanism.client.jei.MekanismJEI;
-import mekanism.client.jei.MekanismJEIRecipeType;
+import mekanism.client.recipe_viewer.jei.HolderRecipeCategory;
+import mekanism.client.recipe_viewer.type.IRecipeViewerRecipeType;
 import mekanism.common.lib.Color;
 import mezz.jei.api.gui.builder.IRecipeLayoutBuilder;
+import mezz.jei.api.gui.builder.ITooltipBuilder;
 import mezz.jei.api.gui.ingredient.IRecipeSlotsView;
 import mezz.jei.api.helpers.IGuiHelper;
 import mezz.jei.api.recipe.IFocusGroup;
 import mezz.jei.api.recipe.RecipeIngredientRole;
+import net.minecraft.world.item.crafting.RecipeHolder;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 
-public class ReconstructionRecipeCategory extends BaseRecipeCategory<ReconstructionRecipe> {
+public class ReconstructionRecipeCategory extends HolderRecipeCategory<ReconstructionRecipe> {
 
     private final GuiFluidGauge fluidGauge;
-    private final GuiGasGauge inputGasGauge;
-    private final GuiGasGauge outputGasGauge;
+    private final GuiChemicalGauge inputGasGauge;
+    private final GuiChemicalGauge outputGasGauge;
     private final GuiEnergyGauge energyGauge;
     private final GuiSlot inputSlot;
     private final GuiSlot outputSlot;
@@ -39,12 +40,11 @@ public class ReconstructionRecipeCategory extends BaseRecipeCategory<Reconstruct
     private final GuiCustomDynamicHorizontalRateBar bar;
     private Color chemicalColor = Color.WHITE;
 
-    public ReconstructionRecipeCategory(IGuiHelper helper, MekanismJEIRecipeType<ReconstructionRecipe> recipeType,
-            IItemProvider provider) {
-        super(helper, recipeType, provider, 3, 12, 222, 74);
+    public ReconstructionRecipeCategory(IGuiHelper helper, IRecipeViewerRecipeType<ReconstructionRecipe> recipeType) {
+        super(helper, recipeType);
         fluidGauge = addElement(GuiFluidGauge.getDummy(GaugeType.STANDARD, this, 7, 17));
-        inputGasGauge = addElement(GuiGasGauge.getDummy(GaugeType.STANDARD, this, 30, 17));
-        outputGasGauge = addElement(GuiGasGauge.getDummy(GaugeType.STANDARD, this, 174, 17));
+        inputGasGauge = addElement(GuiChemicalGauge.getDummy(GaugeType.STANDARD, this, 30, 17));
+        outputGasGauge = addElement(GuiChemicalGauge.getDummy(GaugeType.STANDARD, this, 174, 17));
         energyGauge = addElement(GuiEnergyGauge.getDummy(GaugeType.STANDARD, this, 197, 17));
         inputSlot = addSlot(SlotType.INPUT, 51, 40);
         outputSlot = addSlot(SlotType.OUTPUT, 155, 40);
@@ -58,62 +58,54 @@ public class ReconstructionRecipeCategory extends BaseRecipeCategory<Reconstruct
     }
 
     @Override
-    public void setRecipe(IRecipeLayoutBuilder builder, ReconstructionRecipe recipe, IFocusGroup group) {
+    public void setRecipe(IRecipeLayoutBuilder builder, RecipeHolder<ReconstructionRecipe> holder, IFocusGroup group) {
+        ReconstructionRecipe recipe = holder.value();
         initFluid(builder, RecipeIngredientRole.INPUT, fluidGauge, recipe.getInputFluid().getRepresentations());
-        initChemical(builder, MekanismJEI.TYPE_GAS, RecipeIngredientRole.INPUT, inputGasGauge,
+        initChemical(builder, RecipeIngredientRole.INPUT, inputGasGauge,
                 recipe.getInputGas().getRepresentations());
         initItem(builder, recipe.getItemNotConsumed() ? RecipeIngredientRole.CATALYST : RecipeIngredientRole.INPUT,
                 inputSlot, recipe.getInputSolid().getRepresentations());
-        PressurizedReactionRecipeOutput output = recipe.getOutput(null, null, null);
-        if (!output.item().isEmpty()) {
-            initItem(builder, RecipeIngredientRole.OUTPUT, outputSlot, List.of(output.item()));
+        if (!recipe.getOutputItem().isEmpty()) {
+            initItem(builder, RecipeIngredientRole.OUTPUT, outputSlot, List.of(recipe.getOutputItem()));
         }
-        if (!output.gas().isEmpty()) {
-            initChemical(builder, MekanismJEI.TYPE_GAS, RecipeIngredientRole.OUTPUT, outputGasGauge,
-                    List.of(output.gas()));
+        if (!recipe.getOutputGas().isEmpty()) {
+            initChemical(builder, RecipeIngredientRole.OUTPUT, outputGasGauge, List.of(recipe.getOutputGas()));
         }
-        chemicalColor = Color.rgb(recipe.getInputGas().getRepresentations().get(0).getType().getTint());
+        chemicalColor = recipe.getInputGas().getRepresentations().stream().findFirst()
+                .map(stack -> Color.rgb(stack.getChemicalTint())).orElse(Color.WHITE);
     }
 
     @Override
-    protected void renderElements(ReconstructionRecipe recipe, IRecipeSlotsView recipeSlotView, GuiGraphics guiGraphics,
+    protected void renderElements(RecipeHolder<ReconstructionRecipe> holder, IRecipeSlotsView recipeSlotView, GuiGraphics guiGraphics,
             int x, int y) {
-        super.renderElements(recipe, recipeSlotView, guiGraphics, x, y);
+        super.renderElements(holder, recipeSlotView, guiGraphics, x, y);
         energyGauge.renderContents(guiGraphics);
-    }
-
-    @Override
-    public List<Component> getTooltipStrings(ReconstructionRecipe recipe, IRecipeSlotsView recipeSlotsView,
-            double mouseX, double mouseY) {
-        if (energyGauge.isMouseOver(mouseX, mouseY)) {
-            return Collections.singletonList(Component
-                    .literal("Energy per tick:" + recipe.getEnergyRequired().add(2000000000).toString() + " Joles."));
-        }
-        return super.getTooltipStrings(recipe, recipeSlotsView, mouseX, mouseY);
-    }
-
-    @Override
-    public void draw(ReconstructionRecipe recipe,
-            IRecipeSlotsView recipeSlotsView,
-            GuiGraphics guiGraphics,
-            double mouseX,
-            double mouseY) {
-        super.draw(recipe, recipeSlotsView, guiGraphics, mouseX, mouseY);
+        ReconstructionRecipe recipe = holder.value();
         float scale = 0.8F;
         guiGraphics.pose().pushPose();
         guiGraphics.pose().scale(scale, scale, 1.0F);
         guiGraphics.drawString(
-                getFont(),
+                Minecraft.getInstance().font,
                 recipe.getItemNotConsumed() ? "Item won't be consumed." : "Item will be consumed.",
                 (int) (70 / scale),
                 (int) (30 / scale),
                 SpecialColors.TEXT_SCREEN.argb());
         guiGraphics.drawString(
-                getFont(),
+                Minecraft.getInstance().font,
                 recipe.getDuration() + " Ticks Required.",
                 (int) (70 / scale),
                 (int) (40 / scale),
                 SpecialColors.TEXT_SCREEN.argb());
         guiGraphics.pose().popPose();
     }
+
+    @Override
+    public void getTooltip(ITooltipBuilder tooltip, RecipeHolder<ReconstructionRecipe> holder,
+            IRecipeSlotsView recipeSlots, double mouseX, double mouseY) {
+        if (energyGauge.isMouseOver(mouseX, mouseY)) {
+            long energy = MathUtils.addClamped(holder.value().getEnergyRequired(), 2_000_000_000L);
+            tooltip.add(Component.literal("Energy per tick: ").append(EnergyDisplay.of(energy).getTextComponent()));
+        }
+    }
+
 }

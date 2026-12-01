@@ -1,0 +1,10 @@
+{
+  "type": "mekanism:chemical_conversion",
+  "input": {
+    "item": "minecraft:nether_star"
+  },
+  "output": {
+    "id": "astral_mekanism:nether_star",
+    "amount": 10
+  }
+}

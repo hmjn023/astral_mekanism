@@ -1,0 +1,24 @@
+{
+  "type": "mekanism:purifying",
+  "chemical_input": {
+    "amount": 1,
+    "chemical": "mekanismelements:nitric_acid"
+  },
+  "item_input": {
+    "type": "neoforge:compound",
+    "children": [
+      {
+        "tag": "astral_mekanism:feedstocks/fluorite"
+      },
+      {
+        "tag": "astral_mekanism:shining_shards/fluorite"
+      }
+    ],
+    "count": 1
+  },
+  "output": {
+    "count": 32,
+    "id": "astral_mekanism:shining_fluorite"
+  },
+  "per_tick_usage": true
+}

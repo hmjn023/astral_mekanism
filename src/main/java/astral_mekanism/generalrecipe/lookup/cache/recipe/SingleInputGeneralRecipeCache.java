@@ -10,25 +10,24 @@ import java.util.stream.Stream;
 
 import org.jetbrains.annotations.Nullable;
 
-import astral_mekanism.generalrecipe.GeneralRecipeType;
+import astral_mekanism.generalrecipe.IUnifiedRecipeType;
 import astral_mekanism.generalrecipe.lookup.cache.type.IUnifiedInputCache;
 import astral_mekanism.generalrecipe.lookup.cache.type.ItemGeneralInputCache;
 import mekanism.api.recipes.ingredients.InputIngredient;
 import mekanism.api.recipes.ingredients.ItemStackIngredient;
-import net.minecraft.world.Container;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.level.Level;
 
-public abstract class SingleInputGeneralRecipeCache<INPUT, INGREDIENT extends InputIngredient<INPUT>, C extends Container, RECIPE extends Recipe<C>, CACHE extends IUnifiedInputCache<INPUT, INGREDIENT, RECIPE>>
-        extends GeneralInputRecipeCache<C, RECIPE> implements ISingleInputRecipeCache<INPUT, RECIPE> {
+public abstract class SingleInputGeneralRecipeCache<INPUT, INGREDIENT extends InputIngredient<INPUT>, RECIPE extends Recipe<?>, CACHE extends IUnifiedInputCache<INPUT, INGREDIENT, RECIPE>>
+        extends GeneralInputRecipeCache<RECIPE> implements ISingleInputRecipeCache<INPUT, RECIPE> {
 
     private final Set<RECIPE> complexRecipes = new HashSet<>();
     private final Function<RECIPE, INGREDIENT> inputExtractor;
     private final CACHE cache;
     private final BiPredicate<INPUT, RECIPE> biPredicate;
 
-    protected SingleInputGeneralRecipeCache(GeneralRecipeType<C, RECIPE, ?> recipeType, CACHE cache,
+    protected SingleInputGeneralRecipeCache(IUnifiedRecipeType<RECIPE, ?> recipeType, CACHE cache,
             Function<RECIPE, INGREDIENT> inputExtractor, BiPredicate<INPUT, RECIPE> biPredicate) {
         super(recipeType);
         this.inputExtractor = inputExtractor;
@@ -91,10 +90,10 @@ public abstract class SingleInputGeneralRecipeCache<INPUT, INGREDIENT extends In
         }
     }
 
-    public static class GeneralSingleItem<C extends Container, RECIPE extends Recipe<C>> extends
-            SingleInputGeneralRecipeCache<ItemStack, ItemStackIngredient, C, RECIPE, ItemGeneralInputCache<RECIPE>> {
+    public static class GeneralSingleItem<RECIPE extends Recipe<?>> extends
+            SingleInputGeneralRecipeCache<ItemStack, ItemStackIngredient, RECIPE, ItemGeneralInputCache<RECIPE>> {
 
-        public GeneralSingleItem(GeneralRecipeType<C, RECIPE, ?> recipeType,
+        public GeneralSingleItem(IUnifiedRecipeType<RECIPE, ?> recipeType,
                 Function<RECIPE, ItemStackIngredient> inputExtractor, BiPredicate<ItemStack, RECIPE> biPredicate) {
             super(recipeType, new ItemGeneralInputCache<>(), inputExtractor, biPredicate);
         }

@@ -19,7 +19,8 @@ import net.minecraft.world.item.crafting.RecipeManager;
 
 @Mixin(value = RecipeManager.class, remap = true)
 public class RecipeManagerMixin {
-    @ModifyVariable(method = "apply", at = @At("HEAD"), argsOnly = true)
+    @ModifyVariable(method = "apply(Ljava/util/Map;Lnet/minecraft/server/packs/resources/ResourceManager;"
+            + "Lnet/minecraft/util/profiling/ProfilerFiller;)V", at = @At("HEAD"), argsOnly = true)
     private Map<ResourceLocation, JsonElement> astral_mekanism$applyModify(
             Map<ResourceLocation, JsonElement> original) {
         LinkedHashMap<ResourceLocation, JsonElement> result = new LinkedHashMap<>(original);

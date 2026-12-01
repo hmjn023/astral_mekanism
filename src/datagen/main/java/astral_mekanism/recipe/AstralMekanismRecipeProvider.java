@@ -1,7 +1,7 @@
 package astral_mekanism.recipe;
 
 import java.util.EnumMap;
-import java.util.function.Consumer;
+import java.util.concurrent.CompletableFuture;
 
 import astral_mekanism.AMEConstants;
 import astral_mekanism.AMEProcessingData;
@@ -13,8 +13,9 @@ import gripe._90.megacells.definition.MEGAItems;
 import io.github.masyumero.emextras.common.registry.EMExtraItems;
 import mekanism.api.providers.IItemProvider;
 import mekanism.common.registries.MekanismItems;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.data.PackOutput;
-import net.minecraft.data.recipes.FinishedRecipe;
+import net.minecraft.data.recipes.RecipeOutput;
 import net.minecraft.data.recipes.RecipeCategory;
 import net.minecraft.data.recipes.RecipeProvider;
 import net.minecraft.data.recipes.ShapedRecipeBuilder;
@@ -24,12 +25,12 @@ import net.pedroksl.advanced_ae.common.definitions.AAEItems;
 
 public class AstralMekanismRecipeProvider extends RecipeProvider {
 
-    public AstralMekanismRecipeProvider(PackOutput output) {
-        super(output);
+    public AstralMekanismRecipeProvider(PackOutput output, CompletableFuture<HolderLookup.Provider> lookup) {
+        super(output, lookup);
     }
 
     @Override
-    protected void buildRecipes(Consumer<FinishedRecipe> consumer) {
+    protected void buildRecipes(RecipeOutput consumer) {
         AMEProcessingData.buildRecipes(consumer);
         buildTierMachineUpgradeRecipes(AMEMachines.ASTRAL_ENERGIZED_SMELTING_FACTRIES, consumer,
                 "astral_factory/energized_smelting");
@@ -51,7 +52,7 @@ public class AstralMekanismRecipeProvider extends RecipeProvider {
     }
 
     private static void buildTierMachineUpgradeRecipes(EnumMap<AMETier, ? extends IItemProvider> machines,
-            Consumer<FinishedRecipe> consumer, String path) {
+            RecipeOutput consumer, String path) {
         for (AstralMekanismTierRecipeData data : AstralMekanismTierRecipeData.values()) {
             ShapedRecipeBuilder.shaped(RecipeCategory.REDSTONE, machines.get(data.afterTier))
                     .pattern("ABC")
@@ -68,7 +69,7 @@ public class AstralMekanismRecipeProvider extends RecipeProvider {
         }
     }
 
-    private static void buildEnergyCellRecipes(Consumer<FinishedRecipe> consumer) {/* */
+    private static void buildEnergyCellRecipes(RecipeOutput consumer) {/* */
         for (AstralMekanismTierRecipeData data : AstralMekanismTierRecipeData.values()) {
             ShapedRecipeBuilder.shaped(RecipeCategory.REDSTONE, AMEBlockDefinitions.ENERGY_CELLS.get(data.afterTier))
                     .pattern("BBB")
@@ -81,7 +82,7 @@ public class AstralMekanismRecipeProvider extends RecipeProvider {
         }
     }
 
-    private static void buildMekanicalMagmaBlockRecipes(Consumer<FinishedRecipe> consumer) {
+    private static void buildMekanicalMagmaBlockRecipes(RecipeOutput consumer) {
         ShapedRecipeBuilder.shaped(RecipeCategory.REDSTONE, AMEMachines.MEKANICAL_MAGMABLOCKS[0])
                 .pattern("MMM")
                 .pattern("MCM")

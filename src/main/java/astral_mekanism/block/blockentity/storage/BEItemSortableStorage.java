@@ -14,8 +14,7 @@ import mekanism.api.Action;
 import mekanism.api.AutomationType;
 import mekanism.api.IContentsListener;
 import mekanism.api.inventory.IInventorySlot;
-import mekanism.api.math.FloatingLong;
-import mekanism.api.providers.IBlockProvider;
+import net.minecraft.core.Holder;
 import mekanism.common.capabilities.holder.slot.InventorySlotHelper;
 import mekanism.common.inventory.container.slot.SlotOverlay;
 import mekanism.common.tile.component.config.ConfigInfo;
@@ -23,6 +22,7 @@ import mekanism.common.tile.component.config.DataType;
 import mekanism.common.tile.component.config.slot.InventorySlotInfo;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 
 public class BEItemSortableStorage extends BEAbstractStorage {
@@ -34,7 +34,7 @@ public class BEItemSortableStorage extends BEAbstractStorage {
 
     private List<ItemStack>[] filterCache;
 
-    public BEItemSortableStorage(IBlockProvider blockProvider, BlockPos pos, BlockState state) {
+    public BEItemSortableStorage(Holder<Block> blockProvider, BlockPos pos, BlockState state) {
         super(blockProvider, pos, state);
     }
 
@@ -70,8 +70,8 @@ public class BEItemSortableStorage extends BEAbstractStorage {
     }
 
     @Override
-    protected FloatingLong getInitialBaseEnergyCapacity() {
-        return FloatingLong.create(1l << 16);
+    protected long getInitialBaseEnergyCapacity() {
+        return 1L << 16;
     }
 
     @Override
@@ -125,8 +125,8 @@ public class BEItemSortableStorage extends BEAbstractStorage {
     }
 
     @Override
-    protected void onUpdateServer() {
-        super.onUpdateServer();
+    protected boolean onUpdateServer() {
+        boolean sendUpdate = super.onUpdateServer();
         for (int sortingIndex = 0; sortingIndex < 27; sortingIndex++) {
             ItemStack sorting = inputSlots[sortingIndex].getStack().copy();
             if (sorting.isEmpty()) {
@@ -141,7 +141,7 @@ public class BEItemSortableStorage extends BEAbstractStorage {
                     if (sortCompleted) {
                         break;
                     }
-                    if (ItemStack.isSameItemSameTags(filter, sorting)) {
+                    if (ItemStack.isSameItemSameComponents(filter, sorting)) {
                         for (PagedOutputInventorySlot outputSlot : outputSlots[filterIndex]) {
                             sorting = outputSlot.insertItem(sorting, Action.EXECUTE, AutomationType.INTERNAL);
                             if (sorting.isEmpty()) {
@@ -167,6 +167,7 @@ public class BEItemSortableStorage extends BEAbstractStorage {
                 inputSlots[sortingIndex].setStack(sorting);
             }
         }
+        return sendUpdate;
     }
 
 }

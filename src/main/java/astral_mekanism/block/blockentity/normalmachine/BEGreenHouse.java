@@ -1,5 +1,6 @@
 package astral_mekanism.block.blockentity.normalmachine;
 
+import java.util.Set;
 import java.util.List;
 
 import org.jetbrains.annotations.NotNull;
@@ -12,12 +13,12 @@ import astral_mekanism.generalrecipe.cachedrecipe.CropSoilCachedRecipe;
 import astral_mekanism.generalrecipe.cachedrecipe.ICachedRecipe;
 import astral_mekanism.generalrecipe.recipe.CropSoilRecipe;
 import astral_mekanism.integration.AMEEmpowered;
+import astral_mekanism.util.AMESideConfig;
 import mekanism.api.IContentsListener;
 import mekanism.api.Upgrade;
 import mekanism.api.fluid.IExtendedFluidTank;
 import mekanism.api.inventory.IInventorySlot;
-import mekanism.api.math.FloatingLong;
-import mekanism.api.providers.IBlockProvider;
+import net.minecraft.core.Holder;
 import mekanism.api.recipes.cache.CachedRecipe.OperationTracker.RecipeError;
 import mekanism.api.recipes.inputs.IInputHandler;
 import mekanism.api.recipes.inputs.InputHelper;
@@ -37,13 +38,13 @@ import mekanism.common.inventory.slot.FluidInventorySlot;
 import mekanism.common.inventory.slot.InputInventorySlot;
 import mekanism.common.inventory.slot.OutputInventorySlot;
 import mekanism.common.lib.transmitter.TransmissionType;
-import mekanism.common.tile.component.TileComponentConfig;
 import mekanism.common.tile.component.TileComponentEjector;
 import mekanism.common.util.MekanismUtils;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraftforge.fluids.FluidStack;
+import net.neoforged.neoforge.fluids.FluidStack;
 
 public class BEGreenHouse extends BlockEntityProgressMachine<CropSoilRecipe> implements IGreenHouse {
 
@@ -62,14 +63,12 @@ public class BEGreenHouse extends BlockEntityProgressMachine<CropSoilRecipe> imp
     private final IInputHandler<FluidStack> fluidHandler;
     private final HarvestEntriesOutputHandler outputHandler;
 
-    public BEGreenHouse(IBlockProvider blockProvider, BlockPos pos, BlockState state) {
+    public BEGreenHouse(Holder<Block> blockProvider, BlockPos pos, BlockState state) {
         super(blockProvider, pos, state, TRACKED_ERROR_TYPES, 1200);
-        configComponent = new TileComponentConfig(this, TransmissionType.ITEM, TransmissionType.FLUID,
-                TransmissionType.ENERGY);
-        configComponent.setupItemIOConfig(List.<IInventorySlot>of(cropSlot, soilSlot),
+        AMESideConfig.setupItemIOConfig(configComponent, List.<IInventorySlot>of(cropSlot, soilSlot),
                 List.<IInventorySlot>of(outputSlots), energySlot, false);
-        configComponent.setupInputConfig(TransmissionType.FLUID, fluidTank);
-        configComponent.setupInputConfig(TransmissionType.ENERGY, energyContainer);
+        AMESideConfig.setupInputConfig(configComponent, TransmissionType.FLUID, fluidTank);
+        AMESideConfig.setupInputConfig(configComponent, TransmissionType.ENERGY, energyContainer);
         ejectorComponent = new TileComponentEjector(this).setOutputData(configComponent, TransmissionType.ITEM);
         cropHandler = InputHelper.getInputHandler(cropSlot, RecipeError.NOT_ENOUGH_INPUT);
         soilHandler = InputHelper.getInputHandler(soilSlot, RecipeError.NOT_ENOUGH_INPUT);
@@ -82,7 +81,7 @@ public class BEGreenHouse extends BlockEntityProgressMachine<CropSoilRecipe> imp
     @Override
     protected IInventorySlotHolder getInitialInventory(IContentsListener listener,
             IContentsListener recipeCacheListener) {
-        InventorySlotHelper builder = InventorySlotHelper.forSideWithConfig(this::getDirection, this::getConfig);
+        InventorySlotHelper builder = InventorySlotHelper.forSideWithConfig(this);
         builder.addSlot(cropSlot = InputInventorySlot.at(
                 stack -> containsRecipeCropOther(stack, soilSlot.getStack(), fluidTank.getFluid()),
                 this::containsRecipeCrop, recipeCacheListener, 46, 26));
@@ -104,7 +103,7 @@ public class BEGreenHouse extends BlockEntityProgressMachine<CropSoilRecipe> imp
     @Override
     protected IFluidTankHolder getInitialFluidTanks(IContentsListener listener,
             IContentsListener recipeCacheListener) {
-        FluidTankHelper builder = FluidTankHelper.forSideWithConfig(this::getDirection, this::getConfig);
+        FluidTankHelper builder = FluidTankHelper.forSideWithConfig(this);
         builder.addTank(fluidTank = BasicFluidTank.input(20000,
                 stack -> containsRecipeFluidOther(cropSlot.getStack(), soilSlot.getStack(), stack),
                 this::containsRecipeFluid, recipeCacheListener));
@@ -115,17 +114,18 @@ public class BEGreenHouse extends BlockEntityProgressMachine<CropSoilRecipe> imp
     @Override
     protected IEnergyContainerHolder getInitialEnergyContainers(IContentsListener listener,
             IContentsListener recipeCacheListener) {
-        EnergyContainerHelper builder = EnergyContainerHelper.forSideWithConfig(this::getDirection, this::getConfig);
+        EnergyContainerHelper builder = EnergyContainerHelper.forSideWithConfig(this);
         builder.addContainer(energyContainer = MachineEnergyContainer.input(this, listener));
         return builder.build();
     }
 
     @Override
-    protected void onUpdateServer() {
-        super.onUpdateServer();
+    protected boolean onUpdateServer() {
+        boolean sendUpdate = super.onUpdateServer();
         energySlot.fillContainerOrConvert();
         fluidSlot.fillTank();
         recipeCacheLookupMonitor.updateAndProcess();
+        return sendUpdate;
     }
 
     @Override
@@ -138,9 +138,9 @@ public class BEGreenHouse extends BlockEntityProgressMachine<CropSoilRecipe> imp
             int cacheIndex) {
         ticksRequired = recipe.requiredTicks;
         return new CropSoilCachedRecipe(recipe, recheckAllRecipeErrors, cropHandler, soilHandler, outputHandler,
-                fluidHandler)
+                fluidHandler, this)
                 .setErrorsChanged(this::onErrorsChanged)
-                .setCanHolderFunction(() -> MekanismUtils.canFunction(this))
+                .setCanHolderFunction(this::canFunction)
                 .setEnergyRequirements(energyContainer::getEnergyPerTick, energyContainer)
                 .setActive(this::setActive)
                 .setRequiredTicks(this::getTicksRequired)
@@ -152,7 +152,7 @@ public class BEGreenHouse extends BlockEntityProgressMachine<CropSoilRecipe> imp
     @Override
     public void onCachedRecipeChanged(@Nullable ICachedRecipe<CropSoilRecipe> cachedRecipe, int cacheIndex) {
         super.onCachedRecipeChanged(cachedRecipe, cacheIndex);
-        recipeTicksRequired = cachedRecipe.getRecipe().requiredTicks;
+        recipeTicksRequired = cachedRecipe == null ? baseTicksRequired : cachedRecipe.getRecipe().requiredTicks;
         recalculateRecipeTicks();
     };
 
@@ -187,7 +187,7 @@ public class BEGreenHouse extends BlockEntityProgressMachine<CropSoilRecipe> imp
     }
 
     @Override
-    public FloatingLong getEnergyUsage() {
-        return getActive() ? energyContainer.getEnergyPerTick() : FloatingLong.ZERO;
+    public long getEnergyUsage() {
+        return getActive() ? energyContainer.getEnergyPerTick() : 0L;
     }
 }

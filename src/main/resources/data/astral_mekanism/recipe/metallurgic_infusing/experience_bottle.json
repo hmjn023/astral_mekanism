@@ -1,0 +1,14 @@
+{
+    "type": "mekanism:metallurgic_infusing",
+    "item_input": {
+        "item": "minecraft:glass_bottle"
+    },
+    "chemical_input": {
+        "chemical": "astral_mekanism:xp",
+        "amount": 8000
+    },
+    "output": {
+        "id": "minecraft:experience_bottle"
+    },
+    "per_tick_usage": false
+}

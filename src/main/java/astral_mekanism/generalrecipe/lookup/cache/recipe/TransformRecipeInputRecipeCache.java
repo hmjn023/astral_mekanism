@@ -3,35 +3,19 @@ package astral_mekanism.generalrecipe.lookup.cache.recipe;
 import java.util.List;
 import org.jetbrains.annotations.Nullable;
 
-import appeng.recipes.AERecipeTypes;
 import appeng.recipes.transform.TransformRecipe;
 import astral_mekanism.generalrecipe.AMERecipeConstants;
 import astral_mekanism.generalrecipe.IUnifiedRecipeType;
-import net.minecraft.world.Container;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-import net.minecraftforge.fluids.FluidStack;
+import net.neoforged.neoforge.fluids.FluidStack;
 
-public class TransformRecipeInputRecipeCache extends GeneralInputRecipeCache<Container, TransformRecipe> {
+public class TransformRecipeInputRecipeCache extends GeneralInputRecipeCache<TransformRecipe> {
 
     private List<TransformRecipe> allRecipesCache = List.of();
 
     public TransformRecipeInputRecipeCache(IUnifiedRecipeType<TransformRecipe, ?> recipeType) {
         super(recipeType);
-    }
-
-    @Override
-    public void initCacheIfNeeded(Level world) {
-        createCache(world);
-    }
-
-    private void createCache(Level world) {
-        if (allRecipesCache.isEmpty()) {
-            allRecipesCache = recipeType.getRecipes(world);
-        }
-        if (allRecipesCache.isEmpty() && world != null) {
-            allRecipesCache = world.getRecipeManager().getAllRecipesFor(AERecipeTypes.TRANSFORM);
-        }
     }
 
     private static boolean testItem(TransformRecipe recipe, ItemStack stack, int index) {
@@ -63,7 +47,7 @@ public class TransformRecipeInputRecipeCache extends GeneralInputRecipeCache<Con
         if (stack.isEmpty()) {
             return false;
         }
-        createCache(world);
+        initCacheIfNeeded(world);
         return allRecipesCache.stream()
                 .anyMatch(r -> r.ingredients.size() < 4 && AMERecipeConstants.TRANSFORM_FLUID_PREDICATE.test(r, stack));
     }
@@ -72,7 +56,7 @@ public class TransformRecipeInputRecipeCache extends GeneralInputRecipeCache<Con
         if (stack.isEmpty()) {
             return false;
         }
-        createCache(world);
+        initCacheIfNeeded(world);
         return allRecipesCache.stream()
                 .anyMatch(r -> r.ingredients.size() < 4 && testItem(r, stack, 0));
     }
@@ -81,7 +65,7 @@ public class TransformRecipeInputRecipeCache extends GeneralInputRecipeCache<Con
         if (stack.isEmpty()) {
             return false;
         }
-        createCache(world);
+        initCacheIfNeeded(world);
         return allRecipesCache.stream()
                 .anyMatch(r -> r.ingredients.size() < 4 && testItem(r, stack, 1));
     }
@@ -90,7 +74,7 @@ public class TransformRecipeInputRecipeCache extends GeneralInputRecipeCache<Con
         if (stack.isEmpty()) {
             return false;
         }
-        createCache(world);
+        initCacheIfNeeded(world);
         return allRecipesCache.stream()
                 .anyMatch(r -> r.ingredients.size() < 4 && testItem(r, stack, 2));
     }
@@ -100,7 +84,7 @@ public class TransformRecipeInputRecipeCache extends GeneralInputRecipeCache<Con
         if (fluid.isEmpty()) {
             return false;
         }
-        createCache(world);
+        initCacheIfNeeded(world);
         return allRecipesCache.stream().anyMatch(r -> testRecipe(r, fluid, first, second, third));
     }
 
@@ -109,7 +93,7 @@ public class TransformRecipeInputRecipeCache extends GeneralInputRecipeCache<Con
         if (first.isEmpty()) {
             return false;
         }
-        createCache(world);
+        initCacheIfNeeded(world);
         return allRecipesCache.stream().anyMatch(r -> testRecipe(r, fluid, first, second, third));
     }
 
@@ -118,7 +102,7 @@ public class TransformRecipeInputRecipeCache extends GeneralInputRecipeCache<Con
         if (second.isEmpty()) {
             return false;
         }
-        createCache(world);
+        initCacheIfNeeded(world);
         return allRecipesCache.stream().anyMatch(r -> testRecipe(r, fluid, first, second, third));
     }
 
@@ -127,7 +111,7 @@ public class TransformRecipeInputRecipeCache extends GeneralInputRecipeCache<Con
         if (third.isEmpty()) {
             return false;
         }
-        createCache(world);
+        initCacheIfNeeded(world);
         return allRecipesCache.stream().anyMatch(r -> testRecipe(r, fluid, first, second, third));
     }
 
@@ -142,12 +126,14 @@ public class TransformRecipeInputRecipeCache extends GeneralInputRecipeCache<Con
         if (fluid.isEmpty() || first.isEmpty()) {
             return null;
         }
-        createCache(world);
+        initCacheIfNeeded(world);
         return allRecipesCache.stream().filter(r -> testInputs(r, fluid, first, second, third)).findFirst()
                 .orElse(null);
     }
 
     @Override
     protected void initCache(List<TransformRecipe> recipes) {
+        allRecipesCache = recipes.stream().filter(recipe -> !recipe.ingredients.isEmpty()
+                && recipe.ingredients.size() <= 3).toList();
     }
 }
