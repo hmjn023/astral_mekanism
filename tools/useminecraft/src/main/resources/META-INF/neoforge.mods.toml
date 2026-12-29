@@ -1,0 +1,18 @@
+modLoader = "javafml"
+loaderVersion = "[4,)"
+license = "MIT"
+
+[[mods]]
+modId = "useminecraft"
+version = "0.1.0"
+displayName = "UseMinecraft"
+description = "Client-side controls and screenshots for Minecraft UI testing."
+
+[[mixins]]
+config = "useminecraft.mixins.json"
+
+[[dependencies.useminecraft]]
+modId = "minecraft"
+type = "required"
+versionRange = "[1.21.1]"
+side = "CLIENT"

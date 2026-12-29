@@ -1,0 +1,8 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "dev.useminecraft.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": ["KeyboardInput", "MouseInput", "ScreenModifiers"],
+  "injectors": {"defaultRequire": 1}
+}
