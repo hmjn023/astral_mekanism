@@ -1,0 +1,20 @@
+{
+  "type": "ame_the_valine:valine_reactor",
+  "leftInput": {
+    "chemical": "mekanism_the_valine:valine3g",
+    "amount": 100
+  },
+  "rightInput": {
+    "chemical": "mekanism_extras:rich_naquadah_fuel",
+    "amount": 100
+  },
+  "energy_generation": 102829182,
+  "leftGasOutput": {
+    "id": "ame_the_valine:valine_naquadah_fuel",
+    "amount": 2000
+  },
+  "rightGasOutput": {
+    "id": "mekanismelements:americium",
+    "amount": 500
+  }
+}

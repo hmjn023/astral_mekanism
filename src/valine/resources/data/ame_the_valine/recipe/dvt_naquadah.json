@@ -1,0 +1,20 @@
+{
+  "type": "ame_the_valine:valine_reactor",
+  "leftInput": {
+    "chemical": "mekanism_the_valine:deuterium_valine3g_tritium",
+    "amount": 100
+  },
+  "rightInput": {
+    "chemical": "mekanism_extras:naquadah_uranium_fuel",
+    "amount": 100
+  },
+  "energy_generation": 21474836470000,
+  "leftGasOutput": {
+    "id": "mekanism_extras:polonium-208",
+    "amount": 10000000
+  },
+  "rightGasOutput": {
+    "id": "mekanism:osmium",
+    "amount": 400
+  }
+}

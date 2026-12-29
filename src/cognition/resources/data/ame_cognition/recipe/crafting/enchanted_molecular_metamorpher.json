@@ -1,0 +1,28 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "key": {
+    "A": {
+      "item": "astral_mekanism:alloy_enchanted"
+    },
+    "C": {
+      "item": "astral_mekanism:enhanced_control_circuit"
+    },
+    "I": {
+      "item": "cognition:extravagant_agar"
+    },
+    "N": {
+      "item": "ame_cognition:essential_molecular_metamorpher"
+    }
+  },
+  "pattern": [
+    "ACA",
+    "INI",
+    "ACA"
+  ],
+  "result": {
+    "id": "ame_cognition:enchanted_molecular_metamorpher",
+    "count": 1
+  },
+  "show_notification": true
+}

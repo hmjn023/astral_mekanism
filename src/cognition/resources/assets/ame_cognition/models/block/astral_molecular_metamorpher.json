@@ -1,0 +1,7 @@
+{
+  "parent": "astral_mekanism:block/machine_base",
+  "textures": {
+    "front": "ame_cognition:block/molecular_metamorpher_front",
+    "up": "astral_mekanism:block/machine_base/up_astral"
+  }
+}

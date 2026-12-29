@@ -76,8 +76,10 @@ public class BlockEntityUtils {
                 tile.onContentsChanged();
             }
         };
-        HandlerTransitRequest request = InventoryUtils.getEjectItemMap(new ProxyItemHandler(inventory, null, null),
-                slots);
+        // A null side makes Mekanism's proxy read-only. The request must be able to extract
+        // from the same filtered slots it simulated, including when a target accepts only part.
+        Direction outputSide = directions.iterator().next();
+        HandlerTransitRequest request = InventoryUtils.getEjectItemMap(new ProxyItemHandler(inventory, outputSide, null), slots);
         for (Direction side : directions) {
             if (request.isEmpty()) {
                 break;

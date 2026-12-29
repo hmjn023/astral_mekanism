@@ -1,0 +1,24 @@
+{
+  "type": "mekanism:reaction",
+  "duration": 1,
+  "energy_required": 10,
+  "fluid_input": {
+    "amount": 16000,
+    "fluid": "cognition:cognitium_source"
+  },
+  "chemical_input": {
+    "chemical": "astral_mekanism:utility_gas",
+    "amount": 100
+  },
+  "chemical_output": {
+    "id": "astral_mekanism:utility_gas",
+    "amount": 100
+  },
+  "item_input": {
+    "item": "minecraft:cobblestone"
+  },
+  "item_output": {
+    "id": "astral_mekanism:xp_crystal",
+    "count": 1
+  }
+}

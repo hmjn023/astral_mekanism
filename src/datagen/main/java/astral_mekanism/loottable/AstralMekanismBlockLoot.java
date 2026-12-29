@@ -65,7 +65,7 @@ public class AstralMekanismBlockLoot extends BlockLootSubProvider {
                 .when(ExplosionCondition.survivesExplosion())));
     }
 
-    private void createMachineDrop(MachineRegistryObject<?, ?, ?, ?> machine) {
+    protected void createMachineDrop(MachineRegistryObject<?, ?, ?, ?> machine) {
         Block block = machine.getBlock();
         LootItem.Builder<?> item = LootItem.lootTableItem(block);
         if (block instanceof EntityBlock entityBlock

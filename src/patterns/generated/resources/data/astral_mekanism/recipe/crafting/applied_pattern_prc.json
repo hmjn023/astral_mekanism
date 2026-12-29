@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "key": {
+    "A": {
+      "item": "astral_mekanism:autonomy_alloy_ingot"
+    },
+    "C": {
+      "item": "astral_mekanism:autonomy_processor"
+    },
+    "P": {
+      "item": "ae2:pattern_provider"
+    },
+    "X": {
+      "item": "astral_mekanism:astral_prc"
+    }
+  },
+  "pattern": [
+    "APA",
+    "CXC",
+    "ACA"
+  ],
+  "result": {
+    "count": 1,
+    "id": "astral_mekanism:applied_pattern_prc"
+  }
+}

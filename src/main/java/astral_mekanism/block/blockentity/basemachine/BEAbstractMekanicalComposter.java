@@ -68,8 +68,13 @@ public abstract class BEAbstractMekanicalComposter extends TileEntityConfigurabl
         if (input.isEmpty() || !isCompostable(input)) {
             cachedRequiredAmount = -1;
         } else {
-            cachedRequiredAmount = (int) Math.floor(7 / ComposterBlock.COMPOSTABLES.getFloat(input.getItem()));
+            cachedRequiredAmount = getRecipeInputAmount(input);
         }
+    }
+
+    public static int getRecipeInputAmount(ItemStack stack) {
+        float chance = ComposterBlock.COMPOSTABLES.getFloat(stack.getItem());
+        return chance > 0 ? (int) Math.floor(7 / chance) : 0;
     }
 
     @Override

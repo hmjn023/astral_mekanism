@@ -1,0 +1,55 @@
+modLoader = "javafml"
+loaderVersion = "${loader_version_range}"
+license = "${mod_license}"
+
+[[mods]]
+modId = "${patterns_mod_id}"
+version = "${mod_version}"
+displayName = "Astral Mekanism & Energistics - Pattern Machines"
+authors = "${mod_authors}"
+description = "ME processing machines with built-in pattern providers."
+
+[[mixins]]
+config = "astral_mekanism_patterns.mixins.json"
+
+[[dependencies.${patterns_mod_id}]]
+modId = "${mod_id}"
+type = "required"
+versionRange = "[${mod_version}]"
+ordering = "AFTER"
+side = "BOTH"
+
+[[dependencies.${patterns_mod_id}]]
+modId = "ae2"
+type = "required"
+versionRange = "[19.2.17,20)"
+ordering = "AFTER"
+side = "BOTH"
+
+[[dependencies.${patterns_mod_id}]]
+modId = "industrialforegoing"
+type = "optional"
+versionRange = "[1.21-3.6.24,)"
+ordering = "AFTER"
+side = "BOTH"
+
+[[dependencies.${patterns_mod_id}]]
+modId = "ame_dynamics"
+type = "optional"
+versionRange = "[1.0.3,)"
+ordering = "AFTER"
+side = "BOTH"
+
+[[dependencies.${patterns_mod_id}]]
+modId = "ame_cognition"
+type = "optional"
+versionRange = "[1.0.1,)"
+ordering = "AFTER"
+side = "BOTH"
+
+[[dependencies.${patterns_mod_id}]]
+modId = "ame_the_valine"
+type = "optional"
+versionRange = "[1.0.1,)"
+ordering = "AFTER"
+side = "BOTH"

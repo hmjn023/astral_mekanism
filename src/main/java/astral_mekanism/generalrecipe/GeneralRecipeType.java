@@ -2,6 +2,7 @@ package astral_mekanism.generalrecipe;
 
 import java.util.Collections;
 import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.BiFunction;
 import java.util.function.Function;
 
@@ -39,6 +40,9 @@ import net.pedroksl.advanced_ae.recipes.ReactionChamberRecipe;
 public class GeneralRecipeType<C extends RecipeInput, RECIPE extends Recipe<C>, INPUT_CACHE extends IInputRecipeCache>
         implements IUnifiedRecipeType<RECIPE, INPUT_CACHE>, IUnifiedRecipeTypeProvider<RECIPE, INPUT_CACHE> {
 
+    // Add-ons define their own recipe types, sometimes after the first world has loaded.
+    private static final List<GeneralRecipeType<?, ?, ?>> RECIPE_TYPES = new CopyOnWriteArrayList<>();
+
     private List<RECIPE> cachedRecipes = Collections.emptyList();
     private RecipeManager cachedRecipeManager;
     private final RecipeType<RECIPE> recipeType;
@@ -47,9 +51,7 @@ public class GeneralRecipeType<C extends RecipeInput, RECIPE extends Recipe<C>, 
 
     public GeneralRecipeType(RecipeType<RECIPE> recipeType,
             Function<GeneralRecipeType<C, RECIPE, INPUT_CACHE>, INPUT_CACHE> function) {
-        this.recipeType = recipeType;
-        this.registryName = ResourceLocation.parse(recipeType.toString());
-        this.inputCache = function.apply(this);
+        this(recipeType, ResourceLocation.parse(recipeType.toString()), function);
     }
 
     public GeneralRecipeType(RecipeType<RECIPE> recipeType, ResourceLocation registryName,
@@ -57,6 +59,7 @@ public class GeneralRecipeType<C extends RecipeInput, RECIPE extends Recipe<C>, 
         this.recipeType = recipeType;
         this.registryName = registryName;
         this.inputCache = function.apply(this);
+        RECIPE_TYPES.add(this);
     }
 
     @Override
@@ -183,7 +186,4 @@ public class GeneralRecipeType<C extends RecipeInput, RECIPE extends Recipe<C>, 
             return true;
         }
     };
-
-    private static final List<GeneralRecipeType<?, ?, ?>> RECIPE_TYPES = List.of(
-            SMELTING, CHARGING, INSCRIBE, TRANSFORM, CROP_SOIL, AAE_REACTION);
 }

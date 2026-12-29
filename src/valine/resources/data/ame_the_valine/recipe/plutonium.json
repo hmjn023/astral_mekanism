@@ -1,0 +1,20 @@
+{
+  "type": "ame_the_valine:valine_reactor",
+  "leftInput": {
+    "chemical": "mekanism_the_valine:valine3g",
+    "amount": 100
+  },
+  "rightInput": {
+    "chemical": "mekanism:plutonium",
+    "amount": 100
+  },
+  "energy_generation": 184278843,
+  "leftGasOutput": {
+    "id": "mekanism:polonium",
+    "amount": 100
+  },
+  "rightGasOutput": {
+    "id": "mekanismelements:americium",
+    "amount": 500
+  }
+}

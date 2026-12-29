@@ -158,6 +158,9 @@ tasks.named('processResources', ProcessResources).configure {
 }
 
 tasks.named('jar', Jar).configure {
+    from(files('LICENSE', 'NOTICE.txt')) { into 'META-INF' }
+    preserveFileTimestamps = false
+    reproducibleFileOrder = true
     manifest {
         attributes(
                 'Specification-Title': mod_id,
@@ -186,3 +189,5 @@ publishing {
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
 }
+
+apply from: 'gradle/addons.gradle'

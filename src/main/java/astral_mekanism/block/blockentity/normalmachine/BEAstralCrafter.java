@@ -114,9 +114,11 @@ public class BEAstralCrafter extends TileEntityProgressMachine<AstralCraftingRec
     private final IInputHandler<ChemicalStack> gasInputHandler;
     private final IOutputHandler<ItemStack> outputHandler;
 
+    public static final int CRAFTING_TICKS = 100;
+
     @SuppressWarnings("unchecked")
     public BEAstralCrafter(Holder<Block> blockProvider, BlockPos pos, BlockState state) {
-        super(blockProvider, pos, state, TRACKED_ERROR_TYPES, 100);
+        super(blockProvider, pos, state, TRACKED_ERROR_TYPES, CRAFTING_TICKS);
 
         AMESideConfig.setupInputConfig(configComponent, TransmissionType.ENERGY, energyContainer);
         AMESideConfig.setupItemIOConfig(configComponent, List.<IInventorySlot>of(inputSlots),

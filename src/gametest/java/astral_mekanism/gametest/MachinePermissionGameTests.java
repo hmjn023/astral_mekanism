@@ -22,6 +22,7 @@ import mekanism.common.network.to_server.PacketGuiInteract;
 import mekanism.common.network.to_server.PacketGuiInteract.GuiInteraction;
 import mekanism.common.network.to_server.configuration_update.PacketSideData;
 import mekanism.common.tile.base.TileEntityMekanism;
+import mekanism.common.tile.prefab.TileEntityConfigurableMachine;
 import io.netty.buffer.Unpooled;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.UUIDUtil;
@@ -92,29 +93,48 @@ public final class MachinePermissionGameTests {
     @GameTest(template = "empty")
     public static void inheritedMekanismControlsUseTheSameMachinePermission(GameTestHelper test) {
         test.setBlock(MACHINE, AMEMachines.TRANSFORMER.getBlock());
-        BETransformer transformer = test.getBlockEntity(MACHINE);
-        var owner = playerNear(test, transformer, "controls-owner");
-        var visitor = playerNear(test, transformer, "controls-visitor");
-        MachineToolSecurityGameTests.loadPrivateOwner(transformer, owner);
-        openMenu(owner, transformer);
-        openMenu(visitor, transformer);
+        verifyInheritedControls(test, test.getBlockEntity(MACHINE), TransmissionType.ITEM);
+        test.succeed();
+    }
 
-        var redstone = new PacketGuiInteract(GuiInteraction.NEXT_REDSTONE_CONTROL, transformer);
-        var sideData = new PacketSideData(transformer.getBlockPos(), MekClickType.LEFT, RelativeSide.LEFT,
-                TransmissionType.ITEM);
-        var config = transformer.getConfig().getConfig(TransmissionType.ITEM);
-        var originalRedstone = transformer.getControlType();
+    public static void verifyInheritedControls(GameTestHelper test, TileEntityConfigurableMachine machine,
+            TransmissionType transmission) {
+        var owner = playerNear(test, machine, "controls-owner");
+        var visitor = playerNear(test, machine, "controls-visitor");
+        MachineToolSecurityGameTests.loadPrivateOwner(machine, owner);
+        var redstone = new PacketGuiInteract(GuiInteraction.NEXT_REDSTONE_CONTROL, machine);
+        var sideData = new PacketSideData(machine.getBlockPos(), MekClickType.LEFT, RelativeSide.LEFT, transmission);
+        var config = machine.getConfig().getConfig(transmission);
+        var originalRedstone = machine.getControlType();
         var originalSide = config.getDataType(RelativeSide.LEFT);
+        handle(redstone, owner);
+        test.assertValueEqual(machine.getControlType(), originalRedstone, "Owner without a menu");
+        openMenu(owner, machine);
+        openMenu(visitor, machine);
+        test.assertFalse(visitor.containerMenu.stillValid(visitor), "Private menu remained usable by a visitor");
         handle(redstone, visitor);
         handle(sideData, visitor);
-        test.assertValueEqual(transformer.getControlType(), originalRedstone, "Visitor's Mekanism redstone request");
+        test.assertValueEqual(machine.getControlType(), originalRedstone, "Visitor's Mekanism redstone request");
         test.assertValueEqual(config.getDataType(RelativeSide.LEFT), originalSide, "Visitor's Mekanism side request");
 
         handle(redstone, owner);
         handle(sideData, owner);
-        test.assertTrue(transformer.getControlType() != originalRedstone, "Owner could not change redstone mode");
+        test.assertTrue(machine.getControlType() != originalRedstone, "Owner could not change redstone mode");
         test.assertTrue(config.getDataType(RelativeSide.LEFT) != originalSide, "Owner could not change side configuration");
-        test.succeed();
+        var changed = machine.getControlType();
+        owner.setPos(owner.position().add(0, 10, 0));
+        handle(redstone, owner);
+        test.assertValueEqual(machine.getControlType(), changed, "Out-of-range owner");
+        machine.getSecurity().setMode(SecurityMode.TRUSTED);
+        handle(redstone, visitor);
+        test.assertValueEqual(machine.getControlType(), changed, "Untrusted visitor");
+        addTrustedPlayer(owner, visitor);
+        handle(redstone, visitor);
+        test.assertTrue(machine.getControlType() != changed, "Trusted visitor could not use the machine");
+        var stranger = playerNear(test, machine, "controls-guest");
+        machine.getSecurity().setMode(SecurityMode.PUBLIC);
+        openMenu(stranger, machine);
+        test.assertTrue(stranger.containerMenu.stillValid(stranger), "Public menu is inaccessible");
     }
 
     private static ServerPlayer playerNear(GameTestHelper test, TileEntityMekanism tile, String name) {

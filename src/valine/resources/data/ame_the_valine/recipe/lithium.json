@@ -1,0 +1,20 @@
+{
+  "type": "ame_the_valine:valine_reactor",
+  "leftInput": {
+    "chemical": "mekanism_the_valine:valine3g",
+    "amount": 100
+  },
+  "rightInput": {
+    "chemical": "mekanism:lithium",
+    "amount": 100
+  },
+  "energy_generation": 43578546,
+  "leftGasOutput": {
+    "id": "mekanismgenerators:fusion_fuel",
+    "amount": 100
+  },
+  "rightGasOutput": {
+    "id": "mekanism:hydrogen",
+    "amount": 10000
+  }
+}

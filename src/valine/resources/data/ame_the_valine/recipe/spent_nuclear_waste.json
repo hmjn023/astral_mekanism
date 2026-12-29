@@ -1,0 +1,20 @@
+{
+  "type": "ame_the_valine:valine_reactor",
+  "leftInput": {
+    "chemical": "mekanism_the_valine:valine3g",
+    "amount": 100
+  },
+  "rightInput": {
+    "chemical": "mekanism:spent_nuclear_waste",
+    "amount": 100
+  },
+  "energy_generation": 934928492,
+  "leftGasOutput": {
+    "id": "mekanism_the_valine:saltless_dried_soysouce",
+    "amount": 500
+  },
+  "rightGasOutput": {
+    "id": "mekanism:osmium",
+    "amount": 500
+  }
+}

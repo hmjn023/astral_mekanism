@@ -1,0 +1,19 @@
+{
+  "parent": "minecraft:block/block",
+  "loader": "neoforge:composite",
+  "textures": { "particle": "astral_mekanism:block/pattern_machine/side" },
+  "children": {
+    "frame": { "parent": "astral_mekanism:block/applied_machine/pattern_companion_base" },
+    "panel": {
+      "textures": { "front": "ame_cognition:block/molecular_metamorpher_front" },
+      "elements": [
+        {
+          "from": [2, 2, 1], "to": [14, 14, 2],
+          "faces": {
+            "north": { "texture": "#front", "uv": [0, 0, 16, 16] }
+          }
+        }
+      ]
+    }
+  }
+}

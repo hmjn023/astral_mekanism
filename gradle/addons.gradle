@@ -1,0 +1,108 @@
+// Keep each add-on and its dependencies out of the base mod and the other add-on JARs.
+def addons = [
+        dynamics: [id: 'ame_dynamics', version: '1.0.3'],
+        valine: [id: 'ame_the_valine', version: '1.0.1'],
+        cognition: [id: 'ame_cognition', version: '1.0.1']
+]
+
+def baseMod = neoForge.mods.getByName(mod_id)
+neoForge.runs.each { it.loadedMods = [baseMod] }
+
+def addonTest = sourceSets.create('addonTest')
+neoForge.addModdingDependenciesTo addonTest
+dependencies.add('addonTestImplementation', sourceSets.main.output)
+dependencies.add('addonTestCompileOnly', sourceSets.gametest.output)
+def addonMods = [baseMod]
+
+addons.each { name, addon ->
+    def source = sourceSets.create(name)
+    neoForge.addModdingDependenciesTo source
+    addonMods.add(neoForge.mods.create(addon.id) { sourceSet source })
+
+    configurations[source.implementationConfigurationName].extendsFrom configurations.implementation
+    configurations[source.runtimeOnlyConfigurationName].extendsFrom configurations.runtimeOnly
+    dependencies.add(source.implementationConfigurationName, sourceSets.main.output)
+    configurations.addonTestImplementation.extendsFrom configurations[source.implementationConfigurationName]
+    configurations.addonTestRuntimeOnly.extendsFrom configurations[source.runtimeOnlyConfigurationName]
+    dependencies.add('addonTestImplementation', source.output)
+
+    tasks.named(source.processResourcesTaskName, ProcessResources) {
+        def metadata = [version: addon.version, ame_version: mod_version, neo_version: neo_version,
+                        minecraft_version_range: minecraft_version_range, loader_version_range: loader_version_range]
+        inputs.properties metadata
+        filesMatching('META-INF/neoforge.mods.toml') { expand metadata }
+    }
+    tasks.register("${name}Jar", Jar) {
+        archiveBaseName = addon.id
+        archiveVersion = "${minecraft_version}-${addon.version}"
+        preserveFileTimestamps = false
+        reproducibleFileOrder = true
+        from source.output
+    }
+}
+
+apply from: 'gradle/patterns.gradle'
+def patternsMod = neoForge.mods.getByName('astral_mekanism_patterns')
+def withPatterns = providers.gradleProperty('withPatterns').map { it.toBoolean() }.getOrElse(true)
+def gameplayMods = withPatterns ? addonMods + patternsMod : addonMods
+
+def addonBundle = tasks.register('addonBundle', Zip) {
+    group = 'build'
+    description = 'Bundle the matching AME and add-on JARs for an existing NeoForge installation.'
+    archiveClassifier = "mc${minecraft_version}-neoforge-jars"
+    preserveFileTimestamps = false
+    reproducibleFileOrder = true
+    from tasks.named('jar', Jar)
+    from tasks.named('patternsJar', Jar)
+    addons.keySet().each { name -> from tasks.named("${name}Jar", Jar) }
+}
+tasks.named('assemble') { dependsOn addonBundle }
+
+dependencies {
+    dynamicsImplementation 'curse.maven:integrated-dynamics-236307:9626576'
+    dynamicsImplementation 'curse.maven:cyclops-core-232758:9626282'
+    dynamicsRuntimeOnly 'curse.maven:common-capabilities-247007:8859298'
+    valineRuntimeOnly 'curse.maven:mekanism-the-valine-1544556:8530378'
+    cognitionImplementation 'curse.maven:cognition-mod-579484:8406272'
+}
+
+def testMod = neoForge.mods.create('ame_addon_tests') { sourceSet addonTest }
+neoForge.runs {
+    addonGameTestServer {
+        type = 'gameTestServer'
+        sourceSet = addonTest
+        loadedMods = gameplayMods + testMod
+        gameDirectory = project.file('run/addon-gametest')
+        systemProperty 'neoforge.enabledGameTestNamespaces', withPatterns ? "${mod_id},${patternsMod.name}" : mod_id
+    }
+    addonClient {
+        client()
+        sourceSet = addonTest
+        loadedMods = gameplayMods
+        gameDirectory = project.file('run/addon-client')
+    }
+    addonServer {
+        server()
+        sourceSet = addonTest
+        loadedMods = gameplayMods
+        gameDirectory = project.file('run/addon-server')
+        programArgument '--nogui'
+    }
+    patternsData {
+        data()
+        sourceSet = addonTest
+        gameDirectory = project.file('run/patterns-data')
+        loadedMods = addonMods + patternsMod
+        programArguments.addAll '--mod', patternsMod.name, '--all',
+                '--output', file('src/patterns/generated/resources').absolutePath,
+                '--existing', file('src/patterns/resources').absolutePath,
+                '--existing-mod', mod_id, '--existing-mod', 'mekanism'
+    }
+}
+
+// All dev runs discover Integrated Dynamics' Refined Storage GameTest, even with other namespaces disabled.
+// Put its API on the development classpath only. Players do not need Refined Storage.
+['addonGameTestServer', 'addonClient', 'addonServer', 'patternsData'].each { name ->
+    dependencies.add(neoForge.runs.getByName(name).additionalRuntimeClasspathConfiguration.name,
+            'curse.maven:refined-storage-243076:8211701')
+}

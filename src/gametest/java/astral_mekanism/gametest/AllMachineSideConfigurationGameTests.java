@@ -41,12 +41,12 @@ public final class AllMachineSideConfigurationGameTests {
             int group = start / MACHINES_PER_TEST + 1;
             var batch = machines.subList(start, Math.min(start + MACHINES_PER_TEST, machines.size()));
             tests.add(new TestFunction("machine_io", "allmachinesideconfigurationgametests.ports_" + group,
-                    AMEConstants.MODID + ":empty", 40, 0L, true, test -> verifyMachines(test, batch, group)));
+                    AMEConstants.MODID + ":empty", 40, 0L, true, test -> verifyMachines(test, batch, Integer.toString(group))));
         }
         return tests;
     }
 
-    private static void verifyMachines(GameTestHelper test, List<MachineRegistryObject<?, ?, ?, ?>> machines, int group) {
+    public static void verifyMachines(GameTestHelper test, List<MachineRegistryObject<?, ?, ?, ?>> machines, String group) {
         int configurable = 0;
         int routedPorts = 0;
         for (int index = 0; index < machines.size(); index++) {

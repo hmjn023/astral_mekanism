@@ -1,0 +1,45 @@
+modLoader = "javafml"
+loaderVersion = "${loader_version_range}"
+license = "MIT"
+
+[[mods]]
+modId = "ame_cognition"
+version = "${version}"
+displayName = "Astral Mekanism & Energistics: Cognition"
+authors = "Takenokoshi"
+description = "Mekanism machines for Molecular Metamorpher recipes powered by Cognitium."
+
+[[dependencies.ame_cognition]]
+modId = "neoforge"
+type = "required"
+versionRange = "[${neo_version},)"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.ame_cognition]]
+modId = "minecraft"
+type = "required"
+versionRange = "${minecraft_version_range}"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.ame_cognition]]
+modId = "astral_mekanism"
+type = "required"
+versionRange = "[${ame_version},)"
+ordering = "AFTER"
+side = "BOTH"
+
+[[dependencies.ame_cognition]]
+modId = "mekanism"
+type = "required"
+versionRange = "[10.7.19,10.8)"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.ame_cognition]]
+modId = "cognition"
+type = "required"
+versionRange = "[2.4.13,)"
+ordering = "AFTER"
+side = "BOTH"

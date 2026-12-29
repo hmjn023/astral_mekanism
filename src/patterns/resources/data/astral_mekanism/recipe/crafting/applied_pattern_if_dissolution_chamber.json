@@ -1,0 +1,25 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "industrialforegoing"
+    }
+  ],
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "key": {
+    "A": { "item": "astral_mekanism:autonomy_alloy_ingot" },
+    "C": { "item": "astral_mekanism:autonomy_processor" },
+    "P": { "item": "ae2:pattern_provider" },
+    "X": { "item": "industrialforegoing:dissolution_chamber" }
+  },
+  "pattern": [
+    "APA",
+    "CXC",
+    "ACA"
+  ],
+  "result": {
+    "count": 1,
+    "id": "astral_mekanism:applied_pattern_if_dissolution_chamber"
+  }
+}

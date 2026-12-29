@@ -132,8 +132,7 @@ public class BEAppliedTEP extends BENetworkConfigurableMachine implements IAppli
             long operations = Math.min(
                     storage.extract(inputKey, Long.MAX_VALUE, Actionable.SIMULATE, source) / inputAmount,
                     storage.insert(outputKey, Long.MAX_VALUE, Actionable.SIMULATE, source) / outputAmount);
-            operations = Math.min(operations, (long) ((heatCapacitor.getTemperature() - HeatAPI.AMBIENT_TEMP)
-                    * MekanismConfig.general.evaporationTempMultiplier.get()));
+            operations = Math.min(operations, evaporationOperationsPerTick(heatCapacitor.getTemperature()));
             if (operations > 0) {
                 storage.extract(inputKey, operations * inputAmount, Actionable.MODULATE, source);
                 storage.insert(outputKey, operations * outputAmount, Actionable.MODULATE, source);
@@ -143,6 +142,11 @@ public class BEAppliedTEP extends BENetworkConfigurableMachine implements IAppli
         }
         setActive(false);
         return sendUpdate;
+    }
+
+    public static long evaporationOperationsPerTick(double temperature) {
+        return Math.max(0, (long) ((temperature - HeatAPI.AMBIENT_TEMP)
+                * MekanismConfig.general.evaporationTempMultiplier.get()));
     }
 
     public AEKey getInputKey() {

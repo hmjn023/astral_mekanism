@@ -1,0 +1,45 @@
+modLoader = "javafml"
+loaderVersion = "${loader_version_range}"
+license = "MIT"
+
+[[mods]]
+modId = "ame_the_valine"
+version = "${version}"
+displayName = "Astral Mekanism & Energistics: The Valine"
+authors = "Takenokoshi"
+description = "Generate energy and new fuels from the chemicals in Mekanism: The Valine."
+
+[[dependencies.ame_the_valine]]
+modId = "neoforge"
+type = "required"
+versionRange = "[${neo_version},)"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.ame_the_valine]]
+modId = "minecraft"
+type = "required"
+versionRange = "${minecraft_version_range}"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.ame_the_valine]]
+modId = "astral_mekanism"
+type = "required"
+versionRange = "[${ame_version},)"
+ordering = "AFTER"
+side = "BOTH"
+
+[[dependencies.ame_the_valine]]
+modId = "mekanism"
+type = "required"
+versionRange = "[10.7.19,10.8)"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.ame_the_valine]]
+modId = "mekanism_the_valine"
+type = "required"
+versionRange = "[1.21.1-1.0.1,)"
+ordering = "AFTER"
+side = "BOTH"

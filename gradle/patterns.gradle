@@ -1,0 +1,85 @@
+// One optional Pattern Machines mod, including integrations for the installed AME add-ons.
+def patternsModId = 'astral_mekanism_patterns'
+sourceSets {
+    patterns {
+        resources.srcDir 'src/patterns/generated/resources'
+        resources.exclude '**/.cache/**'
+        compileClasspath += sourceSets.main.output
+        runtimeClasspath += sourceSets.main.output
+    }
+    patternsDatagen {
+        compileClasspath += sourceSets.main.output + sourceSets.datagen.output + sourceSets.patterns.output
+        runtimeClasspath += sourceSets.main.output + sourceSets.datagen.output + sourceSets.patterns.output
+    }
+    patternsGametest {
+        compileClasspath += sourceSets.main.output + sourceSets.patterns.output
+        runtimeClasspath += sourceSets.main.output + sourceSets.patterns.output
+    }
+}
+
+configurations {
+    patternsImplementation.extendsFrom implementation
+    patternsCompileOnly.extendsFrom addonTestImplementation
+    patternsDatagenImplementation.extendsFrom datagenImplementation, patternsImplementation
+    patternsDatagenRuntimeOnly.extendsFrom datagenRuntimeOnly
+    patternsGametestImplementation.extendsFrom gametestImplementation, patternsImplementation
+    patternsGametestCompileOnly.extendsFrom addonTestImplementation
+    patternsGametestRuntimeOnly.extendsFrom gametestRuntimeOnly
+}
+
+neoForge {
+    addModdingDependenciesTo sourceSets.patterns
+    addModdingDependenciesTo sourceSets.patternsDatagen
+    addModdingDependenciesTo sourceSets.patternsGametest
+
+    mods {
+        "${patternsModId}" {
+            sourceSet sourceSets.patterns
+            sourceSet sourceSets.patternsDatagen
+            sourceSet sourceSets.patternsGametest
+        }
+    }
+}
+
+def pair = [neoForge.mods.getByName(mod_id), neoForge.mods.getByName(patternsModId)]
+def namespaces = pair.collect { it.name }.join(',')
+neoForge.runs {
+    patternsGameTestServer {
+        type = 'gameTestServer'
+        sourceSet = sourceSets.gametest
+        gameDirectory = project.file('run/patterns-gametest')
+        loadedMods = pair
+        systemProperty 'neoforge.enabledGameTestNamespaces', namespaces
+    }
+}
+if (providers.gradleProperty('withPatterns').map { it.toBoolean() }.getOrElse(false)) {
+    ['client', 'server', 'gameTestServer'].each { name ->
+        def run = neoForge.runs.getByName(name)
+        run.loadedMods = pair
+        run.systemProperty 'neoforge.enabledGameTestNamespaces', namespaces
+    }
+}
+
+dependencies {
+    def industrialForegoing = 'curse.maven:industrial-foregoing-266515:8370717'
+    patternsCompileOnly industrialForegoing
+    if (providers.gradleProperty('withIndustrialForegoing').map { it.toBoolean() }.getOrElse(false)) {
+        runtimeOnly industrialForegoing
+        runtimeOnly 'curse.maven:titanium-287342:8760562'
+    }
+}
+
+tasks.named('processPatternsResources', ProcessResources) {
+    def metadata = [patterns_mod_id: patternsModId, mod_id: mod_id, mod_version: mod_version, mod_authors: mod_authors,
+                    mod_license: mod_license, loader_version_range: loader_version_range]
+    inputs.properties metadata
+    filesMatching('META-INF/neoforge.mods.toml') { expand metadata }
+}
+
+tasks.register('patternsJar', Jar) {
+    from(files('LICENSE', 'NOTICE.txt')) { into 'META-INF' }
+    archiveBaseName = patternsModId
+    preserveFileTimestamps = false
+    reproducibleFileOrder = true
+    from sourceSets.patterns.output
+}

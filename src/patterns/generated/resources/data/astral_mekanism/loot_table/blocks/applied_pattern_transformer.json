@@ -1,0 +1,35 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "bonus_rolls": 0.0,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "functions": [
+            {
+              "function": "minecraft:copy_name",
+              "source": "block_entity"
+            },
+            {
+              "function": "minecraft:copy_components",
+              "include": [
+                "mekanism:items",
+                "mekanism:owner",
+                "astral_mekanism:pending_pattern_craft",
+                "mekanism:redstone_control",
+                "mekanism:security",
+                "mekanism:upgrades"
+              ],
+              "source": "block_entity"
+            }
+          ],
+          "name": "astral_mekanism:applied_pattern_transformer"
+        }
+      ],
+      "name": "main",
+      "rolls": 1.0
+    }
+  ],
+  "random_sequence": "astral_mekanism:blocks/applied_pattern_transformer"
+}

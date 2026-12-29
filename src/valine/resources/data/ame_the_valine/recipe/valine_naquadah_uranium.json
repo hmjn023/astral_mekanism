@@ -1,0 +1,20 @@
+{
+  "type": "ame_the_valine:valine_reactor",
+  "leftInput": {
+    "chemical": "ame_the_valine:valine_naquadah_fuel",
+    "amount": 100
+  },
+  "rightInput": {
+    "chemical": "ame_the_valine:valine_uranium_fuel",
+    "amount": 100
+  },
+  "energy_generation": 3952204872049,
+  "leftGasOutput": {
+    "id": "mekanism_extras:polonium-208",
+    "amount": 200000000
+  },
+  "rightGasOutput": {
+    "id": "mekanismelements:americium",
+    "amount": 10000
+  }
+}

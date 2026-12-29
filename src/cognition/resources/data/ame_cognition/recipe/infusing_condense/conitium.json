@@ -1,0 +1,15 @@
+{
+  "type": "astral_mekanism:infusing_condense",
+  "inputGas": {
+    "amount": 1,
+    "chemical": "astral_mekanism:air"
+  },
+  "inputInfusion": {
+    "amount": 8000,
+    "chemical": "astral_mekanism:xp"
+  },
+  "output": {
+    "amount": 1000,
+    "id": "cognition:cognitium_source"
+  }
+}

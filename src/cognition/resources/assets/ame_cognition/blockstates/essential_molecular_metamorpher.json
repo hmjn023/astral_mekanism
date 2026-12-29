@@ -1,0 +1,20 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "ame_cognition:block/essential_molecular_metamorpher",
+      "y": 0
+    },
+    "facing=south": {
+      "model": "ame_cognition:block/essential_molecular_metamorpher",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "ame_cognition:block/essential_molecular_metamorpher",
+      "y": 270
+    },
+    "facing=east": {
+      "model": "ame_cognition:block/essential_molecular_metamorpher",
+      "y": 90
+    }
+  }
+}

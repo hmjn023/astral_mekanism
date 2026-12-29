@@ -1,0 +1,52 @@
+modLoader = "javafml"
+loaderVersion = "${loader_version_range}"
+license = "MIT"
+
+[[mods]]
+modId = "ame_dynamics"
+version = "${version}"
+displayName = "Astral Mekanism & Energistics: Dynamics"
+authors = "Takenokoshi"
+description = "Mekanism machines for Integrated Dynamics mechanical squeezing and drying recipes."
+
+[[dependencies.ame_dynamics]]
+modId = "neoforge"
+type = "required"
+versionRange = "[${neo_version},)"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.ame_dynamics]]
+modId = "minecraft"
+type = "required"
+versionRange = "${minecraft_version_range}"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.ame_dynamics]]
+modId = "astral_mekanism"
+type = "required"
+versionRange = "[${ame_version},)"
+ordering = "AFTER"
+side = "BOTH"
+
+[[dependencies.ame_dynamics]]
+modId = "mekanism"
+type = "required"
+versionRange = "[10.7.19,10.8)"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.ame_dynamics]]
+modId = "integrateddynamics"
+type = "required"
+versionRange = "[1.39.1,)"
+ordering = "AFTER"
+side = "BOTH"
+
+[[dependencies.ame_dynamics]]
+modId = "cyclopscore"
+type = "required"
+versionRange = "[1.30.0,)"
+ordering = "NONE"
+side = "BOTH"

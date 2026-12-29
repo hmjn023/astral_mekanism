@@ -1,0 +1,51 @@
+{
+  "parent": "astral_mekanism:block/applied_machine/pattern_machine_base",
+  "elements": [
+    {
+      "from": [0, 0, 1], "to": [16, 16, 16],
+      "faces": {
+        "south": { "texture": "#back" },
+        "west": { "texture": "#side" },
+        "east": { "texture": "#side" },
+        "up": { "texture": "#up" },
+        "down": { "texture": "#down" }
+      }
+    },
+    {
+      "from": [0, 14, 0], "to": [16, 16, 1],
+      "faces": {
+        "north": { "texture": "#side" },
+        "east": { "texture": "#side" },
+        "west": { "texture": "#side" },
+        "up": { "texture": "#up" },
+        "down": { "texture": "#side" }
+      }
+    },
+    {
+      "from": [0, 0, 0], "to": [16, 2, 1],
+      "faces": {
+        "north": { "texture": "#side" },
+        "east": { "texture": "#side" },
+        "west": { "texture": "#side" },
+        "up": { "texture": "#side" },
+        "down": { "texture": "#down" }
+      }
+    },
+    {
+      "from": [0, 2, 0], "to": [2, 14, 1],
+      "faces": {
+        "north": { "texture": "#side" },
+        "east": { "texture": "#side" },
+        "west": { "texture": "#side" }
+      }
+    },
+    {
+      "from": [14, 2, 0], "to": [16, 14, 1],
+      "faces": {
+        "north": { "texture": "#side" },
+        "east": { "texture": "#side" },
+        "west": { "texture": "#side" }
+      }
+    }
+  ]
+}

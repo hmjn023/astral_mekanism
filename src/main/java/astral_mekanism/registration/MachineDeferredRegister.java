@@ -15,6 +15,7 @@ import mekanism.common.block.prefab.BlockTile.BlockTileModel;
 import mekanism.common.inventory.container.tile.MekanismTileContainer;
 import mekanism.common.item.block.ItemBlockTooltip;
 import mekanism.common.registration.impl.BlockDeferredRegister;
+import mekanism.common.registration.impl.ContainerTypeRegistryObject;
 import mekanism.common.registration.impl.TileEntityTypeDeferredRegister;
 import mekanism.common.tile.base.TileEntityMekanism;
 import net.minecraft.world.item.BlockItem;
@@ -171,6 +172,11 @@ public class MachineDeferredRegister {
         blockRegister.register(bus);
         tileRegister.register(bus);
         containerRegister.register(bus);
+    }
+
+    public <BE extends TileEntityMekanism, CONTAINER extends MekanismTileContainer<BE>> ContainerTypeRegistryObject<CONTAINER> registerContainer(
+            String name, Class<BE> tileClass, ContainerConstructor<BE, CONTAINER> constructor) {
+        return containerRegister.register(name, tileClass, constructor);
     }
 
     public List<MachineRegistryObject<?,?,?,?>> getAllMachines(){

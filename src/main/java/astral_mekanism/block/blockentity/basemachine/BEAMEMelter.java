@@ -161,13 +161,21 @@ public abstract class BEAMEMelter extends TileEntityRecipeMachine<ItemStackToFlu
     }
 
     private int getHeatlineMaxOperations() {
-        long v = Math.round(heatCapacitor.getTemperature() - 300) / 1000;
-        return v > 0x7fffffff ? 0x7fffffff : (int) v;
+        return meltingOperationsPerTick(heatCapacitor.getTemperature());
+    }
+
+    public static int meltingOperationsPerTick(double temperature) {
+        long operations = Math.round(temperature - 300) / 1000;
+        return (int) Math.clamp(operations, 0, Integer.MAX_VALUE);
     }
 
     @Override
     public double simulateEnvironment() {
-        double currentTemperature = getTemperature(0);
+        return transferHeatToEnvironment(heatCapacitor, biomeAmbientTemp);
+    }
+
+    public static double transferHeatToEnvironment(BasicHeatCapacitor heatCapacitor, double biomeAmbientTemp) {
+        double currentTemperature = heatCapacitor.getTemperature();
         double heatCapacity = heatCapacitor.getHeatCapacity();
         if (Math.abs(currentTemperature - biomeAmbientTemp) < 0.001) {
             heatCapacitor.handleHeat(biomeAmbientTemp * heatCapacity - heatCapacitor.getHeat());

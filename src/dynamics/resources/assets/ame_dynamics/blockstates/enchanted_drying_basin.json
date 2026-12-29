@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "active=false": {
+      "model": "integrateddynamics:block/mechanical_drying_basin"
+    },
+    "active=true": {
+      "model": "integrateddynamics:block/mechanical_drying_basin_on"
+    }
+  }
+}

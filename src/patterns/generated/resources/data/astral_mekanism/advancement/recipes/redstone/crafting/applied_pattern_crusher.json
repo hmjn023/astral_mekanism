@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_applied_crusher": {
+      "conditions": {
+        "items": [
+          {
+            "items": "astral_mekanism:applied_crusher"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_the_recipe": {
+      "conditions": {
+        "recipe": "astral_mekanism:crafting/applied_pattern_crusher"
+      },
+      "trigger": "minecraft:recipe_unlocked"
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_applied_crusher"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "astral_mekanism:crafting/applied_pattern_crusher"
+    ]
+  }
+}

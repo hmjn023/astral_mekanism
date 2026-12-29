@@ -63,6 +63,8 @@ public class BEInterstellarAntineutronicMatterReconstructionApparatus
         ItemFluidChemicalRecipeLookupHandler<ReconstructionRecipe>,
         IHasCustomSizeContainer {
 
+    public static final long BASE_ENERGY_PER_TICK = 2_000_000_000L;
+
     public static final RecipeError NOT_ENOUGH_ITEM_INPUT_ERROR = RecipeError.create();
     public static final RecipeError NOT_ENOUGH_FLUID_INPUT_ERROR = RecipeError.create();
     public static final RecipeError NOT_ENOUGH_GAS_INPUT_ERROR = RecipeError.create();
@@ -205,7 +207,7 @@ public class BEInterstellarAntineutronicMatterReconstructionApparatus
         recipeEnergyRequired = recipe == null ? 0L : recipe.getEnergyRequired();
         recipeTicksRequired = recipe == null ? 1_000 : Math.max(1, recipe.getDuration());
         itemNotComsumed = recipe != null && recipe.getItemNotConsumed();
-        energyContainer.setEnergyPerTick(MathUtils.addClamped(recipeEnergyRequired, 2_000_000_000L));
+        energyContainer.setEnergyPerTick(MathUtils.addClamped(recipeEnergyRequired, BASE_ENERGY_PER_TICK));
         recalculateSpeed();
     }
 

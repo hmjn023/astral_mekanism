@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "redstone",
+  "ingredients": [
+    {
+      "item": "astral_mekanism:applied_chemical_oxidizer"
+    },
+    {
+      "item": "ae2:pattern_provider"
+    }
+  ],
+  "result": {
+    "count": 1,
+    "id": "astral_mekanism:applied_pattern_chemical_oxidizer"
+  }
+}

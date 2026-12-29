@@ -54,12 +54,16 @@ public abstract class BEAppliedEnergizedMachine extends BENetworkMekanismMachine
         if (upgrade != Upgrade.ENERGY && !(empowered && AMEEmpowered.isEmpoweredEnergy(upgrade))) {
             return;
         }
-        double energy = fePerProcess * Math.pow(MekanismConfig.general.maxUpgradeMultiplier.get(),
+        fePerOperation = applyEnergyUpgrades(fePerProcess);
+    }
+
+    protected long applyEnergyUpgrades(long baseEnergy) {
+        double energy = baseEnergy * Math.pow(MekanismConfig.general.maxUpgradeMultiplier.get(),
                 -upgradeComponent.getUpgrades(Upgrade.ENERGY) / 8d);
-        if (empowered) {
+        if (AMEEmpowered.empoweredIsLoaded()) {
             energy *= Math.pow(20, -AMEEmpowered.getEmpoweredEnergies(this) / 8d);
         }
-        fePerOperation = Math.max(1, MathUtils.ceilToLong(energy));
+        return Math.max(1, MathUtils.ceilToLong(energy));
     }
 
     @Override
@@ -69,11 +73,23 @@ public abstract class BEAppliedEnergizedMachine extends BENetworkMekanismMachine
     }
 
     protected long getSupportableOperations(MEStorage storage, IActionSource source) {
-        return storage.extract(feKey, Long.MAX_VALUE, Actionable.SIMULATE, source) / fePerOperation;
+        return getSupportableOperations(storage, source, fePerOperation);
+    }
+
+    protected long getSupportableOperations(MEStorage storage, IActionSource source, long energyPerOperation) {
+        return storage.extract(feKey, Long.MAX_VALUE, Actionable.SIMULATE, source) / energyPerOperation;
     }
 
     protected void consumeEnergy(MEStorage storage, IActionSource source, long operations) {
-        storage.extract(feKey, MathUtils.multiplyClamped(operations, fePerOperation), Actionable.MODULATE, source);
+        consumeEnergy(storage, source, operations, fePerOperation);
+    }
+
+    protected void consumeEnergy(MEStorage storage, IActionSource source, long operations, long energyPerOperation) {
+        storage.extract(feKey, MathUtils.multiplyClamped(operations, energyPerOperation), Actionable.MODULATE, source);
+    }
+
+    protected long getEnergyPerOperation() {
+        return fePerOperation;
     }
 
     protected static void flushChemicalOutput(MEStorage storage, IChemicalTank pending, IActionSource source) {

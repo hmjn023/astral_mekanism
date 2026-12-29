@@ -1,0 +1,20 @@
+{
+  "type": "ame_the_valine:valine_reactor",
+  "leftInput": {
+    "chemical": "mekanism_the_valine:deuterium_valine3g_tritium",
+    "amount": 100
+  },
+  "rightInput": {
+    "chemical": "mekanismelements:americium",
+    "amount": 1000
+  },
+  "energy_generation": 193748235,
+  "leftGasOutput": {
+    "id": "mekanism:spent_nuclear_waste",
+    "amount": 1000
+  },
+  "rightGasOutput": {
+    "id": "astral_mekanism:netherite_ether",
+    "amount": 50
+  }
+}

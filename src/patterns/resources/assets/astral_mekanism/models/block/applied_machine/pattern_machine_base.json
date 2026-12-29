@@ -1,0 +1,10 @@
+{
+  "parent": "astral_mekanism:block/machine_base",
+  "textures": {
+    "up": "astral_mekanism:block/pattern_machine/top",
+    "down": "astral_mekanism:block/pattern_machine/bottom",
+    "side": "astral_mekanism:block/pattern_machine/side",
+    "back": "astral_mekanism:block/pattern_machine/back",
+    "particle": "astral_mekanism:block/pattern_machine/side"
+  }
+}

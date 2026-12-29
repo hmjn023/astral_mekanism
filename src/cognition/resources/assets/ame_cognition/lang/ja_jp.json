@@ -1,0 +1,10 @@
+{
+  "tab.ame_cognition.tab_name": "Astral Mekanism & Energistics: Cognition",
+  "description.ame_cognition.machine": "コグニチウムを消費して分子変成レシピを処理します。",
+  "block.ame_cognition.essential_molecular_metamorpher": "基礎型分子変成台",
+  "block.ame_cognition.enchanted_molecular_metamorpher": "魔性分子変成台",
+  "block.ame_cognition.astral_molecular_metamorpher": "天体型分子変成台",
+  "container.ame_cognition.essential_molecular_metamorpher": "基礎型分子変成台",
+  "container.ame_cognition.enchanted_molecular_metamorpher": "魔性分子変成台",
+  "container.ame_cognition.astral_molecular_metamorpher": "天体型分子変成台"
+}

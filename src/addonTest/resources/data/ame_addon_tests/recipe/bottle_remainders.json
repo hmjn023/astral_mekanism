@@ -1,0 +1,13 @@
+{
+  "type": "cognition:molecular_metamorphosis",
+  "ingredient1": {"item": "minecraft:honey_bottle"},
+  "count1": 2,
+  "ingredient2": {"item": "minecraft:water_bucket"},
+  "count2": 1,
+  "ingredient3": {"item": "minecraft:milk_bucket"},
+  "count3": 1,
+  "result": {"id": "minecraft:sugar", "count": 3},
+  "cost": 1,
+  "processTime": 10,
+  "id": "ame_addon_tests:bottle_remainders"
+}

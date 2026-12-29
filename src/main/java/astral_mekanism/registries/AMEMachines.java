@@ -1624,7 +1624,7 @@ public class AMEMachines {
                     AMELang.DESCRIPTION_IAMRA,
                     builder -> builder
                             .withSideConfig(ITEM, ENERGY, FLUID, CHEMICAL)
-                            .withEnergyConfig(() -> 2000000000L, MAX_SUPPLIER)
+                            .withEnergyConfig(() -> BEInterstellarAntineutronicMatterReconstructionApparatus.BASE_ENERGY_PER_TICK, MAX_SUPPLIER)
                             .withSound(MekanismSounds.SPS)
                             .changeAttributeUpgrade(EnumSet.of(
                                     Upgrade.MUFFLING,

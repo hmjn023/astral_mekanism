@@ -3,7 +3,9 @@ package astral_mekanism.network;
 import org.jetbrains.annotations.Nullable;
 
 import astral_mekanism.AMEConstants;
+import astral_mekanism.registration.BlockTypeMachine;
 import mekanism.api.security.IBlockSecurityUtils;
+import mekanism.common.content.blocktype.BlockType;
 import mekanism.common.inventory.container.tile.MekanismTileContainer;
 import mekanism.common.tile.base.TileEntityMekanism;
 import mekanism.common.util.WorldUtils;
@@ -36,7 +38,9 @@ public final class MachineGuiAccess {
     }
 
     public static boolean isAMEMachine(@Nullable BlockEntity tile) {
+        // Machines registered through AME can belong to a separate add-on namespace.
         return tile instanceof TileEntityMekanism
-                && AMEConstants.MODID.equals(BuiltInRegistries.BLOCK_ENTITY_TYPE.getKey(tile.getType()).getNamespace());
+                && (BlockType.get(tile.getBlockState().getBlock()) instanceof BlockTypeMachine<?>
+                        || AMEConstants.MODID.equals(BuiltInRegistries.BLOCK_ENTITY_TYPE.getKey(tile.getType()).getNamespace()));
     }
 }

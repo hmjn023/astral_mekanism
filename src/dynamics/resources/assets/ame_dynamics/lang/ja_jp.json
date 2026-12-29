@@ -1,0 +1,16 @@
+{
+  "description.ame_dynamics.machine": "Integrated Dynamics のレシピを処理する Mekanism 式の機械です。",
+  "tab.ame_dynamics.tab_name": "Astral Mekanism & Energistics: Dynamics",
+  "block.ame_dynamics.essential_drying_basin": "基礎型乾燥槽",
+  "block.ame_dynamics.enchanted_drying_basin": "魔性乾燥槽",
+  "block.ame_dynamics.astral_drying_basin": "天体型乾燥槽",
+  "block.ame_dynamics.essential_squeezer": "基礎型圧搾器",
+  "block.ame_dynamics.enchanted_squeezer": "魔性圧搾器",
+  "block.ame_dynamics.astral_squeezer": "天体型圧搾器",
+  "container.ame_dynamics.essential_drying_basin": "基礎型乾燥槽",
+  "container.ame_dynamics.enchanted_drying_basin": "魔性乾燥槽",
+  "container.ame_dynamics.astral_drying_basin": "天体型乾燥槽",
+  "container.ame_dynamics.essential_squeezer": "基礎型圧搾器",
+  "container.ame_dynamics.enchanted_squeezer": "魔性圧搾器",
+  "container.ame_dynamics.astral_squeezer": "天体型圧搾器"
+}

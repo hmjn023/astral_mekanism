@@ -52,7 +52,7 @@ public class AstralMekanismDataGenerator {
         }
     }
 
-    private static void bootstrapConfigs() {
+    public static void bootstrapConfigs() {
         ConfigTracker tracker = ConfigTracker.INSTANCE;
         tracker.loadConfigs(ModConfig.Type.CLIENT, FMLPaths.CONFIGDIR.get());
         tracker.loadConfigs(ModConfig.Type.COMMON, FMLPaths.CONFIGDIR.get());

@@ -1,0 +1,65 @@
+{
+  "values": [
+    "astral_mekanism:applied_pattern_crusher",
+    "astral_mekanism:applied_pattern_combiner",
+    "astral_mekanism:applied_pattern_prc",
+    "astral_mekanism:applied_pattern_tep",
+    "astral_mekanism:applied_pattern_thermalizer",
+    "astral_mekanism:applied_pattern_mekanical_charger",
+    "astral_mekanism:applied_pattern_chemical_oxidizer",
+    "astral_mekanism:applied_pattern_crystallizer",
+    "astral_mekanism:applied_pattern_electrolytic_separator",
+    "astral_mekanism:applied_pattern_enrichment_chamber",
+    "astral_mekanism:applied_pattern_isotopic_centrifuge",
+    "astral_mekanism:applied_pattern_neutron_activator",
+    "astral_mekanism:applied_pattern_rotary_condensentrator",
+    "astral_mekanism:applied_pattern_smelter",
+    "astral_mekanism:applied_pattern_sps",
+    "astral_mekanism:applied_pattern_chemical_injection_chamber",
+    "astral_mekanism:applied_pattern_osmium_compressor",
+    "astral_mekanism:applied_pattern_purification_chamber",
+    "astral_mekanism:applied_pattern_metallurgic_infuser",
+    "astral_mekanism:applied_pattern_chemical_infuser",
+    "astral_mekanism:applied_pattern_chemical_washer",
+    "astral_mekanism:applied_pattern_dissolution_chamber",
+    "astral_mekanism:applied_pattern_antiprotonic_nucleosynthesizer",
+    "astral_mekanism:applied_pattern_precision_sawmill",
+    "astral_mekanism:applied_pattern_fluid_infuser",
+    "astral_mekanism:applied_pattern_infusing_condensentrator",
+    "astral_mekanism:applied_pattern_alloyer",
+    "astral_mekanism:applied_pattern_chemixer",
+    "astral_mekanism:applied_pattern_apt",
+    "astral_mekanism:applied_pattern_solidification_chamber",
+    "astral_mekanism:applied_pattern_radiation_irradiator",
+    "astral_mekanism:applied_pattern_reaction_chamber",
+    "astral_mekanism:applied_pattern_mekanical_inscriber",
+    "astral_mekanism:applied_pattern_composter",
+    "astral_mekanism:applied_pattern_item_compressor",
+    "astral_mekanism:applied_pattern_item_unzipper",
+    "astral_mekanism:applied_pattern_gas_converter",
+    "astral_mekanism:applied_pattern_gas_synthesizer",
+    "astral_mekanism:applied_pattern_infuse_synthesizer",
+    "astral_mekanism:applied_pattern_transformer",
+    "astral_mekanism:applied_pattern_essential_crafter",
+    "astral_mekanism:applied_pattern_matter_reconstruction",
+    "astral_mekanism:applied_pattern_painting_machine",
+    "astral_mekanism:applied_pattern_matter_condenser",
+    "astral_mekanism:applied_pattern_if_dissolution_chamber",
+    {
+      "id": "astral_mekanism:applied_pattern_squeezer",
+      "required": false
+    },
+    {
+      "id": "astral_mekanism:applied_pattern_drying_basin",
+      "required": false
+    },
+    {
+      "id": "astral_mekanism:applied_pattern_molecular_metamorpher",
+      "required": false
+    },
+    {
+      "id": "astral_mekanism:applied_pattern_valine_reactor",
+      "required": false
+    }
+  ]
+}

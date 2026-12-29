@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "active=false": {
+      "model": "integrateddynamics:block/mechanical_squeezer"
+    },
+    "active=true": {
+      "model": "integrateddynamics:block/mechanical_squeezer_on"
+    }
+  }
+}
