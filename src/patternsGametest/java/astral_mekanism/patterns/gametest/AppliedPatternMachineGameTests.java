@@ -891,9 +891,11 @@ public final class AppliedPatternMachineGameTests {
                 })
                 .thenWaitUntil(() -> {
                     var queue = machine.saveWithoutMetadata(registries).getList("pending_craft", Tag.TAG_COMPOUND);
-                    test.assertValueEqual(queue.size(), 2, "Both batches saved");
-                    test.assertValueEqual(queue.getCompound(0).getInt("ticks_remaining"), 3, "First batch advanced");
-                    test.assertValueEqual(queue.getCompound(1).getInt("ticks_remaining"), 3, "Second batch advanced");
+                    test.assertValueEqual(queue.size(), 1, "Identical batches share one saved run");
+                    var batch = queue.getCompound(0);
+                    test.assertValueEqual(batch.getLong("copies"), 2L, "Both batches saved");
+                    int ticks = batch.contains("ticks_remaining") ? batch.getInt("ticks_remaining") : 1;
+                    test.assertValueEqual(ticks, 3, "Both batches share the expected progress");
                     assertStored(test, machine, machine.feKey, 0);
                 })
                 .thenExecuteAfter(4, () -> {
@@ -903,12 +905,11 @@ public final class AppliedPatternMachineGameTests {
                 })
                 .thenWaitUntil(() -> {
                     var queue = machine.saveWithoutMetadata(registries).getList("pending_craft", Tag.TAG_COMPOUND);
-                    test.assertValueEqual(queue.size(), 2, "Both unfinished batches restored");
-                    for (int index = 0; index < queue.size(); index++) {
-                        var batch = queue.getCompound(index);
-                        int ticks = batch.contains("ticks_remaining") ? batch.getInt("ticks_remaining") : 1;
-                        test.assertValueEqual(ticks, 1, "Restored batch resumed");
-                    }
+                    test.assertValueEqual(queue.size(), 1, "Identical batches share one saved run");
+                    var batch = queue.getCompound(0);
+                    test.assertValueEqual(batch.getLong("copies"), 2L, "Both unfinished batches restored");
+                    int ticks = batch.contains("ticks_remaining") ? batch.getInt("ticks_remaining") : 1;
+                    test.assertValueEqual(ticks, 1, "Both batches share the expected progress");
                     assertStored(test, machine, machine.feKey, 0);
                 })
                 .thenExecute(() -> supplyEnergy(test, machine, energy))
