@@ -11,7 +11,6 @@ import fixdol.mekanismelements.client.MSJEIRecipeType;
 import fr.iglee42.evolvedmekanism.jei.JEIRecipeTypes;
 import mekanism.client.gui.element.button.MekanismImageButton;
 import mekanism.client.gui.element.gauge.GaugeType;
-import mekanism.client.gui.element.gauge.GuiChemicalGauge;
 import mekanism.client.gui.element.progress.ProgressType;
 import mekanism.client.recipe_viewer.type.IRecipeViewerRecipeType;
 import mekanism.client.recipe_viewer.type.RecipeViewerRecipeType;
@@ -185,7 +184,7 @@ public final class GuiAppliedPatternProcessor extends GuiAppliedPatternMachine {
     }
 
     private void addChemicalGauge(int x, int y) {
-        addRenderableWidget(new GuiChemicalGauge(() -> null, List::of, GaugeType.SMALL, this, x, y));
+        addChemicalGauge(GaugeType.SMALL, x, y);
     }
 
     private static IRecipeViewerRecipeType<?>[] categories(Kind kind) {
