@@ -1,9 +1,7 @@
 package astral_mekanism.patterns.block.blockentity.appliedmachine.prefab;
 
-import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.Deque;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -62,8 +60,8 @@ public abstract class BEAppliedPatternMachine extends BEAppliedEnergizedMachine
 
     private List<BasicInventorySlot> patternSlots;
     private Map<IPatternDetails, Batch> patterns = Map.of();
-    private final Deque<PendingCraft> pendingCrafts = new ArrayDeque<>(1);
-    private final Deque<PendingCraft> pendingReturns = new ArrayDeque<>(1);
+    private final RunQueue<PendingCraft> pendingCrafts = new RunQueue<>();
+    private final RunQueue<PendingCraft> pendingReturns = new RunQueue<>();
     private int patternPriority;
     private boolean hiddenFromPatternTerminal;
     private final InternalInventory terminalPatternInventory = new InternalInventory() {
@@ -357,29 +355,39 @@ public abstract class BEAppliedPatternMachine extends BEAppliedEnergizedMachine
     }
 
     public Cancellation cancelPendingCrafts() {
-        int canceled = cancelPending(pendingReturns) + cancelPending(pendingCrafts);
+        long canceled = cancelPending(pendingReturns) + cancelPending(pendingCrafts);
         if (canceled > 0) {
             setChanged();
         }
         boolean hasLegacyBatches = !pendingCrafts.isEmpty()
-                || pendingReturns.stream().anyMatch(craft -> craft.operations() > 0);
-        return new Cancellation(canceled, hasLegacyBatches);
+                || pendingReturns.anyMatch(craft -> craft.operations() > 0);
+        return new Cancellation((int) Math.min(Integer.MAX_VALUE, canceled), hasLegacyBatches);
     }
 
-    private int cancelPending(Deque<PendingCraft> queue) {
-        int canceled = 0;
-        for (int count = queue.size(); count > 0; count--) {
-            var craft = queue.removeFirst();
+    private long cancelPending(RunQueue<PendingCraft> queue) {
+        long canceled = 0;
+        for (long count = queue.size(); count > 0;) {
+            // New refunds may merge with the tail. Visit only the original requests.
+            long copies = Math.min(count, queue.firstCount());
+            var craft = queue.take(copies);
+            count -= copies;
             if (craft.operations() == 0 || craft.inputsPerOperation().isEmpty()) {
-                queue.addLast(craft);
+                queue.addLast(craft, copies);
                 continue;
             }
-            if (!craft.toReturn().isEmpty()) {
-                pendingReturns.addLast(craft.withProgress(0, craft.toReturn()));
-            }
             var inputs = scaleStacks(craft.inputsPerOperation(), craft.operations());
-            pendingReturns.addLast(new PendingCraft(List.of(), List.of(), 0, inputs, 0, true, 1, 1));
-            canceled++;
+            var refund = new PendingCraft(List.of(), List.of(), 0, inputs, 0, true, 1, 1);
+            if (craft.toReturn().isEmpty()) {
+                pendingReturns.addLast(refund, copies);
+            } else {
+                // Keep alternating partial products and refunds in their original order.
+                var products = craft.withProgress(0, craft.toReturn());
+                for (long i = 0; i < copies; i++) {
+                    pendingReturns.addLast(products);
+                    pendingReturns.addLast(refund);
+                }
+            }
+            canceled += copies;
         }
         return canceled;
     }
@@ -402,7 +410,7 @@ public abstract class BEAppliedPatternMachine extends BEAppliedEnergizedMachine
     private boolean process(MEStorage storage) {
         IActionSource source = IActionSource.ofMachine(this);
         boolean returned = false;
-        for (int count = pendingReturns.size(); count > 0; count--) {
+        for (long count = pendingReturns.size(); count > 0; count--) {
             var craft = pendingReturns.removeFirst();
             var returnSource = craft.refund() ? new PatternRefundActionSource(this) : source;
             var remaining = returnStacks(storage, returnSource, craft);
@@ -415,7 +423,8 @@ public abstract class BEAppliedPatternMachine extends BEAppliedEnergizedMachine
             long remainingOperations = processingOperationsPerTick();
             long available = energized && remainingOperations > 0
                     ? storage.extract(feKey, Long.MAX_VALUE, Actionable.SIMULATE, source) : Long.MAX_VALUE;
-            for (int count = pendingCrafts.size(); count > 0 && available > 0 && remainingOperations > 0; count--) {
+            for (long count = pendingCrafts.size(); count > 0 && available > 0 && remainingOperations > 0; count--) {
+                long sameState = Math.min(count, pendingCrafts.firstCount());
                 var craft = pendingCrafts.removeFirst();
                 long operations = Math.min(craft.operations(), remainingOperations);
                 if (craft.processingTicks() > 1) {
@@ -429,7 +438,12 @@ public abstract class BEAppliedPatternMachine extends BEAppliedEnergizedMachine
                     operations = Math.min(operations, available / energy);
                 }
                 if (operations == 0) {
-                    pendingCrafts.addLast(craft);
+                    // The same FE budget cannot run any identical request either.
+                    if (sameState > 1) {
+                        pendingCrafts.take(sameState - 1);
+                        count -= sameState - 1;
+                    }
+                    pendingCrafts.addLast(craft, sameState);
                     continue;
                 }
                 if (energized) {
@@ -486,26 +500,26 @@ public abstract class BEAppliedPatternMachine extends BEAppliedEnergizedMachine
     }
 
     public ItemStack getPendingReturnStack(int slot) {
-        for (var craft : pendingReturns) {
-            if (slot < craft.toReturn().size()) {
-                return GenericStack.wrapInItemStack(craft.toReturn().get(slot));
-            }
-            slot -= craft.toReturn().size();
-        }
-        return ItemStack.EMPTY;
+        return pendingReturns.lookup(slot, craft -> craft.toReturn().size(),
+                (craft, index) -> GenericStack.wrapInItemStack(craft.toReturn().get(index)), ItemStack.EMPTY);
     }
 
     private List<PendingCraft> snapshotPending() {
-        var pending = new ArrayList<PendingCraft>(pendingCrafts.size() + pendingReturns.size());
-        pending.addAll(pendingCrafts);
-        pending.addAll(pendingReturns);
+        var pending = new ArrayList<PendingCraft>();
+        pendingCrafts.forEachRun((craft, copies) -> pending.add(craft.withCopies(copies)));
+        pendingReturns.forEachRun((craft, copies) -> pending.add(craft.withCopies(copies)));
         return List.copyOf(pending);
     }
 
     private void restorePending(List<PendingCraft> saved) {
         pendingCrafts.clear();
         pendingReturns.clear();
-        saved.forEach(this::enqueue);
+        for (var craft : saved) {
+            var queue = craft.toReturn().isEmpty() ? pendingCrafts : pendingReturns;
+            if (!craft.toReturn().isEmpty() || craft.operations() > 0) {
+                queue.addLast(craft.withCopies(1), craft.copies());
+            }
+        }
     }
 
     @Override
@@ -514,8 +528,8 @@ public abstract class BEAppliedPatternMachine extends BEAppliedEnergizedMachine
         tag.putInt("pattern_priority", patternPriority);
         tag.putBoolean("hide_pattern_terminal", hiddenFromPatternTerminal);
         if (!pendingCrafts.isEmpty() || !pendingReturns.isEmpty()) {
-            PendingCraft.QUEUE_CODEC.encodeStart(registries.createSerializationContext(NbtOps.INSTANCE), snapshotPending())
-                    .resultOrPartial().ifPresent(value -> tag.put(PENDING_CRAFT, value));
+            var ops = registries.createSerializationContext(NbtOps.INSTANCE);
+            tag.put(PENDING_CRAFT, PendingCraft.QUEUE_CODEC.encodeStart(ops, snapshotPending()).getOrThrow());
         }
     }
 
@@ -526,7 +540,7 @@ public abstract class BEAppliedPatternMachine extends BEAppliedEnergizedMachine
         hiddenFromPatternTerminal = tag.getBoolean("hide_pattern_terminal");
         restorePending(tag.contains(PENDING_CRAFT)
                 ? PendingCraft.QUEUE_CODEC.parse(registries.createSerializationContext(NbtOps.INSTANCE), tag.get(PENDING_CRAFT))
-                        .result().orElseGet(List::of)
+                        .getOrThrow()
                 : List.of());
     }
 
@@ -597,7 +611,19 @@ public abstract class BEAppliedPatternMachine extends BEAppliedEnergizedMachine
 
     public record PendingCraft(List<GenericStack> inputsPerOperation, List<GenericStack> outputsPerOperation, long operations,
                                List<GenericStack> toReturn, long fePerOperation, boolean refund,
-                               int processingTicks, int ticksRemaining) {
+                               int processingTicks, int ticksRemaining, long copies) {
+        public PendingCraft(List<GenericStack> inputsPerOperation, List<GenericStack> outputsPerOperation, long operations,
+                            List<GenericStack> toReturn, long fePerOperation, boolean refund,
+                            int processingTicks, int ticksRemaining) {
+            this(inputsPerOperation, outputsPerOperation, operations, toReturn, fePerOperation, refund,
+                    processingTicks, ticksRemaining, 1);
+        }
+
+        private PendingCraft withCopies(long count) {
+            return count == copies ? this : new PendingCraft(inputsPerOperation, outputsPerOperation, operations,
+                    toReturn, fePerOperation, refund, processingTicks, ticksRemaining, count);
+        }
+
         private static final Codec<PendingCraft> MULTI_OUTPUT_CODEC = RecordCodecBuilder.create(instance -> instance.group(
                 GenericStack.CODEC.listOf().optionalFieldOf("inputs_per_operation", List.of())
                         .forGetter(PendingCraft::inputsPerOperation),
@@ -609,7 +635,10 @@ public abstract class BEAppliedPatternMachine extends BEAppliedEnergizedMachine
                 Codec.intRange(1, Integer.MAX_VALUE).optionalFieldOf("processing_ticks", 1)
                         .forGetter(PendingCraft::processingTicks),
                 Codec.intRange(1, Integer.MAX_VALUE).optionalFieldOf("ticks_remaining", 1)
-                        .forGetter(PendingCraft::ticksRemaining)
+                        .forGetter(PendingCraft::ticksRemaining),
+                Codec.LONG.validate(n -> n > 0 ? com.mojang.serialization.DataResult.success(n)
+                        : com.mojang.serialization.DataResult.error(() -> "Invalid pending craft copies"))
+                        .optionalFieldOf("copies", 1L).forGetter(PendingCraft::copies)
         ).apply(instance, PendingCraft::new));
         private static final Codec<PendingCraft> CODEC = Codec.withAlternative(MULTI_OUTPUT_CODEC,
                 SingleOutputCraft.CODEC, old -> new PendingCraft(List.of(), List.of(old.outputPerOperation()), old.operations(),
