@@ -5,10 +5,12 @@ import java.util.List;
 import appeng.core.definitions.AEItems;
 import astral_mekanism.patterns.block.blockentity.appliedmachine.prefab.BEAppliedPatternMachine;
 import astral_mekanism.patterns.block.container.prefab.ContainerAppliedPatternMachine;
+import mekanism.api.chemical.BasicChemicalTank;
 import mekanism.client.SpecialColors;
 import mekanism.client.gui.GuiMekanismTile;
 import mekanism.client.gui.element.GuiInsetElement;
 import mekanism.client.gui.element.gauge.GaugeType;
+import mekanism.client.gui.element.gauge.GuiChemicalGauge;
 import mekanism.client.gui.element.gauge.GuiFluidGauge;
 import mekanism.client.gui.element.progress.GuiProgress;
 import mekanism.client.gui.element.progress.ProgressType;
@@ -16,6 +18,7 @@ import mekanism.client.gui.element.slot.GuiSlot;
 import mekanism.client.gui.element.slot.SlotType;
 import mekanism.client.recipe_viewer.type.IRecipeViewerRecipeType;
 import mekanism.client.render.MekanismRenderer;
+import mekanism.common.capabilities.fluid.BasicFluidTank;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Tooltip;
@@ -80,7 +83,18 @@ public class GuiAppliedPatternMachine
     }
 
     protected void addFluidGauge(int x, int y) {
-        addRenderableWidget(new GuiFluidGauge(() -> null, List::of, GaugeType.SMALL, this, x, y));
+        addFluidGauge(GaugeType.SMALL, x, y);
+    }
+
+    // Recipe viewers query the tank even for display-only gauges. Keep it out of the dropper's tank list.
+    protected void addFluidGauge(GaugeType type, int x, int y) {
+        var tank = BasicFluidTank.create(0, null);
+        addRenderableWidget(new GuiFluidGauge(() -> tank, List::of, type, this, x, y));
+    }
+
+    protected void addChemicalGauge(GaugeType type, int x, int y) {
+        var tank = BasicChemicalTank.create(0, null);
+        addRenderableWidget(new GuiChemicalGauge(() -> tank, List::of, type, this, x, y));
     }
 
     protected void addProgressArrow(ProgressType type, int x, int y) {
